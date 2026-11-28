@@ -4,8 +4,8 @@ cb2 is a format and a library for security tokens: the short strings a
 server hands out after a login and later accepts as proof of who is
 calling and what they may do. It does the job of JWT and PASETO with the
 checks built in, post-quantum signatures, and tokens that can be bound to
-the client they were issued to. This package brings it to Swift on macOS
-and iOS.
+the client they were issued to. This package brings it to Swift on macOS,
+iOS and watchOS.
 
 The format, its rationale and the comparison with JWT and PASETO are in
 the [root README](../../README.md); the precise rules are in
@@ -13,9 +13,9 @@ the [root README](../../README.md); the precise rules are in
 [docs/PROTOCOL.md](../../docs/PROTOCOL.md), and holder proofs in
 [docs/SENDER_CONSTRAINT.md](../../docs/SENDER_CONSTRAINT.md).
 
-Requirements: Swift 6.0 or later (Xcode 16 or later), macOS 13 or iOS 16
-or later, and the C library behind the package, provided as described in
-[Shipping the C library](#shipping-the-c-library).
+Requirements: Swift 6.0 or later (Xcode 16 or later), macOS 13, iOS 16
+or watchOS 10 or later, and the C library behind the package, provided
+as described in [Shipping the C library](#shipping-the-c-library).
 
 ## Adding the package
 
@@ -225,7 +225,7 @@ The Swift target imports `CCb2`, the module of the C ABI header
 `cb2_c.h`. `Package.swift` decides what `CCb2` is when the package loads:
 
 - If `Cb2C.xcframework` sits next to `Package.swift`, `CCb2` is a binary
-  target over it. This is the layout for macOS and iOS apps.
+  target over it. This is the layout for macOS, iOS and watchOS apps.
 - Otherwise, or when `CB2_SWIFT_SYSTEM_LIBRARY` is set in the
   environment, `CCb2` is a system library that links `cb2_c` from
   wherever the linker is told to look. This is the layout for working on
@@ -252,6 +252,8 @@ into one `libcb2_c.a` per slice, and wraps the slices with
 | macOS | arm64, x86_64 | macOS 13 |
 | iOS | arm64 | iOS 16 |
 | iOS simulator | arm64, x86_64 | iOS 16 |
+| watchOS, with `CB2_XCFRAMEWORK_WATCHOS=1` | arm64_32, arm64 | watchOS 10 (arm64: 26) |
+| watchOS simulator, with `CB2_XCFRAMEWORK_WATCHOS=1` | arm64 | watchOS 10 |
 
 The headers sit in `Headers/CCb2` with a module map that defines `CCb2`
 and links the C++ runtime, so they never collide with the module map of
@@ -265,6 +267,60 @@ through another package still builds (the benchmark package below does,
 with swift-paseto's copy), but the linker then takes each libsodium
 function from whichever copy it meets first; keep one version of
 libsodium in an app where you can.
+
+### watchOS
+
+The watchOS slices are opt-in, so the default build, and what CI builds,
+stays as it was:
+
+```sh
+CB2_XCFRAMEWORK_WATCHOS=1 bindings/swift/scripts/build-xcframework.sh
+```
+
+adds `watchos-arm64_arm64_32` and `watchos-arm64-simulator` to the same
+`Cb2C.xcframework`, next to the macOS and iOS slices. The device slice is
+one archive with two architectures, which is how Apple expects watchOS
+device code: arm64_32 (Series 4 to 8, SE, Ultra 1: 64-bit registers,
+32-bit pointers) with a watchOS 10 minimum, and arm64 (the newer
+watches), for which clang raises the minimum to watchOS 26 by itself.
+On arm64_32 liboqs is configured for a processor it does not recognise,
+so none of its aarch64 code, which assumes 64-bit pointers, is built;
+BLAKE3 uses its NEON code on both architectures.
+
+A watchOS app or watch extension target then depends on the package as
+an iOS app does: add `bindings/swift` as a local package and link the
+`Cb2` product to the watch target. `Package.swift` declares
+`.watchOS(.v10)`.
+
+```swift
+import Cb2
+
+let proof = try Holder.proveLocal(
+    proofKey: try LocalKey(paserk: storedProofKey),
+    request: HolderRequest(htm: "GET", htu: "https://api.example/v1/me", nonce: serverNonce),
+    accessToken: accessToken,
+    jti: UUID().uuidString,
+    now: Int64(Date().timeIntervalSince1970))
+```
+
+The whole test suite passes on a watchOS simulator (arm64). The arm64_32
+code is built and linked for a device but has not run here: no simulator
+executes arm64_32, so run the tests on an older watch before relying on
+it.
+
+### Next to CipherBird in one app
+
+`libcb2_c.a` is a static archive that carries libsodium, BLAKE3 and
+liboqs as they are, with their symbols global. CipherBird's
+`CipherBirdC.framework` is a dynamic framework that exports the same
+libraries' functions. In a target that links both, the linker resolves
+cb2's calls into those libraries against the framework and leaves cb2's
+own copies out: in a watchOS test bundle linking both, all 26 libsodium,
+BLAKE3 and liboqs functions cb2 calls were imported from CipherBirdC.
+It builds and runs correctly today because both repositories pin the
+same versions (libsodium 1.0.22, BLAKE3 1.5.4, liboqs 0.15.0); keep them
+in step while both are in one app, or a version bump on either side
+changes the code cb2 runs. The same holds for the iOS and macOS slices.
 
 ### The system library, for development
 
@@ -417,12 +473,16 @@ assertion, cb3.public under a table, and one table shared by 16
 concurrent tasks. On top of that: the code and name of every verdict, every
 claim value kind and the string escapes through a seal and an open, key
 ids on copies, a typed `catch`, and one key used by 16 concurrent tasks.
-The public and seal suites are disabled on a build of the library
-without them.
+`ProofVectorTests` decides the holder proof vectors of
+`tests/vectors/proofs.json` with the verdicts the C++ reference
+recorded, and the request target normalizations recorded there; it reads
+the file from the repository, which a simulator can reach. The public
+and seal suites are disabled on a build of the library without them.
 
 ```sh
 cd bindings/swift
 swift test
+xcodebuild test -scheme Cb2 -destination 'platform=watchOS Simulator,name=Apple Watch SE 3 (40mm)'
 swift format lint -r --strict Package.swift Sources Tests \
   Examples/Cb2Walkthrough/Package.swift Examples/Cb2Walkthrough/Sources Examples/Cb2App/Cb2App \
   Benchmarks/Package.swift Benchmarks/Sources Benchmarks/Benchmarks

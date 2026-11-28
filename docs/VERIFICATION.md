@@ -4,6 +4,61 @@ What was built, run and measured, and when, newest first. The README
 summarises it; this file keeps the detail. Everything ran on one Apple
 silicon Mac (M3 Max) unless an entry says otherwise.
 
+## 2026-11-28, watch builds: an Android AAR and watchOS slices
+
+bindings/android is new: an AAR, com.cipherbird:cb2-android 0.1.0,
+minimum SDK 26, with libcb2_c.so (the C ABI, built by cb2_flutter's
+CMakeLists.txt against libsodium 1.0.22, BLAKE3 1.5.4 and liboqs 0.15.0
+from tool/build_android_deps.sh) and libcb2_jni.so (bindings/java's JNI
+glue) for arm64-v8a, armeabi-v7a and x86_64 with NDK 30.0.16248370, and
+the Java and Kotlin sources of bindings/java. scripts/build-aar.sh
+builds it, publishes it to build/maven and checks every library: 74
+exports for libcb2_c.so (the cb2_* functions of cb2_c.h), 69 for
+libcb2_jni.so (JNI_OnLoad, JNI_OnUnload and the 67 native methods), no
+libc++_shared.so, every LOAD segment aligned to 0x4000 on all three
+ABIs. The JVM library's Cleaner moved into a package-private
+HandleCleaner class, which the AAR replaces with a phantom reference
+version, Cleaner being API 33 on Android; NativeHandle is otherwise
+unchanged.
+
+Android tests, on the cipherbird-wear-34 emulator (Wear OS 5, API 34,
+arm64-v8a), pinned with ANDROID_SERIAL: 59 of 59, the 35 Java and 22
+Kotlin test methods of bindings/java run on the device by
+BindingSuiteTest, and ProofVectorsTest, which decides the 53 vectors of
+tests/vectors/proofs.json with their recorded verdicts and checks the
+recorded target normalizations. lintRelease and lintDebug at API 26 with
+warnings as errors: no issues. An R8-minified Wear OS app built from the
+local Maven repository made a local holder proof, opened the bound token
+with it and had the replay refused as proof_replayed; with CipherBird's
+cipherbird-android 1.6.0 added to the same app, the APK carries four
+libraries per ABI and CipherBird's SHA-256 and BLAKE3 of "abc" matched
+the published values. zipalign -c -P 16 passed for every library.
+armeabi-v7a and x86_64 were built and checked, not executed.
+
+watchOS: bindings/swift/scripts/build-xcframework.sh with
+CB2_XCFRAMEWORK_WATCHOS=1 adds watchos-arm64_arm64_32 (arm64_32 at
+watchOS 10.0, arm64 raised by clang to 26.0) and watchos-arm64-simulator
+(watchOS 10.0); Package.swift declares .watchOS(.v10). With the variable
+unset the output matches the previous script: built both ways with
+ZERO_AR_DATE=1, the 15 dependency archives, the 5 merged libcb2_c.a and
+the headers are byte for byte the same, and Info.plist holds the same
+entries, whose order xcodebuild -create-xcframework varies from run to
+run on the same inputs. Tests/Cb2Tests gains ProofVectorTests, the same
+proofs.json vectors. The suite, 30 tests in 9 suites, passed with
+xcodebuild test on an Apple Watch SE 3 (40mm) simulator (watchOS 27.2),
+on an iPhone 18 Pro simulator, and with swift test on macOS. The test
+bundle linked for a generic watchOS device carries arm64_32 and arm64
+with the 74 cb2_* functions; arm64_32 did not run. A watchOS test
+bundle that links Cb2C and CipherBird's dynamic CipherBirdC framework
+passed, and showed that the linker binds the 26 libsodium, BLAKE3 and
+liboqs functions cb2 calls to CipherBirdC's exports instead of the
+archive's own copies; both pin the same versions today.
+
+Unchanged and rerun: cb2_tests 127 of 127, cb2_c_test, the Java and
+Kotlin Gradle build (35 tests on each loading path, 22 Kotlin), go vet
+and go test -race, dart analyze, dart test (32) and the Dart example,
+and the Swift walkthrough (30 of 30 steps).
+
 ## 2026-11-07, Phase 2 of the compact-tokens branch: the claim table in the C ABI
 
 bindings/c exposes the claim table: the cb2_claim_table handle built by

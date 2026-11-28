@@ -340,8 +340,9 @@ Keys hold native memory and implement `AutoCloseable`: use
 try-with-resources in Java and `use { }` in Kotlin. Closing wipes and
 frees the native key; a closed key refuses use with
 `IllegalStateException`, and closing twice does nothing. A key that is
-never closed is freed by a `Cleaner` once it is unreachable, but that is
-a backstop, not the contract. Keys made by `publicKey()`, `unwrap` and
+never closed is freed by a `Cleaner` once it is unreachable (on Android,
+by a phantom reference cleaner thread), but that is a backstop, not the
+contract. Keys made by `publicKey()`, `unwrap` and
 `unseal` are new keys you close too.
 
 A key may be used from several threads at once. `setKeyId` and
@@ -385,16 +386,14 @@ recipient.
 
 ## Android
 
-The same JNI source compiles with the NDK: build libcb2_c for the target
-ABI (arm64-v8a, x86_64, ...) with the NDK toolchain, then point
-`cb2/CMakeLists.txt` at it with `CB2_C_LIBRARY_DIR` and
-`CB2_C_INCLUDE_DIR` from an `externalNativeBuild` block, or add
-`cb2/src/main/cpp/cb2_jni.cpp` to your own CMake target. Ship libcb2_c
-and libcb2_jni (and the libraries libcb2_c links, such as libsodium,
-libcrypto and libblake3, when they are not static) in `jniLibs`; the
-loader then finds them with `System.loadLibrary("cb2_jni")`. The Java and
-Kotlin sources need nothing beyond the JDK and kotlin-stdlib. This path
-is not built or tested here.
+[bindings/android](../android/README.md) builds this library for Android
+and Wear OS apps written in plain Kotlin or Java: an AAR,
+`com.cipherbird:cb2-android`, with the Java API and the Kotlin
+extensions of this directory over `libcb2_c.so` and `libcb2_jni.so` for
+arm64-v8a, armeabi-v7a and x86_64, minimum SDK 26, published to a local
+Maven repository by `bindings/android/scripts/build-aar.sh`. Its
+instrumented tests run the suites of this directory on a device or
+emulator.
 
 ## Benchmarks
 
