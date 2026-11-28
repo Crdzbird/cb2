@@ -5,11 +5,19 @@
 # (arm64, x86_64). The dependencies come from the hash-pinned release
 # tarballs web/build_deps.sh uses and are cached under the work directory.
 #
+# With CB2_XCFRAMEWORK_WATCHOS=1 it also builds watchOS 10 slices: the
+# device as one fat archive of arm64_32 (Series 4 to 8, SE, Ultra 1: 64-bit
+# registers, 32-bit pointers) and arm64 (the newer watches), and the
+# simulator for arm64. Without it the output is what it always was. On
+# arm64_32 liboqs is configured for a processor it does not recognise, so
+# none of its aarch64 code, which assumes 64-bit pointers, is built.
+#
 # The headers sit in Headers/CCb2 so the module map never collides with the
 # one of another static XCFramework in the same app.
 #
 # usage: build-xcframework.sh [output] (default bindings/swift/Cb2C.xcframework)
 # environment: CB2_XCFRAMEWORK_WORK (default bindings/swift/.build-xcframework)
+#              CB2_XCFRAMEWORK_WATCHOS (1 adds the watchOS slices; default 0)
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PACKAGE="$(cd "$HERE/.." && pwd)"
@@ -18,6 +26,7 @@ OUT="${1:-$PACKAGE/Cb2C.xcframework}"
 WORK="${CB2_XCFRAMEWORK_WORK:-$PACKAGE/.build-xcframework}"
 MACOS_MIN="13.0"
 IOS_MIN="16.0"
+WATCHOS_MIN="10.0"
 LIBSODIUM_VERSION="1.0.22"
 LIBSODIUM_SHA256="adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349"
 BLAKE3_VERSION="1.5.4"
@@ -26,6 +35,11 @@ LIBOQS_VERSION="0.15.0"
 LIBOQS_SHA256="3983f7cd1247f37fb76a040e6fd684894d44a84cecdcfbdb90559b3216684b5c"
 JOBS="$(sysctl -n hw.ncpu)"
 SLICES=("macosx arm64" "macosx x86_64" "iphoneos arm64" "iphonesimulator arm64" "iphonesimulator x86_64")
+SDKS=(macosx iphoneos iphonesimulator)
+if [[ "${CB2_XCFRAMEWORK_WATCHOS:-0}" == "1" ]]; then
+    SLICES+=("watchos arm64_32" "watchos arm64" "watchsimulator arm64")
+    SDKS+=(watchos watchsimulator)
+fi
 mkdir -p "$WORK/src" "$WORK/logs"
 
 fetch() {
@@ -61,6 +75,8 @@ triple() {
         macosx) echo "$arch-apple-macos$MACOS_MIN" ;;
         iphoneos) echo "$arch-apple-ios$IOS_MIN" ;;
         iphonesimulator) echo "$arch-apple-ios$IOS_MIN-simulator" ;;
+        watchos) echo "$arch-apple-watchos$WATCHOS_MIN" ;;
+        watchsimulator) echo "$arch-apple-watchos$WATCHOS_MIN-simulator" ;;
     esac
 }
 
@@ -69,6 +85,7 @@ cmake_platform() {
     PLATFORM=(-DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_OSX_SYSROOT="$sysroot" -DCMAKE_SYSTEM_PROCESSOR="$arch")
     case "$sdk" in
         macosx) PLATFORM+=(-DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOS_MIN") ;;
+        watchos | watchsimulator) PLATFORM+=(-DCMAKE_SYSTEM_NAME=watchOS -DCMAKE_OSX_DEPLOYMENT_TARGET="$WATCHOS_MIN") ;;
         *) PLATFORM+=(-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_DEPLOYMENT_TARGET="$IOS_MIN") ;;
     esac
 }
@@ -80,7 +97,7 @@ build_libsodium() {
     local src="$WORK/build/$sdk-$arch/libsodium" host
     unpack "$(fetch "https://download.libsodium.org/libsodium/releases/libsodium-${LIBSODIUM_VERSION}.tar.gz" "$LIBSODIUM_SHA256" libsodium.tar.gz)" "$src"
     case "$arch" in
-        arm64) host="aarch64-apple-darwin" ;;
+        arm64 | arm64_32) host="aarch64-apple-darwin" ;;
         *) host="x86_64-apple-darwin" ;;
     esac
     local flags="-O2 -target $target -isysroot $sysroot"
@@ -96,7 +113,7 @@ build_blake3() {
     echo "==> blake3 $BLAKE3_VERSION ($sdk $arch)" >&2
     local src="$WORK/build/$sdk-$arch/blake3" simd="none"
     unpack "$(fetch "https://github.com/BLAKE3-team/BLAKE3/archive/refs/tags/${BLAKE3_VERSION}.tar.gz" "$BLAKE3_SHA256" blake3.tar.gz)" "$src"
-    [[ "$arch" == arm64 ]] && simd="neon-intrinsics"
+    [[ "$arch" == arm64 || "$arch" == arm64_32 ]] && simd="neon-intrinsics"
     cmake_platform "$sdk" "$arch" "$sysroot"
     run_logged "$WORK/logs/blake3-$sdk-$arch-cmake.log" \
         cmake -S "$src/c" -B "$src/build" -G Ninja -DCMAKE_BUILD_TYPE=Release "${PLATFORM[@]}" \
@@ -112,6 +129,7 @@ build_liboqs() {
     local src="$WORK/build/$sdk-$arch/liboqs"
     unpack "$(fetch "https://github.com/open-quantum-safe/liboqs/archive/refs/tags/${LIBOQS_VERSION}.tar.gz" "$LIBOQS_SHA256" liboqs.tar.gz)" "$src"
     cmake_platform "$sdk" "$arch" "$sysroot"
+    [[ "$arch" == arm64_32 ]] && PLATFORM+=(-DCMAKE_SYSTEM_PROCESSOR=armv8-ilp32)
     run_logged "$WORK/logs/liboqs-$sdk-$arch-cmake.log" \
         cmake -S "$src" -B "$src/build" -G Ninja -DCMAKE_BUILD_TYPE=Release "${PLATFORM[@]}" \
         -DBUILD_SHARED_LIBS=OFF -DOQS_BUILD_ONLY_LIB=ON -DOQS_USE_OPENSSL=OFF -DOQS_DIST_BUILD=OFF \
@@ -159,7 +177,7 @@ module CCb2 {
 EOF
 
 LIBRARIES=()
-for sdk in macosx iphoneos iphonesimulator; do
+for sdk in "${SDKS[@]}"; do
     archs=()
     for slice in "${SLICES[@]}"; do
         read -r s a <<< "$slice"

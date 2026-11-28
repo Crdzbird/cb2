@@ -15,7 +15,7 @@ let native: Target =
 
 let package = Package(
     name: "Cb2",
-    platforms: [.macOS(.v13), .iOS(.v16)],
+    platforms: [.macOS(.v13), .iOS(.v16), .watchOS(.v10)],
     products: [
         .library(name: "Cb2", targets: ["Cb2"])
     ],

@@ -1,6 +1,5 @@
 package com.cipherbird.cb2;
 
-import java.lang.ref.Cleaner;
 import java.util.function.LongConsumer;
 import java.util.function.LongFunction;
 
@@ -13,8 +12,6 @@ import java.util.function.LongFunction;
  * freed by the cleaner once it becomes unreachable.
  */
 final class NativeHandle {
-    private static final Cleaner CLEANER = Cleaner.create();
-
     private final String what;
     private final LongConsumer free;
     private long value;
@@ -29,7 +26,7 @@ final class NativeHandle {
 
     static NativeHandle of(Object owner, String what, long value, LongConsumer free) {
         NativeHandle handle = new NativeHandle(what, value, free);
-        CLEANER.register(owner, handle::close);
+        HandleCleaner.register(owner, handle::close);
         return handle;
     }
 

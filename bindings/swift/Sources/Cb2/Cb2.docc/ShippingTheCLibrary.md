@@ -9,7 +9,7 @@ The Swift target `Cb2` imports a module named `CCb2`, the C ABI header
 between them when the package is loaded:
 
 - If `Cb2C.xcframework` sits next to `Package.swift`, `CCb2` is a binary
-  target over it. This is the layout for macOS and iOS apps.
+  target over it. This is the layout for macOS, iOS and watchOS apps.
 - Otherwise, or when the environment variable `CB2_SWIFT_SYSTEM_LIBRARY`
   is set, `CCb2` is a system library that links `cb2_c` from wherever the
   linker is told to look. This is the layout for working on the
@@ -33,6 +33,14 @@ merges each slice into one static `libcb2_c.a`:
 | macOS | arm64, x86_64 | macOS 13 |
 | iOS | arm64 | iOS 16 |
 | iOS simulator | arm64, x86_64 | iOS 16 |
+| watchOS, with `CB2_XCFRAMEWORK_WATCHOS=1` | arm64_32, arm64 | watchOS 10 (arm64: 26) |
+| watchOS simulator, with `CB2_XCFRAMEWORK_WATCHOS=1` | arm64 | watchOS 10 |
+
+The watchOS slices are opt-in, so the default build stays as it was:
+
+```sh
+CB2_XCFRAMEWORK_WATCHOS=1 bindings/swift/scripts/build-xcframework.sh
+```
 
 The headers sit in `Headers/CCb2` with a module map that defines `CCb2`
 and links the C++ runtime, so they never collide with the module map of
