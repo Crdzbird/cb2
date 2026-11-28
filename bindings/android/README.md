@@ -187,6 +187,7 @@ a phone or watch is plugged in.
 sources included, against API 26 with warnings as errors.
 
 On 2026-11-28 all 59 passed on the `cipherbird-wear-34` emulator (Wear OS
-5, API 34, arm64-v8a). armeabi-v7a and x86_64 were built, linked and
-checked by the script but not executed: Apple silicon emulators run only
-arm64-v8a, and the Wear OS image has no 32-bit userspace.
+5, API 34, arm64-v8a), on a Pixel 11 Pro XL (API 37, arm64-v8a) and on a
+Pixel Watch 2 (Wear OS, API 35), whose userspace is 32-bit and so runs
+the armeabi-v7a libraries. x86_64 was built, linked and checked by the
+script but not executed: Apple silicon emulators run only arm64-v8a.

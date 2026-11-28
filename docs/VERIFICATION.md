@@ -33,7 +33,11 @@ with it and had the replay refused as proof_replayed; with CipherBird's
 cipherbird-android 1.6.0 added to the same app, the APK carries four
 libraries per ABI and CipherBird's SHA-256 and BLAKE3 of "abc" matched
 the published values. zipalign -c -P 16 passed for every library.
-armeabi-v7a and x86_64 were built and checked, not executed.
+The same 59 passed on two devices plugged in together, with
+connectedAndroidTest: a Pixel 11 Pro XL (API 37, arm64-v8a) and a Pixel
+Watch 2 (API 35), whose ABI list is armeabi-v7a only, so the 32-bit
+libraries ran on real hardware. x86_64 was built and checked, not
+executed.
 
 watchOS: bindings/swift/scripts/build-xcframework.sh with
 CB2_XCFRAMEWORK_WATCHOS=1 adds watchos-arm64_arm64_32 (arm64_32 at
