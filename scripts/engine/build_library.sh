@@ -221,10 +221,16 @@ library_android() {
         || die "$OUT is not aligned to pages of 16 KB"
 }
 
+# MinGW-w64 comes with POSIX or with Win32 threads, and the C++ runtime of
+# the second needs functions that only the libgcc of such a compiler has: a
+# static library made with it cannot be linked by the others. Debian and
+# Ubuntu have both compilers and use the second unless told otherwise.
 library_windows() {
-    local tool=x86_64-w64-mingw32
-    CC=("$tool-gcc")
-    CXX=("$tool-g++")
+    local tool=x86_64-w64-mingw32 threads=""
+    ! command -v "$tool-g++-posix" > /dev/null || threads=-posix
+    CC=("$tool-gcc$threads")
+    CXX=("$tool-g++$threads")
+    [[ "$("${CXX[@]}" -v 2>&1)" == *"Thread model: posix"* ]] || die "${CXX[*]} has no POSIX threads"
     FLAGS+=(-O2 -DSODIUM_STATIC=1)
     objects
     if [[ "$OUT" == *.a ]]; then
