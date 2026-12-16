@@ -10,3 +10,4 @@ deps/
 .claude/
 __pycache__/
 node_modules/
+.engine-cache/
