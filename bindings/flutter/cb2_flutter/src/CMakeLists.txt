@@ -27,10 +27,11 @@
 # the Linux desktop case. Static dependency libraries give a self-contained
 # libcb2_c; shared ones must be bundled with the application as well. On
 # Android the library links libc++ statically and exports the cb2_*
-# functions of cb2_c.h and nothing else.
+# functions of cb2_c.h and nothing else; it is compiled for size, and
+# without the code of libsodium and libc++ that cb2 never runs.
 cmake_minimum_required(VERSION 3.10)
 
-project(cb2_flutter_library VERSION 0.3.0 LANGUAGES CXX)
+project(cb2_flutter_library LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -132,7 +133,8 @@ if(ANDROID)
     endforeach()
     set(_cb2_map "${CMAKE_CURRENT_BINARY_DIR}/cb2_c.map")
     file(WRITE "${_cb2_map}" "{\n  global:\n${_cb2_exports}  local:\n    *;\n};\n")
-    target_compile_options(cb2_c PRIVATE -ffunction-sections -fdata-sections)
+    target_sources(cb2_c PRIVATE "${CB2_C_DIR}/src/unused_code.c")
+    target_compile_options(cb2_c PRIVATE -Os -ffunction-sections -fdata-sections)
     target_link_options(cb2_c PRIVATE
         "-Wl,-z,max-page-size=16384" "-Wl,--exclude-libs,ALL" "-Wl,--gc-sections"
         "-Wl,--version-script=${_cb2_map}")

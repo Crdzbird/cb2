@@ -24,8 +24,6 @@
 #                     the repository
 #   ANDROID_NDK_HOME  the NDK; default the newest under $ANDROID_HOME/ndk
 #
-# Apple deployment targets: macOS 11.0, iOS 15.0, watchOS 10.0.
-#
 # A prefix records what it was built from in cb2-engine.txt. A run that
 # finds the same record does nothing; with another record the prefix is
 # built again. A directory that has files but no record is not one of
@@ -42,8 +40,11 @@ PREFIX="$(cd "${2:-$CACHE/prefix/$TARGET}" && pwd)"
 LIBS="${CB2_ENGINE_LIBS:-libsodium blake3 liboqs}"
 JOBS="$(getconf _NPROCESSORS_ONLN 2> /dev/null || echo 4)"
 SECTIONS="-ffunction-sections -fdata-sections"
+NO_UNWIND="-fno-unwind-tables -fno-asynchronous-unwind-tables"
 # shellcheck source=pins.sh
 source "$HERE/pins.sh"
+# shellcheck source=targets.sh
+source "$HERE/targets.sh"
 
 die() {
     echo "build_deps.sh: $1" >&2
@@ -64,9 +65,19 @@ BLAKE3_ARGS=()
 LIBOQS_ARGS=()
 
 # One build for every processor of the architecture, with no code beyond
-# its baseline. On arm64 the baseline has NEON, which liboqs uses.
+# its baseline.
 portable_liboqs() {
     LIBOQS_ARGS=(-DOQS_DIST_BUILD=OFF -DOQS_OPT_TARGET=generic -DOQS_PERMIT_UNSUPPORTED_ARCHITECTURE=ON)
+}
+
+# The same for arm64, whose baseline has NEON: the assembly liboqs has for
+# it signs almost twice as fast as the C code. liboqs looks for NEON only
+# when it builds for the machine it runs on, and offers the assembly only
+# on systems named Linux or Darwin, so both are named here.
+arm64_liboqs() {
+    portable_liboqs
+    LIBOQS_ARGS+=(-DOQS_USE_ARM_NEON_INSTRUCTIONS=ON -DOQS_ENABLE_SIG_ml_dsa_65_aarch64=ON
+        -DOQS_ENABLE_SIG_ml_dsa_65_extmu_aarch64=ON -DOQS_ENABLE_KEM_ml_kem_768_aarch64=ON)
 }
 
 # The baseline plus AVX2 code that is chosen when the program runs.
@@ -79,6 +90,7 @@ target_native() {
     CMAKE_ARGS+=(-DCMAKE_C_FLAGS="$SECTIONS")
     case "$(uname -m)" in
         x86_64) dispatching_liboqs ;;
+        aarch64 | arm64) arm64_liboqs ;;
         *) portable_liboqs ;;
     esac
 }
@@ -87,14 +99,13 @@ target_native() {
 # 64-bit registers and 32-bit pointers, so it leaves out its aarch64 code,
 # which assumes 64-bit pointers.
 target_apple() {
-    local sdk="${TARGET%%-*}" arch="${TARGET#*-}" system min triple sysroot host=aarch64
+    local sdk="${TARGET%%-*}" arch="${TARGET#*-}" system=iOS min triple sysroot host=aarch64
     case "$sdk" in
-        macosx) system=Darwin min=11.0 triple="$arch-apple-macos11.0" ;;
-        iphoneos) system=iOS min=15.0 triple="$arch-apple-ios15.0" ;;
-        iphonesimulator) system=iOS min=15.0 triple="$arch-apple-ios15.0-simulator" ;;
-        watchos) system=watchOS min=10.0 triple="$arch-apple-watchos10.0" ;;
-        watchsimulator) system=watchOS min=10.0 triple="$arch-apple-watchos10.0-simulator" ;;
+        macosx) system=Darwin ;;
+        watch*) system=watchOS ;;
     esac
+    triple="$(apple_triple "$TARGET")"
+    min="$(echo "$triple" | sed -E 's/.*-apple-[a-z]+([0-9.]+).*/\1/')"
     sysroot="$(xcrun --sdk "$sdk" --show-sdk-path)"
     [[ "$arch" == x86_64 ]] && host=x86_64
     CONFIGURE_ENV=(CC="$(xcrun -f clang)" CFLAGS="-O2 -target $triple -isysroot $sysroot"
@@ -104,17 +115,18 @@ target_apple() {
         -DCMAKE_OSX_SYSROOT="$sysroot" -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_OSX_DEPLOYMENT_TARGET="$min"
         -DCMAKE_C_FLAGS="-target $triple" -DCMAKE_ASM_FLAGS="-target $triple")
     portable_liboqs
+    BLAKE3_ARGS=(-DBLAKE3_SIMD_TYPE=neon-intrinsics)
     case "$arch" in
         x86_64) BLAKE3_ARGS=(-DBLAKE3_SIMD_TYPE=none) ;;
-        *) BLAKE3_ARGS=(-DBLAKE3_SIMD_TYPE=neon-intrinsics) ;;
+        arm64) arm64_liboqs ;;
+        arm64_32) LIBOQS_ARGS+=(-DCMAKE_SYSTEM_PROCESSOR=armv8-ilp32) ;;
     esac
-    [[ "$arch" != arm64_32 ]] || LIBOQS_ARGS+=(-DCMAKE_SYSTEM_PROCESSOR=armv8-ilp32)
 }
 
+# No exception ever passes through the C code of the three libraries, so on
+# Android, where the unwind tables would ship, they are left out.
 target_android() {
     local abi="${TARGET#android-}" triple ndk bin simd=none
-    # shellcheck source=android_ndk.sh
-    source "$HERE/android_ndk.sh"
     ndk="$(find_ndk)"
     bin="$(echo "$ndk"/toolchains/llvm/prebuilt/*/bin)"
     case "$abi" in
@@ -124,23 +136,27 @@ target_android() {
         *) die "unsupported ABI $abi" ;;
     esac
     CONFIGURE_ENV=(CC="$bin/${triple}24-clang" AR="$bin/llvm-ar" RANLIB="$bin/llvm-ranlib"
-        CFLAGS="-O2 -fPIC $SECTIONS")
+        CFLAGS="-O2 -fPIC $SECTIONS $NO_UNWIND")
     CONFIGURE_ARGS+=(--host="${triple/armv7a/arm}")
     CMAKE_ARGS+=(-DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake"
-        -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-24 -DCMAKE_C_FLAGS="$SECTIONS")
+        -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-24 -DCMAKE_C_FLAGS="$SECTIONS $NO_UNWIND")
     BLAKE3_ARGS=(-DBLAKE3_SIMD_TYPE="$simd")
     portable_liboqs
+    [[ "$abi" != arm64-v8a ]] || arm64_liboqs
 }
 
+# liboqs has no assembly for Windows. GCC does not align the stack there as
+# AVX2 code needs, which libsodium has, so the assembler is told to use the
+# moves that work at any address.
 target_windows() {
-    local tool=x86_64-w64-mingw32
+    local tool=x86_64-w64-mingw32 moves=-Wa,-muse-unaligned-vector-move
     command -v "$tool-gcc" > /dev/null || die "no $tool-gcc; install MinGW-w64"
-    CONFIGURE_ENV=(CFLAGS="-O2 $SECTIONS")
+    CONFIGURE_ENV=(CFLAGS="-O2 $SECTIONS $moves")
     CONFIGURE_ARGS+=(--host="$tool")
     CMAKE_ARGS+=(-DCMAKE_SYSTEM_NAME=Windows -DCMAKE_SYSTEM_PROCESSOR=x86_64
-        -DCMAKE_C_COMPILER="$tool-gcc" -DCMAKE_RC_COMPILER="$tool-windres" -DCMAKE_C_FLAGS="$SECTIONS")
+        -DCMAKE_C_COMPILER="$tool-gcc" -DCMAKE_RC_COMPILER="$tool-windres" -DCMAKE_C_FLAGS="$SECTIONS $moves")
     BLAKE3_ARGS=(-DBLAKE3_SIMD_TYPE=none)
-    dispatching_liboqs
+    portable_liboqs
 }
 
 target_wasm32() {
@@ -150,6 +166,7 @@ target_wasm32() {
     CONFIGURE_ARGS+=(--host=wasm32-unknown-emscripten --disable-ssp --disable-asm --without-pthreads)
     BLAKE3_ARGS=(-DBLAKE3_SIMD_TYPE=none)
     portable_liboqs
+    LIBOQS_ARGS+=(-DCMAKE_C_FLAGS_RELEASE="-Os -DNDEBUG")
 }
 
 case "$TARGET" in
@@ -162,7 +179,7 @@ case "$TARGET" in
     *) die "unknown target $TARGET" ;;
 esac
 
-RECIPE="$(cat "$HERE/pins.sh" "$HERE/build_deps.sh" | sha256)"
+RECIPE="$(cat "$HERE/pins.sh" "$HERE/targets.sh" "$HERE/build_deps.sh" | sha256)"
 RECORD="target $TARGET
 libraries $LIBS
 recipe $RECIPE
@@ -173,7 +190,7 @@ if [[ -f "$NOTE" && "$(cat "$NOTE")" == "$RECORD" ]]; then
     exit 0
 fi
 if [[ ! -f "$NOTE" && -n "$(ls -A "$PREFIX")" ]]; then
-    die "$PREFIX has files this script did not put there; choose an empty directory"
+    die "$PREFIX has files without a cb2-engine.txt, so they are not from this script; if it is an old build, move it away"
 fi
 echo "unfinished" > "$NOTE"
 rm -rf "${PREFIX:?}/lib" "${PREFIX:?}/include"
