@@ -70,6 +70,18 @@ TEST_CASE("claims/rfc3339 parses and formats") {
     }
 }
 
+TEST_CASE("claims/a time outside the years a timestamp can name is written whole") {
+    CHECK(Rfc3339::format(Rfc3339::MIN) == "0000-01-01T00:00:00+00:00");
+    CHECK(Rfc3339::format(Rfc3339::MAX) == "9999-12-31T23:59:59+00:00");
+    CHECK(Rfc3339::format(Rfc3339::MAX + 1) == "10000-01-01T00:00:00+00:00");
+    CHECK(Rfc3339::format(Rfc3339::MIN - 1) == "-001-12-31T23:59:59+00:00");
+    CHECK(Rfc3339::format(INT64_MAX) == "292277026596-12-04T15:30:07+00:00");
+    CHECK(Rfc3339::format(INT64_MIN) == "-292277022657-01-27T08:29:52+00:00");
+    Claims c;
+    c.exp = INT64_MAX;
+    CHECK(c.to_json() == "{\"exp\":\"292277026596-12-04T15:30:07+00:00\"}");
+}
+
 TEST_CASE("claims/json reader is strict") {
     CHECK(json_ok("{}"));
     CHECK(json_ok(" {\"a\":1,\"b\":[1,2,{\"c\":null}],\"d\":\"\\u00e9\\ud83d\\ude00\",\"e\":true} "));

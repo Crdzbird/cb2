@@ -14,7 +14,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <span>
 #include <string>
 #include <string_view>
@@ -24,17 +23,6 @@ namespace cb2 {
 /// Bytes of a string, for footers and implicit assertions given as text.
 [[nodiscard]] inline std::span<const uint8_t> bytes(std::string_view s) noexcept {
     return detail::as_bytes(s);
-}
-
-/// Maps a buffer-level Status to an Error.
-[[nodiscard]] inline Error to_error(Status s) noexcept {
-    switch (s) {
-        case Status::ok: return Error::internal;
-        case Status::invalid: return Error::invalid;
-        case Status::argument: return Error::argument;
-        case Status::internal: return Error::internal;
-    }
-    return Error::internal;
 }
 
 class Local {
@@ -93,14 +81,7 @@ public:
     [[nodiscard]] static Result<std::string>
     seal(const LocalKey& key, std::span<const uint8_t> msg, std::span<const uint8_t> footer = {},
          std::span<const uint8_t> implicit = {}) {
-        const std::size_t need = token_len(msg.size(), footer.size());
-        if (need == 0) return Result<std::string>::err(Error::argument);
-        std::string tok(need, '\0');
-        std::size_t n = 0;
-        const Status s = seal_into({reinterpret_cast<uint8_t*>(tok.data()), tok.size()}, n, key,
-                                   msg, footer, implicit);
-        if (s != Status::ok) return Result<std::string>::err(to_error(s));
-        return Result<std::string>::ok(std::move(tok));
+        return detail::LocalCore::seal_text(HEADER, detail::KeyAccess::local(key), msg, footer, implicit);
     }
 
     /// Opens token and returns the message in wiped memory. One allocation.
@@ -111,15 +92,8 @@ public:
     open(std::string_view token, const LocalKey& key, std::span<const uint8_t> expected_footer = {},
          std::span<const uint8_t> implicit = {},
          std::size_t max_token_bytes = DEFAULT_RAW_MAX_TOKEN_BYTES) {
-        if (token.size() > max_token_bytes) return Result<SecureBytes>::err(Error::too_large);
-        const std::size_t cap = open_capacity(token.size());
-        if (cap == 0) return Result<SecureBytes>::err(Error::invalid);
-        SecureBytes buf(cap);
-        std::size_t n = 0;
-        const Status s = open_into(buf, n, token, key, expected_footer, implicit);
-        if (s != Status::ok) return Result<SecureBytes>::err(to_error(s));
-        buf.resize(n);
-        return Result<SecureBytes>::ok(std::move(buf));
+        if (token.size() > max_token_bytes) return Failure{Error::too_large};
+        return detail::LocalCore::open_text(HEADER, token, detail::KeyAccess::local(key), expected_footer, implicit);
     }
 
 #ifdef CB2_TEST_NONCE

@@ -4,6 +4,70 @@ What was built, run and measured, and when, newest first. The README
 summarises it; this file keeps the detail. Everything ran on one Apple
 silicon Mac (M3 Max) unless an entry says otherwise.
 
+## 2026-12-16, one header per subject and a C layer without copies
+
+The C++ headers and the C layer were reorganised; no format, verdict or
+function of the C ABI changed. claims.hpp is now rfc3339.hpp, claims.hpp,
+validation.hpp, holder_proof.hpp and token.hpp, and the checks that cb2
+and cb3 tokens share are written once, in detail/token_checks.hpp.
+bindings/c/src/cb2_c.cpp is still the one file a build compiles and
+includes one file for each group of functions; each function has one
+definition for builds with and without ML-DSA. ML-DSA-65 is called
+directly instead of through the algorithm table of liboqs, so cb2.public
+needs a liboqs built with it.
+
+Same behaviour: the engine built from main and the new one were loaded
+into one process and given the same random calls, valid, broken and
+mutated: claims, rules, claim tables, holder proofs, raw tokens, wrapped
+and sealed keys. 329,736 results over four seeds, every code and every
+output equal, and each opened the tokens of the other.
+
+One bug fixed. Rfc3339::format read past its buffer for a time beyond the
+year 99,999,999,999, which only an issuer using the C++ API with such a
+time could reach; AddressSanitizer reports it in the old code, and
+tests/test_claims.cpp covers it.
+
+Time per call through the C ABI in microseconds (median of 15 batches,
+-O2, claims of 230 bytes) and allocations per call:
+
+| call | before | now | allocations before | now |
+|---|---|---|---|---|
+| cb2.local seal | 5.0 | 4.2 | 16 | 10 |
+| cb2.local open | 4.3 | 3.5 | 19 | 11 |
+| cb3.local seal | 4.3 | 3.8 | 16 | 10 |
+| cb3.local open | 3.3 | 2.3 | 13 | 9 |
+| cb2.public sign | 108 | 108 | 48 | 42 |
+| cb2.public verify | 75 | 74 | 32 | 24 |
+| raw seal and open, 16 KiB | 37 | 37 | 2 | 1 |
+
+Signing and verifying take the same time, which is that of the
+signatures. A raw seal or open now needs half the memory, because it
+writes into the result it returns.
+
+Sizes in bytes:
+
+| engine | before | now |
+|---|---|---|
+| Android arm64-v8a | 415,728 | 412,392 |
+| Android armeabi-v7a | 352,296 | 348,500 |
+| Android x86_64 | 450,600 | 446,488 |
+| iOS arm64 | 387,704 | 371,120 |
+| macOS x86_64 | 424,240 | 415,816 |
+| Windows x86_64 | 617,984 | 567,296 |
+| WebAssembly of bindings/js | 251,252 | 247,311 |
+| WebAssembly of the playground | 376,502 | 371,538 |
+
+Apple libraries grow and shrink in pages of 16 KB; macOS arm64 stayed in
+the same number of them (390,464 and 390,240).
+
+Tests run: CTest 11 of 11 in release and under ASan and UBSan, 8 of 8
+without liboqs; the seven fuzzers for 60 seconds each; the vectors
+unchanged; JavaScript 25, Go with the race detector, Java and Kotlin, the
+Python wheel, Swift 30, Dart 32 on the VM and 41 each under dart2js and
+dart2wasm in Chrome, and the cb2_flutter example on macOS with its
+integration test. The Windows and Linux libraries were not run here; CI
+runs them.
+
 ## 2026-12-16, smaller engines from one set of scripts
 
 libsodium, BLAKE3 and liboqs now come from scripts/engine/build_deps.sh

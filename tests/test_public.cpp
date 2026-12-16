@@ -57,7 +57,6 @@ TEST_CASE("public/sizes match the pinned wire format and liboqs") {
     CHECK(PublicKey::BYTES == 1984);
     CHECK(SecretKey::BYTES == 6048);
     CHECK(Public::SIG_BYTES == 3373);
-    CHECK(cb2::detail::MlDsa65::available());
     CHECK(cb2::has_public());
 }
 

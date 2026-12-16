@@ -53,8 +53,8 @@ private:
 
     /// 0000-01-01 and 9999-12-31, the instants a time claim can name, as
     /// Unix seconds. A clock in milliseconds falls outside and is refused.
-    static constexpr int64_t MIN_TIME = cb2::CompactClaims::MIN_TIME;
-    static constexpr int64_t MAX_TIME = cb2::CompactClaims::MAX_TIME;
+    static constexpr int64_t MIN_TIME = cb2::Rfc3339::MIN;
+    static constexpr int64_t MAX_TIME = cb2::Rfc3339::MAX;
     static constexpr int64_t MAX_BYTES = int64_t{1} << 30;
 
     explicit RulesReader(cb2::ValidationRules& rules) noexcept : rules_(rules) {}

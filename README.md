@@ -485,7 +485,7 @@ Nonce source
   kernel call per token, belongs to the application. `cb2_playground
   --fast-random` and `cb2_bench --fast-random` show both.
 
-Claims (`claims.hpp`)
+Claims (`claims.hpp`, `validation.hpp`, `token.hpp`, `holder_proof.hpp`)
 
 - `Claims`: `iss`, `sub`, `aud`, `exp`, `nbf`, `iat`, `jti` as optionals
   (times as Unix seconds, written as RFC 3339), `set(name, string)`,
@@ -582,10 +582,14 @@ include/cb2/public.hpp         cb2.public (CB2_HAS_PQ)
 include/cb2/keywrap.hpp        kcb2.local-wrap
 include/cb2/text.hpp           strict UTF-8 decoder and the identifier policy
 include/cb2/json.hpp           strict JSON reader and writer
-include/cb2/claims.hpp         Claims, ValidationRules, HolderProof, Token, Rfc3339
+include/cb2/rfc3339.hpp        Seconds and RFC 3339 timestamps
+include/cb2/claims.hpp         Claims
+include/cb2/validation.hpp     ValidationRules
+include/cb2/token.hpp          Token, claims tokens of cb2.local and cb2.public
+include/cb2/holder_proof.hpp   HolderProof
 include/cb2/holder.hpp         HolderRequest and the target normalisation of holder proofs
 include/cb2/seal.hpp           X-Wing recipient keys and kcb2.seal
-include/cb2/detail/            base64url, PAE, BLAKE3 and liboqs wrappers, SHA3-256 and SHAKE256, the local core, secure memory
+include/cb2/detail/            base64url, PAE, BLAKE3, XChaCha20 and liboqs wrappers, SHA3-256 and SHAKE256, X-Wing, the local and public cores, the checks every claims token shares, key ids, secure memory
 tests/                             runner, cases, gen_vectors.cpp, vectors/*.json, vectors/paseto-v1 to v4 (the official PASETO vectors, ISC)
 tests/ct/                          ct_probe.cpp, the Valgrind constant-time probe, and its one suppression with the reason
 examples/international_text.cpp    the text policy against a legacy check, eight scenarios, self-checking
@@ -595,7 +599,7 @@ fuzz/                              fuzz_local, fuzz_public, fuzz_claims, fuzz_se
 bench/                             bench_main.cpp; reference.hpp, PASETO v1 to v4, JWS and JWE from their specifications, checked by tests/test_reference.cpp against the official vectors; bench_ref.cpp, CipherBird's v4.local and cb1.local when cipherbird is present
 docs/PROTOCOL.md                   the normative format for implementers, the vector file format, worked examples
 tools/check_vectors.py             an independent Python implementation that checks tests/vectors against docs/PROTOCOL.md alone
-bindings/c                         the C ABI (cb2_c.h, cb2_c.cpp) and its test; what every bridge below uses
+bindings/c                         the C ABI (cb2_c.h, and cb2_c.cpp, the one file to compile) and its test; what every bridge below uses
 bindings/python, go, js, java, android, swift, dart, flutter   the language bridges, each with a README and tests
 scripts/engine/                    the pinned dependencies and the engines of every target, with their size limits
 VERSION, scripts/version.py        the one version of cb2, and what writes it into every package

@@ -83,6 +83,9 @@ private:
     /// before it; past it, the names are sorted once the object ends.
     static constexpr std::size_t FEW_MEMBERS = 16;
 
+    /// Room the outermost object gets at once: the claims of most tokens.
+    static constexpr std::size_t TYPICAL_MEMBERS = 8;
+
     std::string_view in;
     std::size_t i;
     std::size_t max_depth;
@@ -129,6 +132,7 @@ private:
         ++i;
         ws();
         if (!at_end() && peek() == '}') { ++i; return true; }
+        if (depth == 0) v.members.reserve(TYPICAL_MEMBERS);
         for (;;) {
             ws();
             std::string key;

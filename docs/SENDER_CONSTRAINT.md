@@ -329,7 +329,7 @@ In the order the pieces depend on each other.
 Nothing in the existing format changes; a verifier that never sets a
 proof rule and never sees a `cnf` claim behaves exactly as today.
 
-As built. The class is `HolderProof` in claims.hpp rather than `Proof`:
+As built. The class is `HolderProof` in holder_proof.hpp rather than `Proof`:
 `make` and `check` for the public mode, `make_local` and `check_local`
 for the local mode, `claims_for` shared by both, and `bind_local`, which
 generates a proof key on the issuing side and writes it into `cnf`. The

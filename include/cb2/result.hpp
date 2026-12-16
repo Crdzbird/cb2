@@ -8,11 +8,15 @@
  * Error::invalid, with no further detail, so the verdict cannot be used as
  * an oracle. The claim errors are reported only after the token has been
  * authenticated, when the content is known to come from the key holder.
+ *
+ * The functions that write into a buffer of the caller return a Status,
+ * which to_error maps to the Error the allocating functions report.
  */
 
 #include <cstdint>
 #include <cstdlib>
 #include <optional>
+#include <type_traits>
 #include <utility>
 
 namespace cb2 {
@@ -85,11 +89,33 @@ enum class Error : uint8_t {
     return "unknown";
 }
 
+/// Verdict of the buffer-level functions. ok; invalid (any failure that
+/// depends on the token: one verdict, no detail); argument (a caller error
+/// independent of token content); internal (a backend failed).
+enum class Status : uint8_t { ok, invalid, argument, internal };
+
+/// Maps a buffer-level Status to an Error.
+[[nodiscard]] constexpr Error to_error(Status s) noexcept {
+    switch (s) {
+        case Status::ok: return Error::internal;
+        case Status::invalid: return Error::invalid;
+        case Status::argument: return Error::argument;
+        case Status::internal: return Error::internal;
+    }
+    return Error::internal;
+}
+
+/// An Error on its way out: returning it fails a Result of any type.
+struct Failure {
+    Error error;
+};
+
 /// A value or an Error. Reading the value of a failed Result aborts the
 /// process instead of being undefined behaviour.
 template <class T>
 class [[nodiscard]] Result {
 public:
+    Result(Failure f) noexcept : err_(f.error) {}
     [[nodiscard]] static Result ok(T v) { return Result(std::move(v)); }
     [[nodiscard]] static Result err(Error e) noexcept { return Result(e); }
 
@@ -113,6 +139,7 @@ private:
 template <>
 class [[nodiscard]] Result<void> {
 public:
+    Result(Failure f) noexcept : ok_(false), err_(f.error) {}
     [[nodiscard]] static Result ok() noexcept { return Result(true, Error::internal); }
     [[nodiscard]] static Result err(Error e) noexcept { return Result(false, e); }
     [[nodiscard]] bool is_ok() const noexcept { return ok_; }
@@ -125,5 +152,20 @@ private:
     bool ok_;
     Error err_;
 };
+
+namespace detail {
+
+/// Runs f, which returns a Result, and reports whatever it throws, such as
+/// a failed allocation or an exception of a callback, as internal.
+template <class F>
+[[nodiscard]] std::invoke_result_t<F> contained(F&& f) noexcept {
+    try {
+        return f();
+    } catch (...) {
+        return Failure{Error::internal};
+    }
+}
+
+}
 
 }

@@ -386,7 +386,9 @@ The shared library lands in `build/bindings/c` as `libcb2_c.dylib` or
 next to it as `libcb2_c.a`.
 
     include/cb2_c.h        the whole surface, with the ownership rules
-    src/cb2_c.cpp          the C ABI over the header-only C++ library
+    src/cb2_c.cpp          the C ABI over the header-only C++ library, the one file to compile:
+                           it includes the others, one for each group of functions
+    src/support.hpp        handles, malloc'd results and the barrier no exception passes
     src/rules.hpp          the strict reader of the rules JSON
     test/test_c.c          every call and every verdict, from C
     examples/              the example CLI, its CMake and pkg-config builds, install_check.sh
