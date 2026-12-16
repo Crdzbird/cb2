@@ -53,4 +53,33 @@ struct SpanSink {
     }
 };
 
+/// Groups the many small PAE updates into one hasher update, so the MAC
+/// of a short token costs one hasher update, not eleven: 256 bytes hold
+/// the whole encoding of a 64-byte message with a key id footer.
+template <class Inner>
+class BufferedSink {
+public:
+    explicit BufferedSink(Inner& inner) noexcept : inner_(inner) {}
+    void update(const uint8_t* p, std::size_t n) noexcept {
+        if (n > sizeof buf_ - pos_) {
+            flush();
+            if (n > sizeof buf_) {
+                inner_.update(p, n);
+                return;
+            }
+        }
+        std::memcpy(buf_ + pos_, p, n);
+        pos_ += n;
+    }
+    void flush() noexcept {
+        inner_.update(buf_, pos_);
+        pos_ = 0;
+    }
+
+private:
+    Inner& inner_;
+    uint8_t buf_[256];
+    std::size_t pos_ = 0;
+};
+
 }

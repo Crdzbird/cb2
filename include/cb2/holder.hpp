@@ -21,22 +21,16 @@
  * never a cb2.public or cb2.local token and a token is never a proof,
  * under the same key.
  *
- * The claims of a proof and their validation are in claims.hpp
+ * The claims of a proof and their validation are in holder_proof.hpp
  * (HolderProof); this header holds what the claims layer needs first:
  * the request description and the target normalisation both ends apply.
  */
-
-#include "result.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
-
-#ifdef CB2_HAS_PQ
-#include "public.hpp"
-#endif
 
 namespace cb2 {
 

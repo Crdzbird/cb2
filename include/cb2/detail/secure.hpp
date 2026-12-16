@@ -26,6 +26,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <initializer_list>
 #include <new>
 #include <span>
 #include <string>
@@ -126,6 +127,7 @@ public:
 
     [[nodiscard]] uint8_t* data() noexcept { return p_; }
     [[nodiscard]] const uint8_t* data() const noexcept { return p_; }
+    [[nodiscard]] std::span<const uint8_t> bytes() const noexcept { return {p_, p_ == nullptr ? 0 : N}; }
 
 private:
     void release() noexcept {
@@ -156,11 +158,27 @@ private:
     return {reinterpret_cast<const uint8_t*>(s.data()), s.size()};
 }
 
+/// The bytes of a string as a region to write to.
+[[nodiscard]] inline std::span<uint8_t> writable(std::string& s) noexcept {
+    return {reinterpret_cast<uint8_t*>(s.data()), s.size()};
+}
+
+[[nodiscard]] inline std::string_view as_text(std::span<const uint8_t> b) noexcept {
+    return {reinterpret_cast<const char*>(b.data()), b.size()};
+}
+
 [[nodiscard]] inline bool overlaps(std::span<const uint8_t> a, std::span<const uint8_t> b) noexcept {
     if (a.empty() || b.empty()) return false;
     const auto a0 = reinterpret_cast<std::uintptr_t>(a.data());
     const auto b0 = reinterpret_cast<std::uintptr_t>(b.data());
     return a0 < b0 + b.size() && b0 < a0 + a.size();
+}
+
+/// Whether out shares no byte with any of the inputs.
+[[nodiscard]] inline bool disjoint(std::span<const uint8_t> out,
+                                   std::initializer_list<std::span<const uint8_t>> inputs) noexcept {
+    for (const auto in : inputs) if (overlaps(out, in)) return false;
+    return true;
 }
 
 }

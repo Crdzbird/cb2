@@ -6,11 +6,15 @@
  * output); its state is wiped on destruction because it holds the key.
  */
 
+#include "secure.hpp"
+
 #include <blake3.h>
 #include <sodium.h>
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
+#include <string_view>
 
 namespace cb2::detail {
 
@@ -46,5 +50,14 @@ public:
 private:
     blake3_hasher h_;
 };
+
+/// out = BLAKE3(domain || data), as long as out is: how ids, key digests
+/// and claim tables are named, each under a domain of its own.
+inline void domain_digest(std::span<uint8_t> out, std::string_view domain, std::string_view data) noexcept {
+    Blake3 h;
+    h.update(as_bytes(domain).data(), domain.size());
+    h.update(as_bytes(data).data(), data.size());
+    h.finalize(out.data(), out.size());
+}
 
 }

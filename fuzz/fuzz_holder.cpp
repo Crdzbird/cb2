@@ -1,6 +1,6 @@
 /**
  * libFuzzer target for holder proofs (holder.hpp, HolderProof in
- * claims.hpp) against two fixed sender-constrained cb2.local tokens, one
+ * holder_proof.hpp) against two fixed sender-constrained cb2.local tokens, one
  * bound to a local proof key and, under liboqs, one bound to a client
  * key pair.
  *

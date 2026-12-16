@@ -34,11 +34,11 @@ public:
     /// A table of 1 to MAX_ENTRIES distinct, non-empty entries, each an
     /// identifier under the text policy of claims; argument otherwise.
     [[nodiscard]] static Result<ClaimTable> make(std::vector<std::string> entries) {
-        if (entries.empty() || entries.size() > MAX_ENTRIES) return Result<ClaimTable>::err(Error::argument);
+        if (entries.empty() || entries.size() > MAX_ENTRIES) return Failure{Error::argument};
         for (std::size_t i = 0; i < entries.size(); ++i) {
-            if (entries[i].empty() || !text::identifier_ok(entries[i])) return Result<ClaimTable>::err(Error::argument);
+            if (entries[i].empty() || !text::identifier_ok(entries[i])) return Failure{Error::argument};
             for (std::size_t j = 0; j < i; ++j)
-                if (entries[j] == entries[i]) return Result<ClaimTable>::err(Error::argument);
+                if (entries[j] == entries[i]) return Failure{Error::argument};
         }
         return Result<ClaimTable>::ok(ClaimTable(std::move(entries)));
     }
@@ -81,10 +81,7 @@ private:
         std::string encoded;
         cbor::Writer::head(encoded, cbor::MAJOR_ARRAY, entries_.size());
         for (const auto& e : entries_) cbor::Writer::text(encoded, e);
-        detail::Blake3 h;
-        h.update(reinterpret_cast<const uint8_t*>(TABLE_DOMAIN.data()), TABLE_DOMAIN.size());
-        h.update(reinterpret_cast<const uint8_t*>(encoded.data()), encoded.size());
-        h.finalize(digest_.data(), DIGEST_BYTES);
+        detail::domain_digest(digest_, TABLE_DOMAIN, encoded);
     }
 
     std::vector<std::string> entries_;

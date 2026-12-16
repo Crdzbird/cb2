@@ -29,22 +29,19 @@ public:
 
     /// Wraps key under wrapping_key.
     [[nodiscard]] static Result<std::string> wrap(const LocalKey& wrapping_key, const LocalKey& key) {
-        if (!detail::ensure_sodium()) return Result<std::string>::err(Error::internal);
-        uint8_t n[detail::LOCAL_NONCE_BYTES];
-        detail::fresh_nonce(n, sizeof n);
-        return wrap_with(wrapping_key, key, n);
+        return wrap_with(wrapping_key, key, nullptr);
     }
 
     /// Unwraps a kcb2.local-wrap string under wrapping_key. The returned
     /// key carries its derived kcb2.lid as key id.
     [[nodiscard]] static Result<LocalKey> unwrap(std::string_view wrapped, const LocalKey& wrapping_key) {
-        if (wrapped.size() != WRAPPED_LEN) return Result<LocalKey>::err(Error::invalid);
+        if (wrapped.size() != WRAPPED_LEN) return Failure{Error::invalid};
         detail::SecureArray<detail::LocalCore::open_capacity(HEADER, WRAPPED_LEN)> work;
         std::size_t n = 0;
         const Status s = detail::LocalCore::open(HEADER, {work.v, sizeof work.v}, n, wrapped,
                                                  detail::KeyAccess::local(wrapping_key), {}, {});
-        if (s != Status::ok) return Result<LocalKey>::err(to_error(s));
-        if (n != LocalKey::BYTES) return Result<LocalKey>::err(Error::invalid);
+        if (s != Status::ok) return Failure{to_error(s)};
+        if (n != LocalKey::BYTES) return Failure{Error::invalid};
         return LocalKey::from_bytes({work.v, LocalKey::BYTES});
     }
 
@@ -53,7 +50,7 @@ public:
     [[nodiscard]] static Result<std::string>
     wrap_with_nonce_for_testing(const LocalKey& wrapping_key, const LocalKey& key,
                                 std::span<const uint8_t> nonce) {
-        if (nonce.size() != detail::LOCAL_NONCE_BYTES) return Result<std::string>::err(Error::argument);
+        if (nonce.size() != detail::LOCAL_NONCE_BYTES) return Failure{Error::argument};
         return wrap_with(wrapping_key, key, nonce.data());
     }
 #endif
@@ -61,14 +58,8 @@ public:
 private:
     [[nodiscard]] static Result<std::string>
     wrap_with(const LocalKey& wrapping_key, const LocalKey& key, const uint8_t* nonce) {
-        std::string out(WRAPPED_LEN, '\0');
-        std::size_t n = 0;
-        const Status s = detail::LocalCore::seal(
-            HEADER, {reinterpret_cast<uint8_t*>(out.data()), out.size()}, n,
-            detail::KeyAccess::local(wrapping_key), {detail::KeyAccess::local(key), LocalKey::BYTES},
-            {}, {}, nonce);
-        if (s != Status::ok) return Result<std::string>::err(to_error(s));
-        return Result<std::string>::ok(std::move(out));
+        return detail::LocalCore::seal_text(HEADER, detail::KeyAccess::local(wrapping_key),
+                                            {detail::KeyAccess::local(key), LocalKey::BYTES}, {}, {}, nonce);
     }
 };
 
