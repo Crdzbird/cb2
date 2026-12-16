@@ -306,33 +306,26 @@ first native call, so call it yourself only to fail early. It tries, and
 the first that works wins:
 
 1. the file named by the system property `cb2.jni.library`;
-2. the libraries the jar carries under
-   `com/cipherbird/cb2/native/<os>-<arch>/` (os is macos, linux or
-   windows; arch is aarch64 or x86_64), listed in load order in the file
-   `libraries` there. They are copied into a new directory only the
-   current user can read, under the system property `cb2.jni.tmpdir` or
-   else java.io.tmpdir, loaded, and deleted at once. Set
+2. the library the jar carries for this platform, under
+   `com/cipherbird/cb2/native/<os>-<arch>/`. It is copied into a new
+   directory only the current user can read, under the system property
+   `cb2.jni.tmpdir` or else java.io.tmpdir, loaded, and deleted at once
+   (on Windows, which keeps files that are in use, by the next run). Set
    `cb2.jni.bundled=false` to skip this step;
-3. `System.loadLibrary("cb2_jni")` from java.library.path, which needs
-   libcb2_c beside libcb2_jni or on the system library path.
+3. `System.loadLibrary("cb2_jni")` from java.library.path.
 
 When the bundled copy is present but fails to load, step 3 still runs,
 and if it fails as well its error carries the first one as a suppressed
 exception.
 
-A jar carries the libraries for the platform that built it. The shared
-libraries libcb2_c itself links must be installed where it runs: with
-the Homebrew build on macOS these are libsodium, libcrypto and libblake3
-(`otool -L` or `ldd` on libcb2_c lists them). For a jar that serves
-several platforms, add each platform's directory with its `libraries`
-file under `cb2/src/main/resources/com/cipherbird/cb2/native/` before
-building, or ship the libraries separately and use step 1 or 3.
+The jar carries macOS (aarch64, x86_64; macOS 11 or later), Linux
+(x86_64, aarch64; glibc 2.28 or later) and Windows (x86_64). Each library
+has libsodium, BLAKE3 and liboqs inside and needs nothing but the system.
+Alpine (musl) and Windows on arm64 are not covered.
 
-From Java 24 the JVM warns when a library loads native code without
-permission. Grant it to the module with
-`--enable-native-access=com.cipherbird.cb2`, or on the class path with
-`--enable-native-access=ALL-UNNAMED` (or the jar manifest attribute
-`Enable-Native-Access: ALL-UNNAMED` for an executable jar).
+From Java 24 on the JVM warns when a library loads native code; pass
+`--enable-native-access=ALL-UNNAMED`, or `--enable-native-access=com.cipherbird.cb2`
+with modules, to allow it.
 
 ## Closing keys, and threads
 
@@ -460,37 +453,34 @@ Token sizes come from `./gradlew :bench:tokenSizes`.
 
 ## Building
 
-Build the C ABI first, from the repository root:
+Build the engine of this computer first, from the repository root. It
+needs a JDK, CMake and a C++20 compiler, and for Linux Docker:
 
-    cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-    cmake --build build --target cb2_c
+    bash scripts/engine/build_computers.sh --jni macosx-arm64
 
-Then, from `bindings/java`:
+Without a name it builds all five platforms, which the published jar
+needs. Then, from `bindings/java`:
 
     ./gradlew build
 
-This configures and builds the JNI glue with CMake, packs libcb2_jni and
-libcb2_c into the jar, compiles the libraries, the examples and the
-benchmarks, writes the Javadoc, and runs the tests twice: `test` loads
-the glue from the jar, `testLibraryPath` from java.library.path with the
-bundled copy turned off. It needs a JDK 17 or later to run Gradle
-(tested with 21 and 24), CMake and a C++20 compiler; Gradle downloads
-Kotlin, JUnit and the benchmark libraries. When the C ABI was built
-somewhere other than `build/bindings/c`, pass `-Pcb2.c.dir=/path/to/dir`
-or set `CB2_C_LIBRARY_DIR`.
+This packs every engine there is into the jar, compiles the libraries, the
+examples and the benchmarks, writes the Javadoc, and runs the tests twice:
+`test` loads the engine from the jar, `testLibraryPath` from
+java.library.path with the bundled copy turned off. It needs a JDK 17 or
+later (tested with 21 and 24); Gradle downloads Kotlin, JUnit and the
+benchmark libraries. The engines come from `engines/` of the repository;
+`-Pcb2.engines=/path` or `CB2_ENGINES` names another place. The publishing
+tasks stop when one of the five is missing.
 
-The JNI glue can also be built on its own:
+    bash bindings/java/scripts/check_jar.sh
 
-    cmake -S bindings/java/cb2 -B build-jni -DCB2_C_LIBRARY_DIR=/path/to/libcb2_c
-    cmake --build build-jni
-
-Built this way it finds libcb2_c beside itself or in `CB2_C_LIBRARY_DIR`.
+runs the quick start on the finished jar alone, in an empty directory.
 
 Layout:
 
     settings.gradle.kts, gradlew        the Gradle build (Kotlin DSL, wrapper committed)
     gradle/libs.versions.toml           versions of Kotlin, JUnit and the benchmark libraries
-    cb2/                                the Java library: CMakeLists.txt, the JNI glue in
+    cb2/                                the Java library: the JNI glue in
                                         src/main/cpp, the API in src/main/java, JUnit 5 tests
     cb2-kotlin/                         the Kotlin library and its JUnit 5 tests
     bench/                              JMH benchmarks against JJWT, Nimbus and paseto4j

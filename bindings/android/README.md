@@ -2,7 +2,7 @@
 
 An Android library (AAR) for apps written in plain Kotlin or Java, Wear OS
 apps included: the Java API of [bindings/java](../java/README.md) and its
-Kotlin extensions, over two native libraries per ABI. It makes and checks
+Kotlin extensions, over one native library per ABI. It makes and checks
 cb2 tokens and holder proofs on the device, for example the
 `cb2.holder-local.` proof a client sends with every request to a server
 that issued it a bound access token. Flutter apps use
@@ -13,15 +13,14 @@ that issued it a bound access token. Flutter apps use
 | artifact | `com.cipherbird:cb2-android:0.5.0` |
 | minimum SDK | 26 (Android 8.0) |
 | ABIs | arm64-v8a, armeabi-v7a, x86_64 |
-| native libraries | `libcb2_c.so` (the C ABI, with libsodium, BLAKE3 and liboqs linked in) and `libcb2_jni.so` (the JNI glue) |
+| native library | `libcb2_jni.so`, with libsodium, BLAKE3 and liboqs inside |
 | Java packages | `com.cipherbird.cb2`, `com.cipherbird.cb2.kotlin` |
 | runtime dependency | kotlin-stdlib |
 
-Both native libraries link libc++ statically, export only their own
-functions (`libcb2_c.so` the `cb2_*` functions of `cb2_c.h`,
-`libcb2_jni.so` `JNI_OnLoad`, `JNI_OnUnload` and the native methods of
-`com.cipherbird.cb2.Native`), and align their LOAD segments to 16 KB, as
-Google Play requires for apps targeting Android 15 and later.
+The native library links libc++ statically, exports only `JNI_OnLoad`,
+`JNI_OnUnload` and the native methods of `com.cipherbird.cb2.Native`, and
+aligns its LOAD segments to 16 KB, as Google Play requires for apps
+targeting Android 15 and later. It is about 420 KB on arm64-v8a.
 cb2.local, cb2.public (ML-DSA-65 with Ed25519), kcb2.seal, the local and
 public holder modes and the compact cb3 forms are all in; every message
 stays on libsodium's ChaCha20 (no OpenSSL is linked).
@@ -32,32 +31,19 @@ stays on libsodium's ChaCha20 (no OpenSSL is linked).
 bindings/android/scripts/build-aar.sh
 ```
 
-The script needs an Android SDK with NDK 30.0.16248370 and CMake 3.22.1
-(it reads `ANDROID_HOME`, and on macOS defaults to
-`~/Library/Android/sdk`), JDK 17 or later, and cmake, ninja and make on
-the path. It
+The script needs an Android SDK with an NDK (it reads `ANDROID_HOME`, and
+on macOS defaults to `~/Library/Android/sdk`), JDK 17 or later, and cmake
+and make on the path. It
 
-1. builds libsodium, BLAKE3 and liboqs (ML-DSA-65 and ML-KEM-768, no
-   OpenSSL) for each ABI from the tarballs `scripts/engine/pins.sh` pins, with
-   the same script as cb2_flutter,
-   `bindings/flutter/cb2_flutter/tool/build_android_deps.sh`, into
-   `build/android-deps` of this module (cached: a second run skips them);
-2. builds the AAR with Gradle: `libcb2_c.so` from the same
-   `CMakeLists.txt` as cb2_flutter's Android library, `libcb2_jni.so` from
-   `bindings/java/cb2/src/main/cpp/cb2_jni.cpp`, and the Java and Kotlin
-   sources of `bindings/java`;
-3. publishes it to the Maven repository `build/maven` of this module;
-4. checks every packaged library: the exports above, no
-   `libc++_shared.so`, and 16 KB LOAD alignment.
-
-It prints one line per library and the paths:
-
-```
-arm64-v8a/libcb2_c.so: 75 exports, needs libm.so libdl.so libc.so, LOAD aligned to 0x4000, 414120 bytes
-arm64-v8a/libcb2_jni.so: 69 exports, needs libcb2_c.so libm.so libdl.so libc.so, LOAD aligned to 0x4000, 91704 bytes
-...
-Maven repository: .../bindings/android/build/maven (com.cipherbird:cb2-android:0.5.0)
-```
+1. builds `libcb2_jni.so` for each ABI with
+   `scripts/engine/build_library.sh`, which builds libsodium, BLAKE3 and
+   liboqs from the tarballs `scripts/engine/pins.sh` pins (cached: a
+   second run skips them) and checks the exports, that nothing but the
+   system is needed, the 16 KB alignment and the size;
+2. builds the AAR with Gradle, from those libraries and the Java and
+   Kotlin sources of `bindings/java`;
+3. publishes it to the Maven repository `build/maven` of this module, and
+   checks that it holds the same libraries and the licences.
 
 The AAR alone is `build/outputs/aar/cb2-android-release.aar`. Everything
 under `build/` is ignored by git.
@@ -135,24 +121,21 @@ Everything else, from `Token.open` to `Rules`, the Kotlin rules DSL and
 
 cb2 does not link CipherBird. An app can depend on this AAR and on
 CipherBird's `io.github.crdzbird:cipherbird-android` at once: the native
-libraries have different names (`libcb2_c.so` and `libcb2_jni.so`
-against `libcipherbird_c.so` and `libcipherbird_jni.so`), the classes
-live in different packages (`com.cipherbird.cb2` against `cipherbird`),
-and each library keeps its own statically linked libsodium, BLAKE3 and
-liboqs hidden behind its export list, so neither binds to the other's
-copy. Checked with an R8-minified Wear OS app depending on both from
-their local Maven repositories: four libraries per ABI in the APK, a
-cb2 holder proof opened and its replay refused, and CipherBird's SHA-256
-and BLAKE3 of "abc" equal to the published values.
+libraries have different names (`libcb2_jni.so` against
+`libcipherbird_c.so` and `libcipherbird_jni.so`), the classes live in
+different packages (`com.cipherbird.cb2` against `cipherbird`), and each
+library keeps its own libsodium, BLAKE3 and liboqs hidden behind its
+export list, so neither binds to the other's copy. Version 0.1.0 was
+checked in an R8-minified Wear OS app depending on both.
 
-Do not combine this AAR with the cb2_flutter plugin in one APK: both
-ship a library named `libcb2_c.so`.
+This AAR and the cb2_flutter plugin can be in one APK: the plugin's
+library is `libcb2_c.so`.
 
 ## Differences from the JVM library
 
 - No jar-bundled natives: `Cb2.load()` finds no bundled build for
   Android and falls back to `System.loadLibrary("cb2_jni")`, which loads
-  `libcb2_jni.so` and its dependency `libcb2_c.so` from the APK.
+  `libcb2_jni.so` from the APK.
   `NativeLoader.source()` reports `library-path`.
 - Keys that are never closed are freed by a phantom reference cleaner
   thread (`cb2-cleaner`), because `java.lang.ref.Cleaner` exists on
@@ -186,7 +169,9 @@ a phone or watch is plugged in.
 `./gradlew lintRelease` checks the library, the shared Java and Kotlin
 sources included, against API 26 with warnings as errors.
 
-On 2026-11-28 all 59 passed on the `cipherbird-wear-34` emulator (Wear OS
+On 2026-12-16 all 59 passed with this one library on a Wear OS emulator
+(API 37, arm64-v8a). On 2026-11-28, with the two libraries it replaces, all
+59 passed on the `cipherbird-wear-34` emulator (Wear OS
 5, API 34, arm64-v8a), on a Pixel 11 Pro XL (API 37, arm64-v8a) and on a
 Pixel Watch 2 (Wear OS, API 35), whose userspace is 32-bit and so runs
 the armeabi-v7a libraries. x86_64 was built, linked and checked by the

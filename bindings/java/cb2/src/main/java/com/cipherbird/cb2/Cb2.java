@@ -1,12 +1,12 @@
 package com.cipherbird.cb2;
 
 /**
- * The cb2 library: loads the JNI glue once and answers what the build
+ * The cb2 library: loads the native library once and answers what the build
  * offers.
  *
- * <p>The glue is found in this order, first match wins: the file named by
- * the system property {@code cb2.jni.library}; the native libraries this
- * jar carries for the running platform under
+ * <p>The library is found in this order, first match wins: the file named by
+ * the system property {@code cb2.jni.library}; the one this jar
+ * carries for the running platform under
  * {@code com/cipherbird/cb2/native/<os>-<arch>/} (skipped when
  * {@code cb2.jni.bundled} is {@code false}), extracted into a private
  * temporary directory under {@code cb2.jni.tmpdir} or java.io.tmpdir and
@@ -20,10 +20,10 @@ public final class Cb2 {
     }
 
     /**
-     * Loads the JNI glue. Every other class calls this before its first
+     * Loads the native library. Every other class calls this before its first
      * native call, so an explicit call is only needed to fail early.
      *
-     * @throws UnsatisfiedLinkError when no source yields a loadable glue
+     * @throws UnsatisfiedLinkError when no source yields a library that loads
      */
     public static synchronized void load() {
         if (loaded) {

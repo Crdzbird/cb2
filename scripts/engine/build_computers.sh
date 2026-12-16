@@ -8,7 +8,10 @@
 #   <output>/linux-aarch64/libcb2_c.so       and libcb2_c.a
 #   <output>/windows-x86_64/cb2_c.dll        and libcb2_c.a
 #
-# usage: build_computers.sh [target...]
+# usage: build_computers.sh [--jni] [target...]
+#
+# --jni builds the engine of the Java package instead, libcb2_jni.dylib,
+# libcb2_jni.so or cb2_jni.dll in the same folders, which needs a JDK.
 #
 # The packages for .NET, Java, Python, Go and Dart take their engines from
 # this directory. One Mac with Docker and MinGW-w64 builds all five; CI
@@ -20,14 +23,16 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 OUT="${CB2_ENGINES:-$ROOT/engines}"
+NAME=cb2_c
+[[ "${1:-}" != --jni ]] || { NAME=cb2_jni && shift; }
 [[ $# -gt 0 ]] || set -- macosx-arm64 macosx-x86_64 linux-x86_64 linux-aarch64 windows-x86_64
 for target in "$@"; do
     case "$target" in
-        macosx-*) name=libcb2_c.dylib ;;
-        linux-*) name=libcb2_c.so ;;
-        windows-*) name=cb2_c.dll ;;
+        macosx-*) name=lib$NAME.dylib ;;
+        linux-*) name=lib$NAME.so ;;
+        windows-*) name=$NAME.dll ;;
         *) echo "build_computers.sh: $target is not a computer" >&2 && exit 1 ;;
     esac
     bash "$HERE/build_library.sh" "$target" "$OUT/$target/$name"
-    bash "$HERE/build_library.sh" "$target" "$OUT/$target/libcb2_c.a"
+    [[ "$NAME" == cb2_jni ]] || bash "$HERE/build_library.sh" "$target" "$OUT/$target/libcb2_c.a"
 done

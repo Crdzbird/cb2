@@ -19,8 +19,9 @@ plugins {
 group = providers.gradleProperty("cb2.group").get()
 version = providers.gradleProperty("cb2.version").get()
 
-val depsRoot: String = providers.environmentVariable("CB2_DEPS_ROOT")
-    .orElse(layout.buildDirectory.dir("android-deps").map { it.asFile.absolutePath }).get()
+val enginesDir: String = providers.environmentVariable("CB2_ANDROID_ENGINES")
+    .orElse(layout.buildDirectory.dir("engines").map { it.asFile.absolutePath }).get()
+val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
 val javaBinding = layout.projectDirectory.dir("../java")
 val repoVectors = layout.projectDirectory.dir("../../tests/vectors").asFile
 
@@ -48,11 +49,37 @@ abstract class SharedSources : DefaultTask() {
     }
 }
 
+/** Puts licence texts into the folder cb2 of the assets. */
+abstract class Licences : DefaultTask() {
+    @get:InputFiles
+    abstract val texts: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @get:Inject
+    abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        files.sync {
+            from(texts) { into("cb2") }
+            into(output)
+        }
+    }
+}
+
 val sharedJava = tasks.register<SharedSources>("sharedJava") {
     description = "The Java API of bindings/java/cb2 without module-info and the JVM HandleCleaner."
     source = javaBinding.dir("cb2/src/main/java")
     excludes = listOf("module-info.java", "com/cipherbird/cb2/HandleCleaner.java")
     output = layout.buildDirectory.dir("generated/cb2/java")
+}
+
+val licences = tasks.register<Licences>("licences") {
+    description = "The licences of cb2 and of the libraries inside its engine, as assets."
+    texts.from("../../LICENSE", "../../THIRD_PARTY_NOTICES.txt")
+    output = layout.buildDirectory.dir("generated/cb2/assets")
 }
 
 val sharedKotlin = tasks.register<SharedSources>("sharedKotlin") {
@@ -65,31 +92,13 @@ val sharedKotlin = tasks.register<SharedSources>("sharedKotlin") {
 android {
     namespace = "com.cipherbird.cb2.android"
     compileSdk = 36
-    ndkVersion = "30.0.16248370"
 
     defaultConfig {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
-        }
-        externalNativeBuild {
-            cmake {
-                arguments += listOf(
-                    "-DCB2_DEPS_ROOT=$depsRoot",
-                    "-DCB2_PQ=ON",
-                    "-DCB2_OPENSSL_CHACHA=OFF",
-                    "-DANDROID_STL=c++_static",
-                )
-            }
-        }
-    }
-
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
+            abiFilters += abis
         }
     }
 
@@ -99,6 +108,9 @@ android {
     }
 
     sourceSets {
+        getByName("main") {
+            jniLibs.directories.add(enginesDir)
+        }
         getByName("androidTest") {
             java.directories.add(javaBinding.dir("cb2/src/test/java").asFile.absolutePath)
             kotlin.directories.add(javaBinding.dir("cb2-kotlin/src/test/kotlin").asFile.absolutePath)
@@ -109,7 +121,7 @@ android {
     lint {
         warningsAsErrors = true
         abortOnError = true
-        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+        disable += setOf("ChromeOsAbiSupport", "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
         targetSdk = 36
     }
 
@@ -118,6 +130,9 @@ android {
     }
 
     packaging {
+        jniLibs {
+            keepDebugSymbols += "**/libcb2_jni.so"
+        }
         resources {
             excludes += setOf("META-INF/LICENSE.md", "META-INF/LICENSE-notice.md")
         }
@@ -130,9 +145,25 @@ android {
     }
 }
 
+val requireEngines = tasks.register("requireEngines") {
+    description = "Stops when the engine of an ABI is missing."
+    val engines = abis.map { File(enginesDir, "$it/libcb2_jni.so") }
+    doLast {
+        val missing = engines.filterNot { it.isFile }
+        if (missing.isNotEmpty()) {
+            throw GradleException("No engine at ${missing.joinToString()}: run scripts/build-aar.sh")
+        }
+    }
+}
+
+tasks.named("preBuild") {
+    dependsOn(requireEngines)
+}
+
 androidComponents {
     onVariants { variant ->
         variant.sources.java?.addGeneratedSourceDirectory(sharedJava, SharedSources::output)
+        variant.sources.assets?.addGeneratedSourceDirectory(licences, Licences::output)
         variant.sources.kotlin?.addGeneratedSourceDirectory(sharedKotlin, SharedSources::output)
     }
 }
@@ -165,7 +196,7 @@ publishing {
             pom {
                 name = "cb2 for Android"
                 description = "cb2 tokens and holder proofs for Android and Wear OS apps: the Java API and " +
-                    "Kotlin extensions of bindings/java over libcb2_c.so and its JNI glue"
+                    "Kotlin extensions of bindings/java with the native library inside"
                 url = "https://github.com/Crdzbird/cb2"
                 licenses {
                     license {

@@ -1,8 +1,0 @@
-{
-  global:
-    JNI_OnLoad;
-    JNI_OnUnload;
-    Java_com_cipherbird_cb2_Native_*;
-  local:
-    *;
-};
