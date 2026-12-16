@@ -18,10 +18,13 @@ source "$ROOT/scripts/engine/targets.sh"
 EXPORTS="$(cb2_functions "$ROOT" | sed 's/^/_/' | paste -sd, -),_malloc,_free"
 RUNTIME="ccall,cwrap,addFunction,removeFunction,UTF8ToString,stringToUTF8,lengthBytesUTF8,HEAPU8,getValue,setValue"
 mkdir -p "$HERE/dist"
+RANDOM_SOURCE="$(mktemp -d)"
+trap 'rm -rf "${RANDOM_SOURCE:?}"' EXIT
+emcc -Oz -DNDEBUG -Wall -Wextra -Wpedantic -c "$ROOT/bindings/c/src/web_random.c" -o "$RANDOM_SOURCE/web_random.o"
 em++ -std=c++20 -Oz -DNDEBUG -fwasm-exceptions \
     -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow \
     -DCB2_HAS_PQ=1 -I "$ROOT/include" -I "$ROOT/bindings/c/include" -I "$PREFIX/include" \
-    "$ROOT/bindings/c/src/cb2_c.cpp" -L"$PREFIX/lib" -lsodium -lblake3 -loqs \
+    "$ROOT/bindings/c/src/cb2_c.cpp" "$RANDOM_SOURCE/web_random.o" -L"$PREFIX/lib" -lsodium -lblake3 -loqs \
     -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createCb2Core \
     -sEXPORTED_FUNCTIONS="$EXPORTS" \
     -sEXPORTED_RUNTIME_METHODS="$RUNTIME" \

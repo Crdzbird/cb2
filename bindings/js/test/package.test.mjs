@@ -16,8 +16,10 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 const pkg = JSON.parse(read("package.json"));
 
 const PACKED = [
+    "CHANGELOG.md",
     "LICENSE",
     "README.md",
+    "THIRD_PARTY_NOTICES.txt",
     "cb2.cjs",
     "dist/cb2_core.js",
     "dist/cb2_core.wasm",

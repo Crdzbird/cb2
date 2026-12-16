@@ -6,6 +6,7 @@
  * relies on. Run from the repository root: node --test bindings/js/test/
  */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
@@ -431,15 +432,66 @@ test("sealing", () => {
     r.free();
 });
 
-test("replay callbacks leave the table after the call", () => {
+test("replay checks take two table entries, however many calls use them", () => {
     const { LocalKey, Token, core } = cb2;
     const k = LocalKey.generate();
     const token = Token.seal(k, CLAIMS);
-    const probe = core.addFunction(() => 1, "ipii");
-    core.removeFunction(probe);
-    for (let i = 0; i < 50; i++) Token.open(token, k, { ...RULES, replay: () => true });
+    Token.open(token, k, { ...RULES, replay: () => true, proofReplay: () => true });
+    const free = core.addFunction(() => 1, "ipii");
+    core.removeFunction(free);
+    for (let i = 0; i < 50; i++) Token.open(token, k, { ...RULES, replay: () => true, proofReplay: () => true });
     const again = core.addFunction(() => 1, "ipii");
     core.removeFunction(again);
-    assert.equal(again, probe);
+    assert.equal(again, free);
     k.free();
+});
+
+test("a replay check can open another token", () => {
+    const { LocalKey, Token } = cb2;
+    const k = LocalKey.generate();
+    const outer = Token.seal(k, CLAIMS);
+    const inner = Token.seal(k, { ...CLAIMS, jti: "id-2" });
+    const seen = [];
+    const check = (jti) => {
+        seen.push(jti);
+        if (jti === "id-1") {
+            Token.open(inner, k, { ...RULES, replay: (id) => seen.push(id) > 0 });
+            refused(() => Token.open(inner, k, { ...RULES, replay: () => false }), "replayed");
+            Token.open(inner, k, RULES);
+        }
+        return true;
+    };
+    assert.equal(Token.open(outer, k, { ...RULES, replay: check }).jti, "id-1");
+    assert.deepEqual(seen, ["id-1", "id-2"]);
+    seen.length = 0;
+    refused(() => Token.open(outer, k, { ...RULES, replay: () => { throw new Error("store is down"); } }), "replayed");
+    assert.equal(Token.open(outer, k, { ...RULES, replay: (jti) => seen.push(jti) > 0 }).jti, "id-1");
+    assert.deepEqual(seen, ["id-1"]);
+    k.free();
+});
+
+test("every nonce and key is fresh in all of its bytes", () => {
+    const { LocalKey, Local } = cb2;
+    const k = LocalKey.generate();
+    const columns = Array.from({ length: 32 }, () => new Set());
+    for (let i = 0; i < 64; i++) {
+        const body = Buffer.from(Local.seal(k, "m").split(".")[2], "base64url");
+        columns.forEach((seen, at) => seen.add(body[at]));
+    }
+    for (const seen of columns) assert.ok(seen.size > 32, "a nonce byte repeats");
+    const keys = new Set(Array.from({ length: 64 }, () => LocalKey.generate().toPaserk()));
+    assert.equal(keys.size, 64);
+    k.free();
+});
+
+test("without a random source nothing is sealed", async () => {
+    const program = `
+        const { load } = await import(${JSON.stringify(new URL("../src/cb2.js", import.meta.url).href)});
+        const fail = () => { throw new Error("no random source"); };
+        (await import("node:crypto")).default.randomFillSync = fail;
+        Object.defineProperty(globalThis, "crypto", { value: { getRandomValues: fail } });
+        const cb2 = await load();
+        try { cb2.LocalKey.generate(); console.log("made a key"); } catch (e) { console.log("stopped"); }`;
+    const out = execFileSync(process.execPath, ["--input-type=module", "-e", program], { encoding: "utf8" });
+    assert.equal(out.trim(), "stopped");
 });

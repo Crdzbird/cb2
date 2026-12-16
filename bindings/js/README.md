@@ -300,10 +300,10 @@ all of them to 401 and logs the name.
 
 Keys and claim tables are handles into the wasm heap and are not
 collected by the garbage collector: call `free()` when one is no longer
-needed (using it after that throws). Everything else is copied out and released inside the
-call, and key material in transit (the bytes and PASERK text given to
-the secret constructors, the PASERK text of a secret) is wiped before it
-is released.
+needed (using it after that throws). Everything else is copied out and
+released inside the call, and key material in transit (the bytes and
+PASERK text given to the secret constructors, the PASERK text of a
+secret) is wiped before it is released.
 
 ## Browsers and bundlers
 
@@ -395,78 +395,64 @@ JavaScript. The harness warms each operation up, times it in batches of
 at least 10 ms, and reports the median of 21 batches, taken in 5
 interleaved rounds as the median of the round medians.
 
-Apple M3 Max, macOS 26.6.2 (Darwin 25.6.0), Node 26.12.1, 2026-11-07, with
-other work running on the machine (load average about 4 to 5). Times in
-microseconds per token, lower is better; a second run agreed within 14%.
+Apple M3 Max, macOS 27.2.1, Node 26.13.1, 2026-12-16, with other work
+running on the machine (load average about 4). Times in microseconds per
+token, lower is better:
 
 | key | token | issue (us) | verify (us) | token bytes |
 |---|---|--:|--:|--:|
-| shared | cb2.local (cb2, wasm) | 25.1 | 7.1 | 430 |
-| shared | JWT HS256 (jose) | 15.9 | 15.0 | 285 |
-| shared | PASETO v4.local (paseto-ts) | 44.5 | 38.4 | 331 |
-| pair | cb2.public, Ed25519 + ML-DSA-65 (cb2, wasm) | 470 | 217 | 4843 |
-| pair | JWT EdDSA, Ed25519 (jose) | 54.9 | 123 | 328 |
-| pair | JWT ES256 (jose) | 40.6 | 75.8 | 328 |
-| pair | PASETO v4.public (paseto) | 56.1 | 122 | 332 |
-| pair | PASETO v4.public (paseto-ts) | 2903 | 5754 | 332 |
+| shared | cb2.local (cb2, wasm) | 4.7 | 5.4 | 430 |
+| shared | cb3.local, compact (cb2, wasm) | 4.0 | 4.3 | 224 |
+| shared | cb3.local, compact, claim table (cb2, wasm) | 4.1 | 4.4 | 191 |
+| shared | JWT HS256 (jose) | 14.4 | 13.8 | 285 |
+| shared | PASETO v4.local (paseto-ts) | 31.5 | 27.4 | 331 |
+| pair | cb2.public, Ed25519 + ML-DSA-65 (cb2, wasm) | 293 | 148 | 4843 |
+| pair | cb3.public, compact (cb2, wasm) | 299 | 149 | 4637 |
+| pair | cb3.public, compact, claim table (cb2, wasm) | 292 | 146 | 4604 |
+| pair | JWT EdDSA, Ed25519 (jose) | 44.4 | 89.7 | 328 |
+| pair | JWT ES256 (jose) | 32.8 | 58.6 | 328 |
+| pair | PASETO v4.public (paseto) | 44.5 | 90.3 | 332 |
+| pair | PASETO v4.public (paseto-ts) | 2060 | 3939 | 332 |
 
 The same benchmark in the browser pane of the Claude desktop app
-(Chromium 152, not cross-origin isolated), same machine and day. A
-second run was up to 37% slower on the fastest operations, so read these
-as rough:
+(Chromium 156, not cross-origin isolated), same machine and day:
 
 | key | token | issue (us) | verify (us) | token bytes |
 |---|---|--:|--:|--:|
-| shared | cb2.local (cb2, wasm) | 32.2 | 8.1 | 430 |
-| shared | JWT HS256 (jose) | 9.3 | 8.8 | 285 |
-| shared | PASETO v4.local (paseto-ts) | 48.0 | 41.4 | 331 |
-| pair | cb2.public, Ed25519 + ML-DSA-65 (cb2, wasm) | 491 | 220 | 4843 |
-| pair | JWT EdDSA, Ed25519 (jose) | 30.3 | 54.3 | 328 |
-| pair | JWT ES256 (jose) | 55.5 | 106 | 328 |
-| pair | PASETO v4.public (paseto) | 31.3 | 57.4 | 332 |
-| pair | PASETO v4.public (paseto-ts) | 2175 | 4625 | 332 |
+| shared | cb2.local (cb2, wasm) | 5.7 | 6.2 | 430 |
+| shared | cb3.local, compact (cb2, wasm) | 4.9 | 5.0 | 224 |
+| shared | cb3.local, compact, claim table (cb2, wasm) | 4.9 | 5.0 | 191 |
+| shared | JWT HS256 (jose) | 6.6 | 6.6 | 285 |
+| shared | PASETO v4.local (paseto-ts) | 33.4 | 28.7 | 331 |
+| pair | cb2.public, Ed25519 + ML-DSA-65 (cb2, wasm) | 305 | 155 | 4843 |
+| pair | cb3.public, compact (cb2, wasm) | 298 | 150 | 4637 |
+| pair | cb3.public, compact, claim table (cb2, wasm) | 302 | 151 | 4604 |
+| pair | JWT EdDSA, Ed25519 (jose) | 21.1 | 38.5 | 328 |
+| pair | JWT ES256 (jose) | 38.7 | 73.4 | 328 |
+| pair | PASETO v4.public (paseto) | 21.3 | 37.7 | 332 |
+| pair | PASETO v4.public (paseto-ts) | 1675 | 3650 | 332 |
 
 What the tables say:
 
-- With a shared key, cb2.local verifies faster than the other two in
-  both runtimes and issues slower than HS256. The three do not do the
-  same thing: HS256 only authenticates and anyone can read its claims,
-  while cb2.local and v4.local encrypt them.
+- With a shared key, cb2.local is the fastest of the three, in Node by
+  about three times and in the browser by a little. The three do not do
+  the same thing: HS256 only authenticates and anyone can read its
+  claims, while cb2.local and v4.local encrypt them.
 - cb2.public is the slowest key-pair token apart from pure-JavaScript
   paseto-ts, and by far the largest, by design. It carries an ML-DSA-65
   signature (3,309 bytes) next to the Ed25519 one and both must verify,
   so it stays secure if Ed25519 is broken by a quantum computer; the
   classical formats carry one 64-byte signature and do not. Against
-  jose's EdDSA and ES256, issuing costs 9 to 12 times as much in Node
-  and 9 to 16 times in the browser, where WebCrypto is faster;
-  verifying costs 2 to 3 times as much in Node and 2 to 4 times in the
-  browser. The token is about 15 times the size.
+  jose's EdDSA and ES256, issuing costs 7 to 9 times as much in Node and
+  8 to 14 times in the browser; verifying costs 2 to 4 times as much.
+  The token is about 15 times the size.
+- The compact tokens do the same cryptography as the cb2 ones.
+  `cb3.local` is about half the size of `cb2.local` and smaller than the
+  HS256 JWT and the v4.local token of the same claims while still
+  carrying a key digest, and the claim table takes another 33 bytes off.
 - cb2 tokens name the key in a footer by default, which is 85 of the
   bytes above; after `clearKeyId()` the two cb2 tokens are 345 and 4,758
   bytes. The JWT and PASETO tokens here carry no key id.
-
-The benchmark also times the compact tokens (`Compact`), without and
-with a claim table of the issuer and the audience, which the tables
-above predate. The rows below come from one later Node run on the same
-machine and day, under much heavier load (load average 8 to 24), so they
-compare cb2 with compact within the run and not with the tables above:
-
-| key | token | issue (us) | verify (us) | token bytes |
-|---|---|--:|--:|--:|
-| shared | cb2.local (cb2, wasm) | 26.3 | 7.3 | 430 |
-| shared | cb3.local, compact (cb2, wasm) | 24.6 | 6.2 | 224 |
-| shared | cb3.local, compact, claim table (cb2, wasm) | 25.0 | 7.2 | 191 |
-| pair | cb2.public, Ed25519 + ML-DSA-65 (cb2, wasm) | 507 | 261 | 4843 |
-| pair | cb3.public, compact (cb2, wasm) | 629 | 220 | 4637 |
-| pair | cb3.public, compact, claim table (cb2, wasm) | 533 | 220 | 4604 |
-
-The byte counts are exact; the times are not. The compact tokens do the
-same cryptography as the cb2 ones, and the differences between their
-times are within the noise of this run: the cb3.public issue time was
-436 us in a short run just before it. `cb3.local` is about half the size
-of `cb2.local` and smaller than the HS256 JWT and the v4.local token of
-the same claims while still carrying a key digest, and the claim table
-takes another 33 bytes off.
 
 To run it: `cd bench && npm install && npm run bench` for Node (`npm run
 smoke` is the short run CI uses), and for the browser serve `bench/`
@@ -503,7 +489,8 @@ With Emscripten on the PATH, from the repository root:
 
     bash bindings/js/build.sh
 
-`build.sh` compiles `bindings/c/src/cb2_c.cpp` and exports every `cb2_*`
+`build.sh` compiles `bindings/c/src/cb2_c.cpp`, and
+`bindings/c/src/web_random.c` for the random bytes, and exports every `cb2_*`
 function of `cb2_c.h` plus `malloc` and `free`, with table growth
 enabled for the replay callbacks. The build has cb2.public and kcb2.seal
 through liboqs and uses libsodium's XChaCha20 for cb2.local; it has no
@@ -518,6 +505,7 @@ package do not need Emscripten.
     dist/cb2_core.wasm
     src/cb2.js            the ES module entry: load() and Cb2Error
     cb2.cjs               the CommonJS entry, the same two exports
+    CHANGELOG.md, LICENSE, THIRD_PARTY_NOTICES.txt
     types/                cb2.d.ts, its CommonJS copy cb2.d.cts, core.d.ts
     test/test.mjs         the API, mirroring bindings/c/test/test_c.c
     test/package.test.mjs the packed files, exports map and API shape

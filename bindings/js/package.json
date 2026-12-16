@@ -45,6 +45,8 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "CHANGELOG.md",
+    "THIRD_PARTY_NOTICES.txt",
     "cb2.cjs",
     "src/",
     "dist/cb2_core.js",
@@ -52,6 +54,10 @@
     "types/"
   ],
   "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "engines": {
     "node": ">=22.12"
   },
