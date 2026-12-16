@@ -245,7 +245,8 @@ esac
 if ! diff "$WORK/exported" "$WORK/functions" >&2; then
     die "$OUT exports other symbols than the functions it is for"
 fi
-[[ "$OUT" != *.a ]] || exit 0
+# A source package leaves the limits out: other compilers make other sizes.
+[[ "$OUT" != *.a && -f "$HERE/size_limits.txt" ]] || exit 0
 NAME="$TARGET"
 [[ "$TARGET" != native ]] || NAME="linux-$(uname -m)"
 [[ "$KIND" == c ]] || NAME="jni-$NAME"

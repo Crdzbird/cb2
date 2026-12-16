@@ -1,21 +1,22 @@
 [build-system]
-requires = ["scikit-build-core>=0.10"]
-build-backend = "scikit_build_core.build"
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
 
 [project]
 name = "cb2"
 dynamic = ["version"]
-description = "cb2 tokens (cb2.local, cb2.public, kcb2.seal, holder proofs) for Python, over the cb2_c shared library"
+description = "cb2 tokens (cb2.local, cb2.public, kcb2.seal, holder proofs) for Python, with the engine inside"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt"]
 authors = [{ name = "Crdzbird" }]
 keywords = ["token", "post-quantum", "ml-dsa", "xchacha20", "blake3", "paseto"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
@@ -35,16 +36,16 @@ lint = ["mypy>=1.10", "ruff>=0.6", "pytest>=8"]
 bench = ["pyperf>=2.6", "pyjwt[crypto]>=2.10", "pyseto>=1.8"]
 dev = [{ include-group = "test" }, { include-group = "lint" }]
 
-[tool.scikit-build]
-minimum-version = "build-system.requires"
-cmake.version = ">=3.20"
-build-dir = "build/{wheel_tag}"
-wheel.py-api = "py3"
-wheel.packages = ["src/cb2"]
-install.components = ["cb2_python"]
-sdist.exclude = ["build", "dist", ".mypy_cache", ".pytest_cache", ".ruff_cache"]
-metadata.version.provider = "scikit_build_core.metadata.regex"
-metadata.version.input = "src/cb2/__init__.py"
+[tool.hatch.version]
+path = "src/cb2/__init__.py"
+
+[tool.hatch.build.hooks.custom]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cb2"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "tests", "examples"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
@@ -82,5 +83,6 @@ convention = "pep257"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D", "S101", "S301", "S603"]
+"hatch_build.py" = ["S603", "S607"]
 "src/cb2/rules.py" = ["BLE001"]
 "examples/*" = ["S310"]

@@ -1,6 +1,1 @@
-dist/
-wheelhouse/
-*.egg-info/
-.mypy_cache/
-.pytest_cache/
-.ruff_cache/
+src/cb2/*cb2_c.*

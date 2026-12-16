@@ -33,57 +33,35 @@ or on a checkout with a `replace` directive in your go.mod:
 
 The module stays at major version 0 until its API is declared stable.
 The binding version and the library version (`cb2.Version()`) are
-independent; the binding needs a libcb2_c with the functions of the
-`cb2_c.h` it was released with.
+independent.
 
-### Linking
+### The engine
 
-The package is cgo and links the shared library `libcb2_c`, built from
-this repository. There are three ways to give cgo its header and
-library.
+The package is cgo. The module holds the engine as one static library
+for each platform, with libsodium, BLAKE3 and liboqs inside, so a
+program needs Go, a C compiler and nothing else, and it runs on machines
+that have none of these libraries. `go mod vendor` takes the engines
+along.
 
-**Inside the cb2 repository** nothing needs setting. The package's cgo
-directives point at `bindings/c/include` and `build/bindings/c`, so
-after the top-level CMake build (the C library is on by default):
+| GOOS/GOARCH | needs |
+|---|---|
+| darwin/arm64, darwin/amd64 | macOS 11 or later |
+| linux/amd64, linux/arm64 | glibc 2.28 or later |
+| windows/amd64 | MinGW-w64 as the C compiler |
 
-    cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-    cmake --build build
-    cd bindings/go
-    go test ./...
+To cross-compile, set `CGO_ENABLED=1` and `CC` to a C compiler for the
+target, such as `x86_64-w64-mingw32-gcc`.
 
-A `replace` directive pointing at such a checkout works the same way.
-
-**pkg-config.** `cmake --install build --prefix /opt/cb2` installs
-`cb2_c.pc` (see [bindings/c/README.md](../c/README.md)). Build with the
-tag `cb2_pkgconfig` and the package takes its flags from
-`pkg-config cb2_c` and nothing else:
+For any other platform, Alpine (musl) for one, or to link a library of
+your own, install [the C library](../c/README.md) and build with the tag
+`cb2_pkgconfig`. The package then takes its flags from
+`pkg-config cb2_c` and leaves its own engines out:
 
     PKG_CONFIG_PATH=/opt/cb2/lib/pkgconfig \
     CGO_LDFLAGS="-Wl,-rpath,/opt/cb2/lib" \
     go build -tags cb2_pkgconfig ./...
 
-pkg-config also reads the files of the library's own dependencies
-(libsodium, libblake3, liboqs, libcrypto), so they must be on
-`PKG_CONFIG_PATH` too. Without the tag nothing depends on pkg-config.
-
-**CGO_CFLAGS and CGO_LDFLAGS.** Against any installed copy, without
-pkg-config:
-
-    CGO_CFLAGS="-I/opt/cb2/include" \
-    CGO_LDFLAGS="-L/opt/cb2/lib -Wl,-rpath,/opt/cb2/lib" \
-    go build ./...
-
-cgo puts these flags before the package's own, so the installed copy is
-found first; the linker may warn that the in-repository search path
-does not exist, which is harmless.
-
-The library is shared, so it must also be found at run time. The `.pc`
-file names no run-time path, hence the rpath in both commands above. On
-macOS the install name is `@rpath/libcb2_c.0.dylib`: link with an rpath
-that reaches it or set `DYLD_LIBRARY_PATH`. On Linux use `-Wl,-rpath`
-or `LD_LIBRARY_PATH` the same way, or install it where the dynamic
-loader looks. Cross-compiling needs a libcb2_c built for the target and
-`CGO_ENABLED=1` with a matching C toolchain.
+The `.pc` file names no run-time path, hence the rpath.
 
 ## Quick start
 
@@ -450,6 +428,16 @@ ML-DSA-65 signature.
 
 The tests mirror `bindings/c/test/test_c.c`, add lifetime and
 concurrency cases for the key handles, and run the `Example` functions
-and the example service. CI runs all of the above on macOS and Linux,
-the tests again through the `cb2_pkgconfig` tag against an installed
-copy, and the benchmark module once as a smoke test.
+and the example service. They link the engines in the module. After a
+change to the C or C++ sources, build the engines again and copy them in:
+
+    bash ../../scripts/engine/build_computers.sh
+    bash scripts/sync_engines.sh
+
+`scripts/sync_engines.sh --check` says whether the engines in the module
+match the sources, which a release needs. `scripts/check_module.sh` takes
+the module out of the repository and runs its tests and the quick start
+above there, from a vendored copy. CI runs all of the above on macOS and
+Linux with engines it built, the module as it is in git on Windows too,
+the tests again through the `cb2_pkgconfig` tag, and the benchmark module
+once as a smoke test.
