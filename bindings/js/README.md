@@ -269,6 +269,9 @@ documentation. In short:
   `replay: (jti) => boolean` and `proofReplay: (jti) => boolean`, run
   inside the call as replay checks; returning false refuses the token
   as `replayed` (or the proof as `proof_replayed`), and so does throwing.
+  Rules are read strictly: an unknown name, a value of the wrong type
+  (`null` included) or a number that is not a whole one in range is
+  `argument`, so write `now: Math.floor(Date.now() / 1000)`.
 - **Holder proofs.** `Holder.prove(clientSecret, { htm, htu, nonce },
   accessToken, jti, now?, lifetime?)` is the public mode,
   `Holder.proveLocal(proofKey, ...)` the local mode; the server passes

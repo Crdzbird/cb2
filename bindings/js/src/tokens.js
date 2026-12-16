@@ -82,8 +82,8 @@ function prepareRules(m, rules) {
     if (typeof json.proofReplay === "function") {
         proofReplay = callback(m, json.proofReplay);
         installed.push(proofReplay);
+        delete json.proofReplay;
     }
-    delete json.proofReplay;
     const release = () => installed.forEach((f) => m.removeFunction(f));
     return { text: JSON.stringify(json), replay, proofReplay, release };
 }
@@ -98,7 +98,7 @@ function claimsOpen(m, fn, key, token, rules, implicit) {
             const out = a.out();
             const len = a.out();
             check(m, fn(key.ptr, t.ptr, t.len, rj.ptr, rj.len, i.ptr, i.len, r.replay, r.proofReplay, 0, out, len));
-            return JSON.parse(takeText(m, a.pointerAt(out)));
+            return JSON.parse(takeText(m, a.pointerAt(out), true));
         });
     } finally {
         r.release();
@@ -116,7 +116,7 @@ function tableOpen(m, fn, key, table, token, rules, implicit) {
             const len = a.out();
             check(m, fn(key.ptr, table?.ptr ?? 0, t.ptr, t.len, rj.ptr, rj.len, i.ptr, i.len,
                 r.replay, r.proofReplay, 0, out, len));
-            return JSON.parse(takeText(m, a.pointerAt(out)));
+            return JSON.parse(takeText(m, a.pointerAt(out), true));
         });
     } finally {
         r.release();

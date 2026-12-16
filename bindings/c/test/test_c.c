@@ -1,6 +1,6 @@
 /*
  * The C ABI exercised from C: keys, raw tokens, claims tokens with
- * rules and both replay callbacks, holder proofs of both modes, the
+ * rules and both replay callbacks, the strict reading of the rules, holder proofs of both modes, the
  * compact claims tokens and claim tables, key wrapping and sealing, the
  * boundary contract of the header, and every verdict the bridges rely
  * on. Exits non-zero on the first failed check.
@@ -580,10 +580,79 @@ static void test_claim_table(void) {
     cb2_claim_table_free(t);
 }
 
+static int open_rules(const cb2_local_key* k, const char* token, size_t len, const char* rules, cb2_replay_fn replay, cb2_replay_fn proof_replay) {
+    char* claims = NULL;
+    size_t clen = 0;
+    const int code = cb2_token_open(k, token, len, rules, strlen(rules), NULL, 0, replay, proof_replay, NULL, &claims, &clen);
+    cb2_free_secret(claims);
+    return code;
+}
+
+/* Rules are read strictly: an unknown name, a wrong type or a number that
+ * is not a whole number in range is an argument error, never a check that
+ * silently does not run. */
+static void test_rules(void) {
+    cb2_local_key* k = NULL;
+    char* token = NULL;
+    size_t len = 0;
+    CHECK(cb2_local_key_generate(&k) == CB2_OK);
+    CHECK(cb2_token_seal(k, CLAIMS, strlen(CLAIMS), NULL, 0, &token, &len) == CB2_OK);
+    char rules[512];
+    const char* refused[] = {
+        "\"max_lifetime\":\"300\"", "\"max_lifetme\":300", "\"maxLifetime\":300", "\"subject\":42",
+        "\"subject\":null", "\"require_cnf\":1", "\"ignore_cnf\":\"true\"", "\"require_exp\":0",
+        "\"replay\":\"true\"", "\"seen_jti\":\"id-1\"", "\"seen_jti\":[1]", "\"proof\":1",
+        "\"proof_seen_jti\":{}", "\"request\":\"GET\"", "\"request\":{\"method\":\"GET\"}",
+        "\"request\":{\"htm\":1}", "\"request\":{\"nonce\":null}", "\"clock_skew\":1.5",
+        "\"clock_skew\":1e3", "\"clock_skew\":-1", "\"max_lifetime\":99999999999999999999",
+        "\"max_lifetime\":9223372036854775807", "\"max_token_bytes\":-1", "\"proof_lifetime\":-1",
+        "\"proof_lifetime\":\"60\"", "\"\":1"};
+    for (size_t i = 0; i < sizeof refused / sizeof refused[0]; i++) {
+        snprintf(rules, sizeof rules, "{\"issuer\":\"https://issuer.example\",\"audience\":\"api\",\"now\":1700000000,%s}", refused[i]);
+        const int code = open_rules(k, token, len, rules, NULL, NULL);
+        if (code != CB2_ARGUMENT) printf("rules %s gave %s\n", refused[i], cb2_error_name(code));
+        CHECK(code == CB2_ARGUMENT);
+    }
+    const char* clocks[] = {"1.7E9", "1700000000.0", "\"1700000000\"", "1700000000000", "null"};
+    for (size_t i = 0; i < sizeof clocks / sizeof clocks[0]; i++) {
+        snprintf(rules, sizeof rules, "{\"allow_any_issuer\":true,\"allow_any_audience\":true,\"now\":%s}", clocks[i]);
+        CHECK(open_rules(k, token, len, rules, NULL, NULL) == CB2_ARGUMENT);
+    }
+    CHECK(open_rules(k, token, len, "[]", NULL, NULL) == CB2_ARGUMENT);
+    const char* every = "{\"issuer\":\"https://issuer.example\",\"audience\":\"api\",\"subject\":\"user-1\",\"now\":1700000000,"
+                        "\"clock_skew\":0,\"require_exp\":true,\"allow_any_audience\":false,\"allow_any_issuer\":false,"
+                        "\"max_token_bytes\":0,\"max_lifetime\":3000000000,\"replay\":false,\"require_cnf\":false,"
+                        "\"ignore_cnf\":false,\"request\":{\"htm\":\"GET\",\"htu\":\"https://api.example/\",\"nonce\":\"n\"},"
+                        "\"proof_lifetime\":60,\"proof_seen_jti\":[]}";
+    CHECK(open_rules(k, token, len, every, NULL, NULL) == CB2_OK);
+
+    const char* replay = "{\"issuer\":\"https://issuer.example\",\"audience\":\"api\",\"now\":1700000000,\"replay\":true}";
+    CHECK(open_rules(k, token, len, replay, NULL, NULL) == CB2_RULES_INCOMPLETE);
+    CHECK(open_rules(k, token, len, replay, NULL, accept_all) == CB2_RULES_INCOMPLETE);
+    CHECK(open_rules(k, token, len, replay, accept_all, NULL) == CB2_OK);
+    const char* listed = "{\"issuer\":\"https://issuer.example\",\"audience\":\"api\",\"now\":1700000000,\"replay\":true,\"seen_jti\":[\"id-1\"]}";
+    CHECK(open_rules(k, token, len, listed, NULL, NULL) == CB2_REPLAYED);
+    cb2_free(token);
+
+    const char* past = "{\"sub\":\"user-1\",\"exp\":\"2020-01-01T00:00:00+00:00\"}";
+    CHECK(cb2_token_seal(k, past, strlen(past), NULL, 0, &token, &len) == CB2_OK);
+    CHECK(open_rules(k, token, len, "{\"allow_any_issuer\":true,\"allow_any_audience\":true,\"now\":1.9E9}", NULL, NULL) == CB2_ARGUMENT);
+    CHECK(open_rules(k, token, len, "{\"allow_any_issuer\":true,\"allow_any_audience\":true,\"now\":1900000000}", NULL, NULL) == CB2_EXPIRED);
+    cb2_free(token);
+
+    uint8_t* secret = malloc(32);
+    CHECK(secret != NULL);
+    memset(secret, 7, 32);
+    cb2_free_wiped(secret, 32);
+    cb2_free_wiped(NULL, 32);
+    cb2_local_key_free(k);
+}
+
 int main(void) {
     printf("cb2_c %s, public %d, seal %d\n", cb2_version(), cb2_has_public(), cb2_has_seal());
     test_boundary();
     test_local();
+    test_rules();
     test_holder_local();
     test_public();
     test_seal();

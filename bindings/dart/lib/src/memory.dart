@@ -49,10 +49,17 @@ String? takeOptionalText(Pointer<Char> text) {
   return takeText(text);
 }
 
-/// Takes a byte result of the library: copies it out and frees it.
+/// Takes a claims result of [length] bytes: decodes, wipes, frees.
+String takeWipedText(Pointer<Char> text, int length) {
+  final decoded = readText(text, length);
+  bindings.core.freeWiped(text.cast<Void>(), length);
+  return decoded;
+}
+
+/// Takes a byte result of the library: copies it out, wipes and frees it.
 Uint8List takeBytes(Pointer<Uint8> bytes, int length) {
   final copy = Uint8List.fromList(bytes.asTypedList(length));
-  bindings.core.free(bytes.cast<Void>());
+  bindings.core.freeWiped(bytes.cast<Void>(), length);
   return copy;
 }
 

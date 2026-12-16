@@ -48,6 +48,12 @@ void run() {
       () => Token.open(k, ct, rulesWith(maxLifetime: 60)),
       verdict('lifetime_exceeded'),
     );
+    for (final wrong in [
+      rulesWith(maxLifetime: -1),
+      rulesWith(now: 1700000000000),
+    ]) {
+      expect(() => Token.open(k, ct, wrong), verdict('argument'));
+    }
   });
 
   test('replay callback remembers, refuses, and survives a throw', () {

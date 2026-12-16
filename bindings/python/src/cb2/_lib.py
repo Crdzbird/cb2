@@ -39,6 +39,7 @@ _PROTOTYPES: dict[str, tuple[Any, list[Any]]] = {
     "cb2_error_name": (c_char_p, [c_int]),
     "cb2_free": (None, [c_void_p]),
     "cb2_free_secret": (None, [c_void_p]),
+    "cb2_free_wiped": (None, [c_void_p, c_size_t]),
     "cb2_local_key_generate": (c_int, [_PTR_OUT]),
     "cb2_secret_key_generate": (c_int, [_PTR_OUT]),
     "cb2_recipient_key_generate": (c_int, [_PTR_OUT]),
@@ -198,13 +199,13 @@ def take_secret_text(ptr: int | None) -> str:
 
 
 def take_bytes(ptr: int | None, length: int) -> bytes:
-    """Copies a malloc'd byte result into bytes and frees it."""
+    """Copies a malloc'd byte result into bytes, then wipes and frees it."""
     if not ptr:
         return b""
     try:
         return ctypes.string_at(ptr, length)
     finally:
-        lib().cb2_free(ptr)
+        lib().cb2_free_wiped(ptr, length)
 
 
 def optional_text(ptr: int | None) -> str | None:

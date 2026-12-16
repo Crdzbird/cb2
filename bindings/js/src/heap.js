@@ -1,7 +1,8 @@
 /**
  * The traffic across the wasm heap: inputs copied in for the length of one
  * call and released afterwards (wiped first when they carry key material),
- * results copied out and released with cb2_free or cb2_free_secret, and
+ * results copied out and released with cb2_free, or wiped first by
+ * cb2_free_secret (text) and cb2_free_wiped (bytes), and
  * the error codes turned into Cb2Error.
  */
 import { Cb2Error } from "./error.js";
@@ -104,9 +105,9 @@ export function takeText(m, ptr, secret = false) {
     return text;
 }
 
-/** Takes a byte result of len bytes as a fresh Uint8Array and frees it. */
+/** Takes a byte result of len bytes as a fresh Uint8Array, then wipes and frees it. */
 export function takeBytes(m, ptr, len) {
     const bytes = m.HEAPU8.slice(ptr, ptr + len);
-    m._cb2_free(ptr);
+    m._cb2_free_wiped(ptr, len);
     return bytes;
 }

@@ -66,7 +66,7 @@ Map<String, Object?> checkClaims(
           outLen,
         ),
       );
-      final text = takeText(outClaims.value, outLen.value);
+      final text = takeWipedText(outClaims.value, outLen.value);
       return (jsonDecode(text) as Map).cast<String, Object?>();
     });
   } finally {

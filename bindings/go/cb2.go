@@ -49,7 +49,7 @@ func takeText(p *C.char, n C.size_t) string {
 		return ""
 	}
 	s := C.GoStringN(p, C.int(n))
-	C.cb2_free(unsafe.Pointer(p))
+	C.cb2_free_wiped(unsafe.Pointer(p), n)
 	return s
 }
 
@@ -58,7 +58,7 @@ func takeBytes(p *C.uint8_t, n C.size_t) []byte {
 		return []byte{}
 	}
 	b := C.GoBytes(unsafe.Pointer(p), C.int(n))
-	C.cb2_free(unsafe.Pointer(p))
+	C.cb2_free_wiped(unsafe.Pointer(p), n)
 	return b
 }
 

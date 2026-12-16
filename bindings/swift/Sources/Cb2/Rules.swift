@@ -31,7 +31,7 @@ public struct Rules: Sendable {
     public var subject: String?
     /// The largest token accepted, 16384 bytes by default.
     public var maxTokenBytes: Int?
-    /// The longest lifetime (`exp` minus `iat` or now) accepted, in seconds.
+    /// The furthest from now an `exp` may lie, in seconds.
     public var maxLifetime: Int64?
     /// Refuse a token without `cnf`.
     public var requireCnf: Bool?
