@@ -105,6 +105,36 @@ TEST_CASE("claims/json reader is strict") {
     CHECK(json_ok(shallow));
 }
 
+TEST_CASE("claims/json reader finds a duplicate name in an object of any size") {
+    for (const int n : {2, 15, 16, 17, 18, 40, 500}) {
+        for (const int at : {0, n / 2, n - 1}) {
+            std::string doc = "{";
+            for (int i = 0; i < n; ++i) doc += "\"k" + std::to_string(i) + "\":" + std::to_string(i) + ",";
+            cb2::json::Value v;
+            CHECK(cb2::json::Reader::parse(doc + "\"last\":0}", v));
+            CHECK(v.members.size() == static_cast<std::size_t>(n) + 1);
+            cb2::json::Value w;
+            CHECK(!cb2::json::Reader::parse(doc + "\"k" + std::to_string(at) + "\":0}", w));
+            cb2::json::Value escaped;
+            CHECK(!cb2::json::Reader::parse(doc + "\"\\u006b" + std::to_string(at) + "\":0}", escaped));
+        }
+    }
+}
+
+TEST_CASE("claims/peek_key_id reads a footer of at most MAX_PEEKED_FOOTER_BYTES") {
+    auto k = LocalKey::generate();
+    REQUIRE(k.is_ok());
+    const std::size_t frame = std::string_view("{\"kid\":\"\"}").size();
+    k.value().set_key_id(std::string(Token::MAX_PEEKED_FOOTER_BYTES - frame, 'k'));
+    auto fits = cb2::Local::seal(k.value(), {}, cb2::bytes(k.value().footer()));
+    REQUIRE(fits.is_ok());
+    CHECK(Token::peek_key_id(fits.value()).has_value());
+    k.value().set_key_id(std::string(Token::MAX_PEEKED_FOOTER_BYTES - frame + 1, 'k'));
+    auto over = cb2::Local::seal(k.value(), {}, cb2::bytes(k.value().footer()));
+    REQUIRE(over.is_ok());
+    CHECK(!Token::peek_key_id(over.value()).has_value());
+}
+
 TEST_CASE("claims/json writer escapes and the reader reads it back") {
     std::string out;
     cb2::json::Writer::string(out, "a\"b\\c\n\x01\x1f\x7f\xc3\xa9/");

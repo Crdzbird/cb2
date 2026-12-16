@@ -107,7 +107,11 @@ implicit assertion.
 5. Locked memory. The bytes of a LocalKey and a SecretKey are locked
    with sodium_mlock for the life of the object, so they are not swapped
    out and, where the platform supports it, not written to a core dump,
-   and are wiped and unlocked when the object dies. The lock is best
+   and are wiped and unlocked when the object dies. The bytes keep their
+   address when the object is moved, so no unlocked copy appears. The proof
+   key a cb2.local or cb3.local token carries in cnf is wiped, not locked:
+   the payload, the claims and the JSON made from them are all cleared
+   before their memory is released. Other claims are not. The lock is best
    effort: a platform or a resource limit that refuses it leaves the key
    wiped on release but swappable in between, and unlocking one key
    unlocks the whole page it shares with any other. Exported key strings

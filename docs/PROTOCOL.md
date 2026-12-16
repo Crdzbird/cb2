@@ -364,8 +364,8 @@ choose a candidate key. It MUST treat that value as unverified: it is
 good for selecting a key and for nothing else, and the binding is checked
 during authentication. The reference bounds the token by the claims
 layer's size limit, splits at the first `.`, decodes the footer strictly,
-parses it as JSON, and returns the `kid` member only when it is a string
-that satisfies 9.4.
+refuses one longer than 1024 bytes, parses it as JSON, and returns the
+`kid` member only when it is a string that satisfies 9.4.
 
 ## 9. Claims layer
 

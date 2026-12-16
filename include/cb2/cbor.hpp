@@ -68,7 +68,8 @@ inline constexpr uint8_t SIMPLE_NULL = 22;
 class Writer {
 public:
     /// Appends a head: the major type and its argument in shortest form.
-    static void head(std::string& out, uint8_t major, uint64_t arg) {
+    template <class Str>
+    static void head(Str& out, uint8_t major, uint64_t arg) {
         const auto m = static_cast<uint8_t>(major << 5);
         if (arg < 24) {
             out += static_cast<char>(m | arg);
@@ -80,7 +81,8 @@ public:
         for (int k = n - 1; k >= 0; --k) out += static_cast<char>((arg >> (8 * k)) & 0xffu);
     }
 
-    static void integer(std::string& out, int64_t v) {
+    template <class Str>
+    static void integer(Str& out, int64_t v) {
         if (v >= 0) {
             head(out, MAJOR_UINT, static_cast<uint64_t>(v));
             return;
@@ -88,19 +90,22 @@ public:
         head(out, MAJOR_NINT, static_cast<uint64_t>(-(v + 1)));
     }
 
-    static void text(std::string& out, std::string_view s) {
+    template <class Str>
+    static void text(Str& out, std::string_view s) {
         head(out, MAJOR_TEXT, s.size());
         out.append(s);
     }
 
-    static void bytes(std::string& out, std::span<const uint8_t> b) {
+    template <class Str>
+    static void bytes(Str& out, std::span<const uint8_t> b) {
         head(out, MAJOR_BYTES, b.size());
         out.append(reinterpret_cast<const char*>(b.data()), b.size());
     }
 
     /// Appends a JSON value. False when it holds a number that is not an
     /// int64 integer in canonical form, which the profile cannot carry.
-    [[nodiscard]] static bool value(std::string& out, const json::Value& v) {
+    template <class Str>
+    [[nodiscard]] static bool value(Str& out, const json::Value& v) {
         switch (v.kind) {
             case json::Value::Kind::null: out += static_cast<char>(0xe0 | SIMPLE_NULL); return true;
             case json::Value::Kind::boolean:
