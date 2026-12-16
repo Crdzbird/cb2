@@ -1,0 +1,300 @@
+name: Packages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Every package as a user gets it. The engines are built from the pinned
+# sources, each on a runner that can; pack puts them into the packages;
+# install takes the finished packages to clean runners, where none of
+# libsodium, BLAKE3, liboqs or cb2 is installed, and issues and checks
+# tokens there. The packages stay as artifacts of the run and nothing here
+# publishes them.
+jobs:
+  engines:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos, runner: macos-15, computers: macosx-arm64 macosx-x86_64 }
+          - { name: ios, runner: macos-15, phones: iphoneos-arm64 iphonesimulator-arm64 iphonesimulator-x86_64 }
+          - { name: linux-x86_64, runner: ubuntu-24.04, computers: linux-x86_64 }
+          - { name: linux-aarch64, runner: ubuntu-24.04-arm, computers: linux-aarch64 }
+          - { name: windows, runner: ubuntu-24.04, computers: windows-x86_64 }
+          - { name: android, runner: ubuntu-24.04, phones: android-arm64-v8a android-armeabi-v7a android-x86_64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install MinGW-w64
+        if: matrix.name == 'windows'
+        run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64
+      - name: Cache the pinned dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .engine-cache
+          key: engine-${{ matrix.name }}-${{ hashFiles('scripts/engine/*.sh') }}
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        if: matrix.computers
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Engines (exports, needed libraries, size)
+        run: bash scripts/engine/build_engines.sh ${{ matrix.computers }} ${{ matrix.phones }}
+      - name: Engines of the Java package
+        if: matrix.computers
+        run: bash scripts/engine/build_engines.sh --jni ${{ matrix.computers }}
+      - name: C archives
+        if: matrix.computers
+        run: |
+          for target in ${{ matrix.computers }}; do
+            bash bindings/c/scripts/package.sh "$target" archives
+          done
+      - name: The C test for Windows, linked with the DLL and statically
+        if: matrix.name == 'windows'
+        run: |
+          mkdir ctest
+          cp engines/windows-x86_64/cb2_c.dll ctest/
+          x86_64-w64-mingw32-gcc -O2 -Wall -Wextra -Wpedantic -Ibindings/c/include bindings/c/test/test_c.c \
+            ctest/cb2_c.dll -o ctest/shared.exe
+          x86_64-w64-mingw32-gcc -O2 -Wall -Wextra -Wpedantic -DCB2_C_STATIC -Ibindings/c/include \
+            bindings/c/test/test_c.c engines/windows-x86_64/libcb2_c.a -ladvapi32 -l:libwinpthread.a -o ctest/static.exe
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.name == 'windows'
+        with:
+          name: ctest-windows
+          path: ctest
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.computers
+        with:
+          name: package-c-${{ matrix.name }}
+          path: archives
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: engine-${{ matrix.name }}
+          path: engines
+
+  pack:
+    needs: engines
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: engine-*
+          merge-multiple: true
+          path: engines
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: The jar and the Kotlin library
+        working-directory: bindings/java
+        run: |
+          ./gradlew --no-daemon requireEngines :cb2:jar :cb2-kotlin:jar
+          mkdir -p "$GITHUB_WORKSPACE/packages"
+          cp cb2/build/libs/cb2-[0-9]*.[0-9].jar cb2-kotlin/build/libs/cb2-kotlin-[0-9]*.[0-9].jar "$GITHUB_WORKSPACE/packages/"
+      - name: The NuGet package
+        run: dotnet pack bindings/dotnet/src/Cb2 -c Release -o packages
+      - name: The wheels and the source distribution
+        run: |
+          python3 -m venv "$RUNNER_TEMP/build"
+          "$RUNNER_TEMP/build/bin/python" -m pip install -q build twine
+          PYTHON="$RUNNER_TEMP/build/bin/python" bash bindings/python/scripts/build_packages.sh packages
+          "$RUNNER_TEMP/build/bin/twine" check packages/*.whl packages/cb2-*.tar.gz
+      - name: The source distribution on Alpine, which no wheel covers
+        run: |
+          docker run --rm -v "$PWD:/r:ro" python:3.12-alpine sh -c \
+            "apk add -q bash cmake make g++ curl linux-headers perl binutils && \
+             bash /r/bindings/python/scripts/check_sdist.sh /r/packages/cb2-*.tar.gz"
+      - name: What was packed
+        run: ls -l packages
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: packages
+          path: packages
+
+  install:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Keep line ends as they are
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: packages
+          path: packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: engine-*
+          merge-multiple: true
+          path: engines
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.10'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: stable
+          cache: false
+      - name: The C test
+        if: startsWith(matrix.runner, 'ubuntu')
+        run: |
+          engine="engines/linux-$(uname -m)"
+          cc -O2 -Wall -Wextra -Wpedantic -Ibindings/c/include bindings/c/test/test_c.c "$engine/libcb2_c.so" \
+            -Wl,-rpath,"$PWD/$engine" -o shared && ./shared
+          cc -O2 -Wall -Wextra -Wpedantic -DCB2_C_STATIC -Ibindings/c/include bindings/c/test/test_c.c \
+            "$engine/libcb2_c.a" -lm -pthread -o static && ./static
+      - name: The jar
+        if: always()
+        run: bash bindings/java/scripts/check_jar.sh packages/cb2-[0-9]*.[0-9].jar
+      - name: The NuGet package, and the .NET tests
+        if: always()
+        run: |
+          bash bindings/dotnet/scripts/check_package.sh packages/Cb2.*.nupkg
+          dotnet test bindings/dotnet/tests/Cb2.Tests -c Release
+      - name: The wheel
+        if: always()
+        run: |
+          case "$(uname -s)-$(uname -m)" in
+            Darwin-*) wheel=macosx_11_0_arm64 ;;
+            Linux-*) wheel="manylinux_2_28_$(uname -m)" ;;
+            *) wheel=win_amd64 ;;
+          esac
+          PYTHON=python bash bindings/python/scripts/check_wheel.sh packages/cb2-*"$wheel".whl
+      - name: The Go module as it is in git, then with the engines of this run
+        if: always()
+        run: |
+          bash bindings/go/scripts/check_module.sh
+          bash bindings/go/scripts/sync_engines.sh
+          bash bindings/go/scripts/check_module.sh
+
+  windows-c:
+    needs: engines
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ctest-windows
+      - name: C test against cb2_c.dll
+        run: .\shared.exe
+      - name: C test with the static library
+        run: |
+          Remove-Item cb2_c.dll
+          .\static.exe
+
+  # The Dart package with its engines, used from a program outside the
+  # repository, and the Flutter plugin from a new app on each desktop.
+  flutter:
+    needs: engines
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, platform: macos }
+          - { runner: ubuntu-24.04, platform: linux }
+          - { runner: windows-2025, platform: windows }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      FLUTTER_VERSION: 3.47.9
+      LANG: en_US.UTF-8
+    steps:
+      - name: Keep line ends as they are
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: engine-*
+          merge-multiple: true
+          path: engines
+      - name: Install what Flutter needs for Linux
+        if: matrix.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev xvfb
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          bin="$RUNNER_TEMP/flutter/bin"
+          if command -v cygpath > /dev/null; then cygpath -w "$bin"; else echo "$bin"; fi >> "$GITHUB_PATH"
+      - name: The Dart package
+        run: |
+          flutter --version
+          bash bindings/dart/tool/bundle_engines.sh
+          bash bindings/dart/tool/check_package.sh
+      - name: The plugin in a new app
+        run: |
+          run=()
+          [[ "${{ matrix.platform }}" != linux ]] || run=(xvfb-run -a)
+          ${run[@]+"${run[@]}"} bash bindings/flutter/cb2_flutter/tool/check_app.sh "${{ matrix.platform }}"
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        if: matrix.platform == 'linux'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: The example for Android, with the engine of every ABI in it
+        if: matrix.platform == 'linux'
+        working-directory: bindings/flutter/cb2_flutter/example
+        run: |
+          flutter build apk --release
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l build/app/outputs/flutter-apk/app-release.apk | grep "lib/$abi/libcb2_c.so"
+          done
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Cache the pinned dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .engine-cache
+          key: engine-android-${{ hashFiles('scripts/engine/*.sh') }}
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: The AAR, lint, and the tests compiled
+        working-directory: bindings/android
+        run: |
+          bash scripts/build-aar.sh
+          CB2_ANDROID_ENGINES="$PWD/build/engines" ./gradlew --no-daemon lintRelease assembleDebugAndroidTest
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: package-android
+          path: bindings/android/build/maven
+
+  swift:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Cache the pinned dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .engine-cache
+          key: engine-swift-${{ hashFiles('scripts/engine/*.sh') }}
+      - name: The root package with an archive as a release has it, used from outside
+        run: |
+          bash bindings/swift/scripts/prepare-release.sh
+          bash bindings/swift/scripts/check-package.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: package-swift
+          path: bindings/swift/dist

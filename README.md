@@ -560,17 +560,18 @@ tests mirroring the C test.
 | Dart | `bindings/dart` | package `cb2`: dart:ffi over an engine for every platform that a build hook bundles, callbacks through NativeCallable, a CLI example, and an AOT benchmark against dart_jsonwebtoken and paseto_dart; in a browser the same API over the WebAssembly build of `bindings/js`, behind a conditional export | 32 `dart test` cases on the VM, and 41 in Chrome under dart2js and dart2wasm (the native checks, the holder proof vectors, and proofs crossing between the browser and the native library), the example and a benchmark smoke run, in CI |
 | Flutter | `bindings/flutter/cb2_flutter` | a plugin over package `cb2`, whose build hook gives Flutter the engine for iOS, macOS, Android, Linux and Windows, with nothing to build; a web platform over the WebAssembly engine package `cb2` ships as assets; an example app | host tests, the example's integration test on macOS, and builds for iOS, Android, Linux, Windows and the web, in CI; the integration test on an iOS simulator and an Android 7 emulator by hand |
 
-CI runs the Swift, Python, Node and Go tests on macOS and the Python,
-Node and Go tests on Linux after building the C ABI, and on both the
-Gradle build of the Java and Kotlin libraries with their tests and
-examples. On macOS it also builds the Swift XCFramework, runs the Swift
-tests and the command-line example on it, and builds the SwiftUI
-example for macOS and the iOS simulator. A macOS job for Dart and
-Flutter runs the package tests and example, the package tests again in
-Chrome under dart2js and dart2wasm, the plugin tests, and the Flutter
-example app built for the iOS simulator and the web and run under its
-integration test on macOS. A separate job checks the JavaScript package
-on Node 22.12 and 24 as npm would ship it.
+Except for C++ itself, which is headers only, each package brings its
+engine, with libsodium, BLAKE3 and liboqs inside: a user installs the
+package and nothing else. `scripts/engine/build_engines.sh` builds the
+engines from sources pinned by checksum. None of the packages is in a
+public registry yet; each README says how to use it from a clone.
+
+CI runs the tests of every bridge on macOS or Linux or both
+(`.github/workflows/ci.yml`), the Dart tests also in Chrome under dart2js
+and dart2wasm, and the JavaScript package on Node 22.12 and 24.
+`.github/workflows/packages.yml` builds every engine and every package,
+then installs the finished ones on clean macOS, Linux (x86_64 and arm64)
+and Windows machines and issues and checks tokens there.
 
 ## Repository layout
 
