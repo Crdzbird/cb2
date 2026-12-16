@@ -6,16 +6,26 @@
 # when the installed shared library exports anything but cb2_ functions.
 #
 #   bindings/c/examples/install_check.sh build
+#
+# Given the release archive of bindings/c/scripts/package.sh instead, it
+# unpacks that and checks it the same way.
+#
+#   bindings/c/examples/install_check.sh cb2_c-<version>-<target>.tar.gz
 
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-BUILD=$(cd "${1:?usage: install_check.sh <build-dir>}" && pwd)
+FROM=${1:?usage: install_check.sh <build-dir or archive>}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 PREFIX=$WORK/prefix
 
-cmake --install "$BUILD" --prefix "$PREFIX" > /dev/null
+if [ -d "$FROM" ]; then
+    cmake --install "$FROM" --prefix "$PREFIX" > /dev/null
+else
+    mkdir "$PREFIX"
+    tar -xzf "$FROM" -C "$PREFIX" --strip-components=1
+fi
 PC_DIR=$(dirname "$(find "$PREFIX" -name cb2_c.pc)")
 LIB_DIR=$(dirname "$PC_DIR")
 

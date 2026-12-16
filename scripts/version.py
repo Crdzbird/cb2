@@ -29,6 +29,8 @@ PLACES: list[tuple[str, str]] = [
     ("bindings/c/README.md", rf"cb2_c {FOUND} \(ABI"),
     ("bindings/android/gradle.properties", rf"cb2\.version={FOUND}"),
     ("bindings/android/README.md", rf"com\.cipherbird:cb2-android:{FOUND}"),
+    ("bindings/dotnet/src/Cb2/Cb2.csproj", rf"<Version>{FOUND}</Version>"),
+    ("bindings/dotnet/README.md", rf"Cb2 is version {FOUND} "),
     ("bindings/java/gradle.properties", rf"(?m)^version={FOUND}"),
     ("bindings/java/README.md", rf"both version {FOUND}:"),
     ("bindings/java/README.md", rf"com\.cipherbird:cb2(?:-kotlin)?:{FOUND}"),
@@ -47,9 +49,8 @@ PLACES: list[tuple[str, str]] = [
     ("bindings/dart/README.md", rf"cb2 {FOUND}, public true"),
     (f"{FLUTTER}/pubspec.yaml", rf"(?m)^version: {FOUND}"),
     (f"{FLUTTER}/README.md", rf"Status: version {FOUND}\."),
-    (f"{FLUTTER}/android/build.gradle", rf'(?m)^version = "{FOUND}"'),
-    (f"{FLUTTER}/ios/cb2_flutter.podspec", rf"s\.version +=  *'{FOUND}'"),
-    (f"{FLUTTER}/macos/cb2_flutter.podspec", rf"s\.version +=  *'{FOUND}'"),
+    ("Package.swift", rf"releases/download/v{FOUND}/"),
+    ("bindings/swift/README.md", rf'from: "{FOUND}"'),
 ]
 
 

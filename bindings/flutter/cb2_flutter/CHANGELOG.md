@@ -4,10 +4,13 @@
   as a clock in milliseconds or a negative lifetime, is `argument`
   instead of a check that does not run. Opened claims and messages are
   wiped in native memory once they are copied out.
-- Smaller libraries on liboqs 0.17.0 and BLAKE3 1.8.9, built by
-  `scripts/engine` of the repository. An Android library built from
-  `build/android-deps` of an earlier version needs that directory moved
-  away and `tool/build_android_deps.sh` run again.
+- The engine comes ready inside package cb2, for iOS, macOS, Android, Linux
+  and Windows, and Flutter bundles it through the build hook of that
+  package. The plugin builds nothing any more: the scripts under `tool/`,
+  the podspecs, the CMake and Gradle builds and the variables `CB2_PQ`,
+  `CB2_ANDROID_ABIS`, `CB2_DEPS_ROOT`, `CB2_DEPS_LIBS` and
+  `CB2_OPENSSL_CHACHA` are gone.
+- Smaller libraries, on liboqs 0.17.0 and BLAKE3 1.8.9.
 - The version is that of cb2 itself from now on, the same for every
   binding.
 

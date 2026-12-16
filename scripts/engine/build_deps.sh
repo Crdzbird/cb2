@@ -6,6 +6,8 @@
 # usage: build_deps.sh <target> [prefix]
 #
 #   native                    this machine, Linux or macOS
+#   linux-x86_64              Linux, inside the container of pins.sh, where
+#   linux-aarch64             build_library.sh starts this script
 #   macosx-<arch>             Apple platforms, named after their SDK:
 #   iphoneos-arm64            arm64, x86_64 and, for watchos, arm64_32
 #   iphonesimulator-<arch>
@@ -28,7 +30,7 @@
 # finds the same record does nothing; with another record the prefix is
 # built again. A directory that has files but no record is not one of
 # ours, and the script stops instead of touching it.
-# Needs curl, cmake, ninja and make.
+# Needs curl, cmake and make; ninja is used when it is there.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
@@ -59,7 +61,9 @@ CONFIGURE_ENV=()
 CONFIGURE_WITH=()
 CONFIGURE_ARGS=(--disable-shared --enable-static --with-pic --disable-dependency-tracking)
 CMAKE_WITH=()
-CMAKE_ARGS=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
+GENERATOR=Ninja
+command -v ninja > /dev/null || GENERATOR="Unix Makefiles"
+CMAKE_ARGS=(-G "$GENERATOR" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_LIBDIR=lib)
 BLAKE3_ARGS=()
 LIBOQS_ARGS=()
@@ -172,6 +176,10 @@ target_wasm32() {
 
 case "$TARGET" in
     native) target_native ;;
+    linux-x86_64 | linux-aarch64)
+        [[ "$(uname -s)-$(uname -m)" == "Linux-${TARGET#linux-}" ]] || die "$TARGET needs its own system"
+        target_native
+        ;;
     wasm32) target_wasm32 ;;
     macosx-arm64 | macosx-x86_64 | iphoneos-arm64 | iphonesimulator-arm64 | iphonesimulator-x86_64 | \
         watchos-arm64 | watchos-arm64_32 | watchsimulator-arm64) target_apple ;;

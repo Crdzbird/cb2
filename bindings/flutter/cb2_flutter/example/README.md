@@ -13,9 +13,10 @@ isolate, or in a browser in its WebAssembly build, and lists every step:
 
 ## Run
 
-Build the XCFramework once from the plugin directory, then run the app:
+Build the engines for where it will run, from the root of the repository,
+then run the app:
 
-    ../tool/build_xcframework.sh
+    bash scripts/engine/build_engines.sh macosx-arm64 phones
     flutter run -d macos
     flutter run -d "iPhone 18 Pro"
     flutter run -d chrome
@@ -28,11 +29,10 @@ before the app starts.
 ## Test
 
     flutter test integration_test -d macos
-    CB2_C_LIBRARY=/path/to/build/bindings/c/libcb2_c.dylib flutter test
+    flutter test
 
-The integration test drives the app on a device against the bundled
-library. The host tests check the step tile, and run the whole demo when
-`CB2_C_LIBRARY` names a host build of the C library.
+The integration test drives the app on a device. The host tests check the
+step tile, and run the whole demo on the engine of this machine.
 
 ## Layout
 

@@ -1,8 +1,8 @@
 name: cb2_flutter
 description: >-
-  Flutter plugin for cb2, the post-quantum successor to PASETO: the cb2 C
-  library built or bundled for every platform, and in a browser its
-  WebAssembly build, with the Dart API of package cb2.
+  cb2 for Flutter, the post-quantum successor to PASETO: the Dart API of
+  package cb2, whose native engine Flutter bundles on every platform, and
+  in a browser its WebAssembly build.
 version: 0.5.0
 repository: https://github.com/Crdzbird/cb2/tree/main/bindings/flutter/cb2_flutter
 issue_tracker: https://github.com/Crdzbird/cb2/issues
@@ -12,6 +12,13 @@ topics:
   - token
   - post-quantum
   - ffi
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  web:
+  windows:
 
 environment:
   sdk: ^3.13.0
@@ -33,16 +40,6 @@ dev_dependencies:
 flutter:
   plugin:
     platforms:
-      android:
-        ffiPlugin: true
-      ios:
-        ffiPlugin: true
-      linux:
-        ffiPlugin: true
-      macos:
-        ffiPlugin: true
       web:
         pluginClass: Cb2FlutterWeb
         fileName: src/cb2_flutter_web.dart
-      windows:
-        ffiPlugin: true

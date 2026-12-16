@@ -11,3 +11,5 @@ deps/
 __pycache__/
 node_modules/
 .engine-cache/
+/engines/
+/.build/

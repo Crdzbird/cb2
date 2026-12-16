@@ -61,12 +61,10 @@
 //
 // # Linking
 //
-// The package uses cgo and links libcb2_c. Inside the cb2 repository it
-// finds the header in bindings/c/include and the library in
-// build/bindings/c with no configuration. Elsewhere, build with the tag
-// cb2_pkgconfig to resolve the library through pkg-config (module
-// cb2_c), or point CGO_CFLAGS and CGO_LDFLAGS at an installed copy. The
-// module README describes both.
+// The package uses cgo and links the static engine the module holds for
+// macOS, Linux and Windows. For another platform, or to link a library of
+// your own, build with the tag cb2_pkgconfig, which resolves it through
+// pkg-config (module cb2_c). The module README describes both.
 //
 // # Versions
 //

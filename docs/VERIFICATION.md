@@ -4,6 +4,56 @@ What was built, run and measured, and when, newest first. The README
 summarises it; this file keeps the detail. Everything ran on one Apple
 silicon Mac (M3 Max) unless an entry says otherwise.
 
+## 2026-12-16, packages that need nothing else
+
+Every package now brings its engine: libcb2_c, or the JNI library of the
+Java and Android packages, with libsodium, BLAKE3, liboqs and the C++
+runtime inside, built by scripts/engine/build_engines.sh from the pinned
+sources. Before, the Java, Go, Python and Dart packages needed those
+libraries, or a build of cb2, on the machine. No format and no function
+of the C ABI changed, and the vectors are the same.
+
+| package | brings engines for | size |
+|---|---|---|
+| NuGet, Cb2 (new) | macOS and Linux on both architectures, Windows x86_64 | 1.2 MB |
+| jar | the same five | 1.3 MB |
+| AAR | arm64-v8a, armeabi-v7a, x86_64 | 714 KB |
+| Python wheels | one of the five each | 218 to 313 KB |
+| Python source distribution | compiles its own | 110 KB |
+| Go module | the five, as static libraries | 4.6 MB unpacked |
+| Dart package | the five, iOS and Android | 4.6 MB unpacked |
+| Swift, the archive of a release | macOS, iOS, watchOS and their simulators | 2.1 MB |
+
+Each finished package was used from a program outside the repository:
+
+- jar: the quick start on macOS arm64 (Java 24) and in clean Linux
+  containers, arm64 and x86_64 (Java 17);
+- wheels: the whole suite, 85 passed and 1 skipped, on macOS arm64 and in
+  clean Linux containers on both architectures (Python 3.10); the source
+  distribution, the same suite, on macOS and on Alpine;
+- Go module, vendored: its tests and the quick start on macOS arm64 and in
+  Linux containers on both architectures (Go 1.24). Built for Windows as
+  well, where it needs only system libraries; it did not run here, since
+  Wine under Rosetta stops Go programs;
+- NuGet package: the example on macOS arm64 and in Linux containers on
+  both architectures, and compiled ahead of time on macOS;
+- Dart package: the example with dart run and dart build on macOS arm64
+  and in Linux containers on both architectures;
+- Flutter plugin: an integration test in a new app on macOS, and that of
+  the example on macOS, an iPhone 18 Pro simulator (iOS 27.2) and an
+  Android 7 emulator (API 24, arm64);
+- AAR: the 59 instrumented tests on a Wear OS emulator (API 37, arm64);
+- Swift, the root package with the archive of a release: the quick start
+  on macOS arm64.
+
+x86_64 containers are emulated on this Mac. Windows, and Flutter on Linux,
+run only in CI (.github/workflows/packages.yml). The x86_64 library for
+Android and the watchOS device code were built and not run.
+
+Also run: Dart 32 on the VM and 41 each under dart2js and dart2wasm in
+Chrome, Swift 30, Go with the race detector, Java and Kotlin, C# 57 on
+macOS and Linux, JavaScript 28.
+
 ## 2026-12-16, one header per subject and a C layer without copies
 
 The C++ headers and the C layer were reorganised; no format, verdict or

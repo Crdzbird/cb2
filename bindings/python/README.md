@@ -16,33 +16,38 @@ author.
 
 The package calls the cb2 C library (`libcb2_c`) through `ctypes`. It
 has no Python dependencies, is fully typed (`py.typed`, checked with
-`mypy --strict`) and supports Python 3.10 and later on macOS and Linux.
+`mypy --strict`) and supports Python 3.10 and later on macOS, Linux and
+Windows.
 
 ## Install
 
-The package is a platform wheel that carries `libcb2_c` inside it. It is
-not on PyPI; build the wheel from a checkout of the repository. The
-build needs CMake 3.20 or later, a C++20 compiler, pkg-config and the
-libraries the root `CMakeLists.txt` needs: libsodium, BLAKE3, OpenSSL's
-libcrypto and, for cb2.public and kcb2.seal, liboqs.
+Nothing else is needed: each wheel carries the engine, `libcb2_c` with
+libsodium, BLAKE3 and liboqs inside, and weighs 220 to 320 KB.
 
+| wheel | runs on |
+|---|---|
+| `macosx_11_0_arm64`, `macosx_11_0_x86_64` | macOS 11 or later |
+| `manylinux_2_28_x86_64`, `manylinux_2_28_aarch64` | Linux with glibc 2.28 or later |
+| `win_amd64` | Windows on x86_64 |
+
+Each is tagged `py3-none-<platform>`: one wheel serves every Python 3.10
+or later there, since `ctypes` has no ABI of its own.
+
+On any other Linux or macOS system, Alpine for one, pip compiles the
+engine from the source distribution. That needs bash, curl, CMake 3.20 or
+later, make and a C++20 compiler, and downloads the sources of the three
+libraries, whose checksums the package states.
+
+cb2 is not on PyPI yet. From a checkout of the repository:
+
+    bash scripts/engine/build_engines.sh        # the engines, see bindings/c
     python -m pip install build
-    python -m build --wheel --outdir dist bindings/python
-    python -m pip install dist/cb2-*.whl
+    bash bindings/python/scripts/build_packages.sh
+    python -m pip install --no-index --find-links bindings/python/dist cb2
 
-That wheel links to libsodium, BLAKE3 and libcrypto where the build
-machine has them. To ship it to machines without them, copy them into
-the wheel with the standard repair tools, as CI does:
-
-    delocate-wheel -w wheelhouse dist/cb2-*.whl            # macOS
-    auditwheel repair -w wheelhouse dist/cb2-*.whl         # Linux
-
-The wheel is tagged `py3-none-<platform>`: one build serves every Python
-3.10 or later on that platform, since `ctypes` has no ABI of its own. A
-source distribution is not supported, because the C++ sources live
-outside `bindings/python`. For development, `pip install -e
-bindings/python` builds the library once and links the Python sources
-in place.
+For one platform, name it: `build_engines.sh macosx-arm64`.
+`pip install -e bindings/python` copies the engine of this machine beside
+the Python sources, or compiles it when there is none.
 
 ## Quick start
 
@@ -348,13 +353,9 @@ for example a build without liboqs:
 
     export CB2_C_LIBRARY=$PWD/build/bindings/c/libcb2_c.dylib
 
-The wheel's library comes from `bindings/python/CMakeLists.txt`, which
-includes the repository's root `CMakeLists.txt` through
-[scikit-build-core](https://scikit-build-core.readthedocs.io), builds
-its `cb2_c` target (the same shared library, with the same export list,
-as `bindings/c`) and installs it into the `cb2` package under its
-unversioned name, since a wheel cannot hold the symlinks of a versioned
-library.
+`bindings/python/hatch_build.py` puts the library into the package: it
+takes the one `scripts/engine/build_engines.sh` built for the target,
+or compiles it for this machine with `scripts/engine/build_library.sh`.
 
 ## Example
 
@@ -486,6 +487,8 @@ needs the `bench` group installed as well.
 environment in a temporary directory, then runs the tests,
 `mypy --strict` and the example against it; with `CB2_NOPQ_LIBRARY`
 set to a library built with `-DCB2_PQ=OFF` it runs them once more
-against that library. CI runs it on macOS (after `delocate-wheel`) and
-Linux (after `auditwheel repair`), runs ruff and mypy on Linux, and runs
+against that library. `scripts/check_sdist.sh <sdist>` does the same with
+the source distribution, which compiles the engine. CI runs the first on
+macOS, Linux and Windows and the second on Alpine, runs ruff and mypy,
+and runs
 the benchmark once with a single value as a smoke test.

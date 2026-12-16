@@ -290,8 +290,6 @@ public final class Compact {
      * @return the {@value #KEY_DIGEST_BYTES}-byte digest, or null when the
      *     token carries none (a key without an id, or a token that is not
      *     compact)
-     * @throws Cb2Exception with {@link Code#INVALID} when the token is not
-     *     well formed
      */
     public static byte[] peekKeyDigest(String token) {
         return Native.compactPeekKeyDigest(Text.utf8(Text.required(token, "token")));

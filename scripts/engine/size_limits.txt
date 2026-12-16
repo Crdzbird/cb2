@@ -1,18 +1,26 @@
 # The largest size in bytes each engine may have, about 5 percent above
 # what it was when the line was last changed. A change that goes over a
 # limit either gets smaller or raises the limit in the same commit.
-android-arm64-v8a        433000
-android-armeabi-v7a      366000
-android-x86_64           469000
-iphoneos-arm64           390000
-iphonesimulator-arm64    393000
-iphonesimulator-x86_64   403000
-linux-aarch64            486000
-linux-x86_64             719000
-macosx-arm64             410000
-macosx-x86_64            437000
-wasm32                   260000
-watchos-arm64            407000
-watchos-arm64_32         407000
-watchsimulator-arm64     393000
-windows-x86_64           596000
+android-arm64-v8a         422000
+android-armeabi-v7a       356000
+android-x86_64            457000
+iphoneos-arm64            390000
+iphonesimulator-arm64     393000
+iphonesimulator-x86_64    403000
+linux-aarch64             417000
+linux-x86_64              719000
+macosx-arm64              410000
+macosx-x86_64             437000
+wasm32                    260000
+watchos-arm64             407000
+watchos-arm64_32          407000
+watchsimulator-arm64      393000
+windows-x86_64            596000
+jni-android-arm64-v8a     442000
+jni-android-armeabi-v7a   369000
+jni-android-x86_64        475000
+jni-linux-aarch64         486000
+jni-linux-x86_64          736000
+jni-macosx-arm64          429000
+jni-macosx-x86_64         464000
+jni-windows-x86_64        618000

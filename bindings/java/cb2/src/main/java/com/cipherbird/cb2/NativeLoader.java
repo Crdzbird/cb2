@@ -1,29 +1,22 @@
 package com.cipherbird.cb2;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 /**
- * Finds and loads the JNI glue, first match wins:
+ * Finds and loads the native library, first match wins:
  * <ol>
  * <li>the file named by the system property {@value #LIBRARY_PROPERTY};</li>
- * <li>the libraries bundled in this jar under
- * {@code com/cipherbird/cb2/native/<os>-<arch>/}, listed in load order in
- * the file {@code libraries} there, extracted into a fresh directory only
- * the current user can read (under {@value #TMPDIR_PROPERTY}, or
- * java.io.tmpdir), loaded, then deleted; skipped when
- * {@value #BUNDLED_PROPERTY} is false;</li>
+ * <li>the library bundled in this jar for the running platform, under
+ * {@code com/cipherbird/cb2/native/<os>-<arch>/}, extracted into a fresh
+ * directory only the current user can read (under
+ * {@value #TMPDIR_PROPERTY}, or java.io.tmpdir), loaded, then deleted;
+ * skipped when {@value #BUNDLED_PROPERTY} is false;</li>
  * <li>{@code System.loadLibrary("cb2_jni")} from java.library.path.</li>
  * </ol>
  */
@@ -33,7 +26,8 @@ final class NativeLoader {
     static final String TMPDIR_PROPERTY = "cb2.jni.tmpdir";
 
     private static final String RESOURCE_ROOT = "/com/cipherbird/cb2/native/";
-    private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9_][A-Za-z0-9._-]*");
+    private static final String NAME = "cb2_jni";
+    private static final String DIRECTORY_PREFIX = "cb2-jni-";
 
     private static String source = "none";
 
@@ -65,7 +59,7 @@ final class NativeLoader {
             }
         }
         try {
-            System.loadLibrary("cb2_jni");
+            System.loadLibrary(NAME);
             source = "library-path";
         } catch (UnsatisfiedLinkError e) {
             if (bundledError != null) {
@@ -98,63 +92,28 @@ final class NativeLoader {
 
     @SuppressWarnings("restricted")
     private static boolean loadBundled(String platform) {
-        String dir = RESOURCE_ROOT + platform + "/";
-        List<String> names = index(dir + "libraries");
-        if (names.isEmpty()) {
-            return false;
-        }
-        Path tmp = null;
-        List<Path> files = new ArrayList<>();
-        try {
-            tmp = Files.createTempDirectory(tempRoot(), "cb2-jni-");
-            for (String name : names) {
-                Path file = tmp.resolve(name);
-                try (InputStream in = NativeLoader.class.getResourceAsStream(dir + name)) {
-                    if (in == null) {
-                        throw new UnsatisfiedLinkError("cb2: " + dir + name + " is listed but missing from the jar");
-                    }
-                    Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
-                }
-                files.add(file);
+        String name = System.mapLibraryName(NAME);
+        try (InputStream in = NativeLoader.class.getResourceAsStream(RESOURCE_ROOT + platform + "/" + name)) {
+            if (in == null) {
+                return false;
             }
-            for (Path file : files) {
+            Path root = tempRoot();
+            deleteLeftovers(root);
+            Path directory = Files.createTempDirectory(root, DIRECTORY_PREFIX);
+            Path file = directory.resolve(name);
+            try {
+                Files.copy(in, file);
                 System.load(file.toAbsolutePath().toString());
+            } finally {
+                delete(directory);
             }
             return true;
         } catch (IOException e) {
-            throw linkError("cb2: cannot extract the bundled native libraries", e);
-        } finally {
-            delete(files, tmp);
+            UnsatisfiedLinkError error = new UnsatisfiedLinkError(
+                    "cb2: cannot extract the bundled native library: " + e.getMessage());
+            error.initCause(e);
+            throw error;
         }
-    }
-
-    private static List<String> index(String resource) {
-        List<String> names = new ArrayList<>();
-        try (InputStream in = NativeLoader.class.getResourceAsStream(resource)) {
-            if (in == null) {
-                return names;
-            }
-            BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-            for (String line = reader.readLine(); line != null; line = reader.readLine()) {
-                String name = line.trim();
-                if (name.isEmpty()) {
-                    continue;
-                }
-                if (!FILE_NAME.matcher(name).matches()) {
-                    throw new UnsatisfiedLinkError("cb2: bad library name in " + resource + ": " + name);
-                }
-                names.add(name);
-            }
-        } catch (IOException e) {
-            throw linkError("cb2: cannot read " + resource, e);
-        }
-        return names;
-    }
-
-    private static UnsatisfiedLinkError linkError(String message, IOException cause) {
-        UnsatisfiedLinkError error = new UnsatisfiedLinkError(message + ": " + cause.getMessage());
-        error.initCause(cause);
-        return error;
     }
 
     private static Path tempRoot() {
@@ -165,20 +124,28 @@ final class NativeLoader {
         return Paths.get(dir);
     }
 
-    private static void delete(List<Path> files, Path dir) {
-        for (Path file : files) {
-            deleteOrDefer(file);
+    /**
+     * Windows keeps a library that is in use, so there each run leaves its
+     * copy behind and the next one deletes it. Copies that other programs
+     * still use stay.
+     */
+    private static void deleteLeftovers(Path root) throws IOException {
+        if (!System.getProperty("os.name", "").startsWith("Windows")) {
+            return;
         }
-        if (dir != null) {
-            deleteOrDefer(dir);
+        try (DirectoryStream<Path> old = Files.newDirectoryStream(root, DIRECTORY_PREFIX + "*")) {
+            for (Path directory : old) {
+                delete(directory);
+            }
         }
     }
 
-    private static void deleteOrDefer(Path path) {
+    private static boolean delete(Path directory) {
         try {
-            Files.deleteIfExists(path);
-        } catch (IOException e) {
-            path.toFile().deleteOnExit();
+            Files.deleteIfExists(directory.resolve(System.mapLibraryName(NAME)));
+            return Files.deleteIfExists(directory);
+        } catch (IOException inUse) {
+            return false;
         }
     }
 }

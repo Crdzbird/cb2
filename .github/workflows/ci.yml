@@ -14,7 +14,8 @@ on:
 # from Ubuntu, builds BLAKE3 and liboqs from pinned sources, and runs the
 # constant-time probe under Valgrind (tests/ct/ct_probe.cpp). Two more
 # jobs cover what the C++ cannot check about itself: the web build, and
-# the independent Python implementation run against every vector.
+# the independent Python implementation run against every vector. The
+# finished packages, installed on clean machines, are in packages.yml.
 jobs:
   macos:
     runs-on: macos-15
@@ -65,6 +66,21 @@ jobs:
           ./build-nopq/cb2_playground playground/demo_holder_local.cb2
           ./build-nopq/bindings/c/cb2_c_test
           ./build-nopq/bindings/c/cb2_c_example
+      - name: Cache the Swift XCFramework dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .engine-cache
+          key: engine-swift-${{ hashFiles('scripts/engine/*.sh') }}
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: The engine of this runner, for the packages
+        run: |
+          bash scripts/engine/build_engines.sh macosx-arm64
+          bash scripts/engine/build_engines.sh --jni macosx-arm64
+          bash bindings/go/scripts/sync_engines.sh macosx-arm64
       - name: Bridges with a toolchain on this runner (Swift, Node)
         run: |
           (cd bindings/swift && CB2_SWIFT_SYSTEM_LIBRARY=1 swift test -Xlinker -L"$GITHUB_WORKSPACE/build/bindings/c" -Xlinker -rpath -Xlinker "$GITHUB_WORKSPACE/build/bindings/c")
@@ -83,30 +99,19 @@ jobs:
           pcdir="$(dirname "$(find "$prefix" -name cb2_c.pc)")"
           PKG_CONFIG_PATH="$pcdir${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" CGO_LDFLAGS="-Wl,-rpath,$(dirname "$pcdir")" \
             go test -tags cb2_pkgconfig ./...
-      - name: Python package (wheel with libcb2_c, delocated, tested in a fresh venv)
+      - name: Python package (the wheel tested in a fresh venv, also on a library without liboqs)
         run: |
           python3 -m venv "$RUNNER_TEMP/pybuild"
-          "$RUNNER_TEMP/pybuild/bin/python" -m pip install -q --upgrade pip build delocate
+          "$RUNNER_TEMP/pybuild/bin/python" -m pip install -q --upgrade pip build
           "$RUNNER_TEMP/pybuild/bin/python" -m build --wheel --outdir "$RUNNER_TEMP/dist" bindings/python
-          "$RUNNER_TEMP/pybuild/bin/delocate-wheel" -w "$RUNNER_TEMP/wheelhouse" "$RUNNER_TEMP"/dist/cb2-*.whl
           CB2_NOPQ_LIBRARY="$GITHUB_WORKSPACE/build-nopq/bindings/c/libcb2_c.dylib" \
-            bash bindings/python/scripts/check_wheel.sh "$RUNNER_TEMP"/wheelhouse/cb2-*.whl
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: gradle
+            bash bindings/python/scripts/check_wheel.sh "$RUNNER_TEMP"/dist/cb2-*.whl
       - name: Java and Kotlin bridges (Gradle build with the benchmarks compiled, tests, examples, quick starts)
         run: |
           cd bindings/java
           ./gradlew --no-daemon build
           ./gradlew --no-daemon -q :examples:token-service:run :examples:token-tour:run
           ./gradlew --no-daemon -q :examples:token-service:quickStart :examples:token-tour:quickStart
-      - name: Cache the Swift XCFramework dependencies
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: .engine-cache
-          key: engine-swift-${{ hashFiles('scripts/engine/*.sh') }}
       - name: Swift package on the XCFramework, the examples for macOS and the iOS simulator, and the docs
         working-directory: bindings/swift
         run: |
@@ -159,8 +164,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Install build tools and the packaged dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake ninja-build pkg-config libsodium-dev libssl-dev valgrind
+          bash .github/scripts/apt_install.sh cmake ninja-build pkg-config libsodium-dev libssl-dev valgrind
           cmake --version
           valgrind --version
       - name: Cache the pinned dependencies
@@ -213,6 +217,21 @@ jobs:
           ./build-nopq/cb2_playground playground/demo_holder_local.cb2
           ./build-nopq/bindings/c/cb2_c_test
           ./build-nopq/bindings/c/cb2_c_example
+      - name: Cache the dependencies of the engine
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .engine-cache
+          key: engine-linux-x86_64-${{ hashFiles('scripts/engine/*.sh') }}
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: The engine of this runner, for the packages
+        run: |
+          bash scripts/engine/build_engines.sh linux-x86_64
+          bash scripts/engine/build_engines.sh --jni linux-x86_64
+          bash bindings/go/scripts/sync_engines.sh linux-x86_64
       - name: Bridges with a toolchain on this runner (Node)
         run: |
           node --test bindings/js/test/test.mjs
@@ -230,25 +249,20 @@ jobs:
           pcdir="$(dirname "$(find "$prefix" -name cb2_c.pc)")"
           PKG_CONFIG_PATH="$pcdir${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" CGO_LDFLAGS="-Wl,-rpath,$(dirname "$pcdir")" \
             go test -tags cb2_pkgconfig ./...
-      - name: Python package (wheel with libcb2_c, auditwheel repair, tested in a fresh venv; ruff, mypy, a benchmark smoke run)
+      - name: Python package (the wheel tested in a fresh venv, also on a library without liboqs; ruff, mypy, a benchmark smoke run)
         run: |
           python3 -m venv "$RUNNER_TEMP/pybuild"
-          "$RUNNER_TEMP/pybuild/bin/python" -m pip install -q --upgrade pip build auditwheel patchelf
+          "$RUNNER_TEMP/pybuild/bin/python" -m pip install -q --upgrade pip build auditwheel
           "$RUNNER_TEMP/pybuild/bin/python" -m build --wheel --outdir "$RUNNER_TEMP/dist" bindings/python
-          "$RUNNER_TEMP/pybuild/bin/auditwheel" repair -w "$RUNNER_TEMP/wheelhouse" "$RUNNER_TEMP"/dist/cb2-*.whl
+          "$RUNNER_TEMP/pybuild/bin/auditwheel" show "$RUNNER_TEMP"/dist/cb2-*.whl
           CB2_NOPQ_LIBRARY="$GITHUB_WORKSPACE/build-nopq/bindings/c/libcb2_c.so" \
-            bash bindings/python/scripts/check_wheel.sh "$RUNNER_TEMP"/wheelhouse/cb2-*.whl
+            bash bindings/python/scripts/check_wheel.sh "$RUNNER_TEMP"/dist/cb2-*.whl
           cd bindings/python
-          "$RUNNER_TEMP/pybuild/bin/python" -m pip install -q --group lint --group bench "$RUNNER_TEMP"/wheelhouse/cb2-*.whl
+          "$RUNNER_TEMP/pybuild/bin/python" -m pip install -q --group lint --group bench "$RUNNER_TEMP"/dist/cb2-*.whl
           "$RUNNER_TEMP/pybuild/bin/ruff" check .
           "$RUNNER_TEMP/pybuild/bin/ruff" format --check .
           "$RUNNER_TEMP/pybuild/bin/mypy"
           "$RUNNER_TEMP/pybuild/bin/python" bench/bench_tokens.py --debug-single-value --quiet
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: gradle
       - name: Java and Kotlin bridges (Gradle build with the benchmarks compiled, tests, examples, quick starts)
         run: |
           cd bindings/java
@@ -282,12 +296,10 @@ jobs:
 
   # The Dart package and the Flutter plugin: format, strict analysis, the
   # hundred-line limit on every Dart file, the package tests and its CLI
-  # example against the C ABI built here, the package tests again in
-  # Chrome over the WebAssembly engine (dart2js and dart2wasm, with the
-  # copy of bindings/js checked), then the iOS and macOS framework and
-  # the Android library for every ABI from pinned sources, the example
-  # app built for iOS, macOS and the web and its integration test run on
-  # macOS.
+  # example on the engine the build hook bundles, the package tests again
+  # in Chrome over the WebAssembly engine (dart2js and dart2wasm, with the
+  # copy of bindings/js checked), and the example app built for iOS, macOS
+  # and the web, with its integration test run on macOS.
   dart:
     runs-on: macos-15
     env:
@@ -295,15 +307,15 @@ jobs:
       LANG: en_US.UTF-8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Install deps
-        run: brew install cmake ninja libsodium liboqs blake3 openssl@3
-      - name: Build the C ABI
+      - name: Cache the dependencies of the engines
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .engine-cache
+          key: engine-dart-${{ hashFiles('scripts/engine/*.sh') }}
+      - name: Engines for macOS and the iOS simulator
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCB2_BUILD_BENCH=OFF \
-            -DCB2_BUILD_EXAMPLES=OFF -DCB2_BUILD_PLAYGROUND=OFF
-          cmake --build build --target cb2_c cb2_c_test
-          ./build/bindings/c/cb2_c_test
-          echo "CB2_C_LIBRARY=$GITHUB_WORKSPACE/build/bindings/c/libcb2_c.dylib" >> "$GITHUB_ENV"
+          bash scripts/engine/build_engines.sh macosx-arm64 macosx-x86_64 \
+            iphonesimulator-arm64 iphonesimulator-x86_64
       - name: Install Flutter
         run: |
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
@@ -333,28 +345,14 @@ jobs:
         run: |
           dart pub get
           dart analyze --fatal-infos
-          mkdir -p build
-          dart compile exe bin/cb2_benchmark.dart -o build/cb2_benchmark
-          ./build/cb2_benchmark --quick
+          dart build cli --target bin/cb2_benchmark.dart -o build/out
+          build/out/bundle/bin/cb2_benchmark --quick
       - name: Plugin cb2_flutter
         working-directory: bindings/flutter/cb2_flutter
         run: |
           flutter pub get
           flutter analyze --fatal-infos
           flutter test
-      - name: Cache the dependencies of the Apple and Android libraries
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: |
-            .engine-cache
-            bindings/flutter/cb2_flutter/build/android-deps
-          key: engine-flutter-${{ hashFiles('scripts/engine/*.sh') }}
-      - name: Build cb2_c.xcframework
-        run: bash bindings/flutter/cb2_flutter/tool/build_xcframework.sh
-      - name: Android library for every ABI (exports, needed libraries, 16 KB pages, size)
-        run: |
-          bash bindings/flutter/cb2_flutter/tool/build_android_deps.sh
-          bash bindings/flutter/cb2_flutter/tool/check_android_library.sh
       - name: Example app
         working-directory: bindings/flutter/cb2_flutter/example
         run: |
@@ -381,53 +379,12 @@ jobs:
           .venv/bin/pip install blake3==1.0.11 PyNaCl==1.6.2 dilithium-py==1.5.1 kyber-py==1.2.0
       - name: Every package states the version of VERSION
         run: python3 scripts/version.py --check
+      - name: Every package has the licences of what it ships
+        run: python3 scripts/notices.py --check
       - name: Check every vector against PROTOCOL.md
         run: |
           .venv/bin/python -I tools/check_vectors.py tests/vectors | tee checker.log
           grep -q ', 0 skipped' checker.log
-
-  # The engines for computers: libcb2_c with libsodium, BLAKE3, liboqs and
-  # the C++ runtime inside, built for Linux and cross-compiled for Windows
-  # from the pinned sources. Each must export the functions of cb2_c.h and
-  # nothing else, stay under its size limit, and pass the C test on its own
-  # system, where none of those libraries is installed.
-  engines:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Install build tools and MinGW-w64
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++-mingw-w64-x86-64
-      - name: Cache the pinned dependencies
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: .engine-cache
-          key: engine-computers-${{ hashFiles('scripts/engine/*.sh') }}
-      - name: Linux library and its C test
-        run: |
-          bash scripts/engine/build_library.sh native engines/linux/libcb2_c.so
-          cc -O2 -Wall -Wextra -Wpedantic -Ibindings/c/include bindings/c/test/test_c.c \
-            engines/linux/libcb2_c.so -Wl,-rpath,"$PWD/engines/linux" -o engines/linux/cb2_c_test
-          ldd engines/linux/libcb2_c.so
-          ./engines/linux/cb2_c_test
-      - name: Windows library
-        run: |
-          bash scripts/engine/build_library.sh windows-x86_64 engines/windows/cb2_c.dll
-          x86_64-w64-mingw32-gcc -O2 -Wall -Wextra -Wpedantic -Ibindings/c/include bindings/c/test/test_c.c \
-            engines/windows/cb2_c.dll -o engines/windows/cb2_c_test.exe
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: engine-windows
-          path: engines/windows
-
-  windows:
-    needs: engines
-    runs-on: windows-2025
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: engine-windows
-      - name: C test against cb2_c.dll
-        run: .\cb2_c_test.exe
 
   # The web playground: the same interpreter compiled to WebAssembly with
   # Emscripten against wasm32 builds of the pinned dependencies, then the
@@ -441,7 +398,7 @@ jobs:
         with:
           version: latest
       - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
+        run: bash .github/scripts/apt_install.sh cmake ninja-build
       - name: Cache the wasm32 dependencies
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:

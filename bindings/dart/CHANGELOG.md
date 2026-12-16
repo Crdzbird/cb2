@@ -6,6 +6,13 @@
   wiped in native memory once they are copied out.
 - The WebAssembly engine is 251 KB instead of 311 KB, on liboqs 0.17.0 and
   BLAKE3 1.8.9, and starts with 1 MB of memory.
+- The package holds the engine for macOS, Linux, Windows, iOS and Android,
+  and a build hook bundles it with the program: there is no library to
+  build or install, and `CB2_C_LIBRARY` is only for naming another one.
+  Build programs with `dart build cli`, since `dart compile exe` does not
+  run build hooks.
+- The WebAssembly engine is faster: it asks the browser for random bytes
+  a buffer at a time, as `bindings/js` now does.
 - The version is that of cb2 itself from now on, the same for every
   binding.
 

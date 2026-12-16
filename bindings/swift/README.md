@@ -13,28 +13,31 @@ the [root README](../../README.md); the precise rules are in
 [docs/PROTOCOL.md](../../docs/PROTOCOL.md), and holder proofs in
 [docs/SENDER_CONSTRAINT.md](../../docs/SENDER_CONSTRAINT.md).
 
-Requirements: Swift 6.0 or later (Xcode 16 or later), macOS 13, iOS 16
-or watchOS 10 or later, and the C library behind the package, provided
-as described in [Shipping the C library](#shipping-the-c-library).
+Requirements: Swift 6.0 or later (Xcode 16 or later), and macOS 13, iOS
+16 or watchOS 10 or later.
 
 ## Adding the package
 
-The package lives in `bindings/swift` of the cb2 repository and is not
-published to any registry. With SwiftPM, depend on it by path:
-
 ```swift
 dependencies: [
-    .package(path: "../cb2/bindings/swift")
+    .package(url: "https://github.com/Crdzbird/cb2", from: "0.5.0")
 ],
 targets: [
-    .target(name: "App", dependencies: [.product(name: "Cb2", package: "Cb2")])
+    .target(name: "App", dependencies: [.product(name: "Cb2", package: "cb2")])
 ]
 ```
 
-In Xcode, choose File, Add Package Dependencies, Add Local, pick the
-`bindings/swift` folder and link the `Cb2` product to your target. Build
-the XCFramework first (one command, below), since an app links the C
-library from it.
+In Xcode, choose File, Add Package Dependencies, enter the same address
+and link the `Cb2` product to your target. Nothing else is needed:
+SwiftPM downloads the engine, an XCFramework with libsodium, BLAKE3 and
+liboqs inside, from the GitHub release and checks it against the checksum
+in `Package.swift`.
+
+No version is released yet, so this does not resolve until 0.5.0 is.
+Until then, clone the repository, build the XCFramework with the one
+command [below](#the-xcframework-for-apps), and depend on the folder:
+`.package(path: "../cb2/bindings/swift")`, with
+`.product(name: "Cb2", package: "swift")`.
 
 ## Quick start
 
@@ -232,6 +235,14 @@ The Swift target imports `CCb2`, the module of the C ABI header
   the repository.
 
 The Swift sources are the same in both.
+
+The `Package.swift` at the root of the repository is the one other
+projects use. It takes the XCFramework of a release, or the one in
+`bindings/swift` when that is built. Before a release,
+`scripts/prepare-release.sh` builds and packs the XCFramework and writes
+its checksum there, and `scripts/check-package.sh` runs the quick start
+above on the result, outside the repository. The packed file must then be
+attached to the release as it is.
 
 ### The XCFramework, for apps
 

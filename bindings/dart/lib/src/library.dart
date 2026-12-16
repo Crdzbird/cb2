@@ -1,29 +1,30 @@
 import 'dart:ffi';
 import 'dart:io';
 
+import 'package:cb2/src/ffi/bundled_engine.dart';
 import 'package:cb2/src/ffi/loaded.dart';
 
 /// Locates and opens the cb2 C library once for the whole isolate.
 ///
-/// The environment variable CB2_C_LIBRARY wins when set. Otherwise each
-/// of [candidates] is opened in turn, and when none opens the symbols are
-/// looked up in the running process, which is where a statically linked
-/// build puts them. With [preferBundled] the candidates come first and
-/// CB2_C_LIBRARY is only the fallback.
+/// The environment variable CB2_C_LIBRARY wins when set. Otherwise it is
+/// the engine the build hook of this package bundled, then each of
+/// [candidates] in turn, and when none opens the symbols are looked up in
+/// the running process, which is where a statically linked build puts
+/// them. With [preferBundled] CB2_C_LIBRARY is only tried after those.
 final class Cb2Library {
   const Cb2Library._();
 
   /// The base name of the shared library, without prefix or extension.
   ///
   /// Set it before the first call into cb2; the library is opened once.
-  static String name = 'cb2_c';
+  /// With another name than this one the bundled engine is not used.
+  static String name = _engine;
 
-  /// Whether the [candidates] are tried before CB2_C_LIBRARY.
-  ///
-  /// An app that bundles the library, as cb2_flutter does, sets this so
-  /// that its environment cannot swap the library it ships, and a host
-  /// test without a bundled library still finds the one CB2_C_LIBRARY
-  /// names.
+  static const String _engine = 'cb2_c';
+
+  /// Whether the bundled engine wins over CB2_C_LIBRARY, so that the
+  /// environment of an app cannot swap the library it ships. cb2_flutter
+  /// sets it.
   static bool preferBundled = false;
 
   /// Where Flutter serves the browser engine; see [engineUrl].
@@ -62,6 +63,8 @@ final class Cb2Library {
     if (fromEnvironment.isNotEmpty && !preferBundled) {
       return DynamicLibrary.open(fromEnvironment);
     }
+    final bundled = name == _engine ? openBundledEngine() : null;
+    if (bundled != null) return bundled;
     for (final candidate in candidates()) {
       try {
         return DynamicLibrary.open(candidate);

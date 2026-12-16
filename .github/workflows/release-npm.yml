@@ -1,0 +1,49 @@
+name: Release npm
+
+# Publishes bindings/js to npm. Only a person starts it, from the Actions
+# page, and without the box ticked it stops after a dry run. npm gets the
+# package from this workflow by its own identity (trusted publishing, to be
+# set up once on npmjs.com for this file), so no token is stored, and the
+# package carries a provenance statement that names the commit.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish for real, not only a dry run
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: bindings/js
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+      - name: Versions and licences
+        run: |
+          python3 ../../scripts/version.py --check
+          python3 ../../scripts/notices.py --check
+      - name: Tests and the packed file
+        run: |
+          npm ci
+          npm test
+          npm run typecheck
+          npm run attw
+          npm run check:pack
+      - name: Dry run
+        run: npm publish --dry-run
+      - name: Publish
+        if: inputs.publish && github.ref == 'refs/heads/main'
+        run: npm publish

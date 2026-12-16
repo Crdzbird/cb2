@@ -15,7 +15,48 @@ and the [protocol](../../docs/PROTOCOL.md).
 
 ## Install
 
-The library is built from source. It needs libsodium 1.0.18 or later,
+There are two ways: a self-contained archive, which needs nothing else on
+the machine that uses it, and a build against the system's libraries.
+
+### The self-contained archive
+
+`scripts/package.sh` builds one archive for one computer, with
+libsodium, BLAKE3, liboqs and, except on macOS, the C++ runtime inside
+both libraries:
+
+```bash
+bindings/c/scripts/package.sh macosx-arm64 dist
+```
+
+The targets are `macosx-arm64`, `macosx-x86_64`, `linux-x86_64`,
+`linux-aarch64` and `windows-x86_64`. The Linux ones are built with
+Docker, against glibc 2.28, so they run on RHEL 8, Debian 10, Ubuntu 20.04
+and later; the Windows one needs MinGW-w64. Unpack the archive anywhere:
+
+    include/cb2_c.h
+    lib/libcb2_c.0.dylib, libcb2_c.dylib   (libcb2_c.so.0, libcb2_c.so on Linux)
+    lib/libcb2_c.a
+    lib/cmake/cb2_c/, lib/pkgconfig/cb2_c.pc
+    bin/cb2_c.dll, lib/cb2_c.lib           (Windows)
+    LICENSE, THIRD_PARTY_NOTICES.txt
+
+The shared library is 390 KB to 676 KB and needs only the system's C
+library. Both libraries show nothing but the `cb2_` functions, so a
+program can carry its own libsodium next to them. A C compiler is enough
+to link the static one:
+
+| System | Link with |
+|---|---|
+| macOS | `libcb2_c.a -lc++` |
+| Linux | `libcb2_c.a -lm -pthread` |
+| Windows, MinGW-w64 | `-DCB2_C_STATIC ... libcb2_c.a -ladvapi32 -l:libwinpthread.a` |
+
+The CMake targets and `pkg-config --static` add these by themselves. With
+Visual C++, use `cb2_c.dll` through `cb2_c.lib`.
+
+### Against the system's libraries
+
+This build needs libsodium 1.0.18 or later,
 BLAKE3, OpenSSL's libcrypto 3.0 or later, and liboqs for the post-quantum
 parts. On macOS:
 
@@ -38,7 +79,7 @@ Configure with `-DCB2_PQ=OFF` to build without liboqs; that library has
 no `cb2.public`, no public holder proofs and no `kcb2.seal`, and says so
 at run time through `cb2_has_public()` and `cb2_has_seal()`.
 
-The install puts these under the prefix:
+This install puts these under the prefix:
 
     include/cb2_c.h
     lib/libcb2_c.0.5.0.dylib, libcb2_c.0.dylib, libcb2_c.dylib   (libcb2_c.so.0.5.0, .so.0, .so on Linux)
@@ -48,6 +89,8 @@ The install puts these under the prefix:
 
 Both the CMake package and the pkg-config file find the prefix from where
 they are installed, so an installed tree can be moved.
+
+### In your build
 
 From CMake:
 
@@ -68,7 +111,8 @@ cc app.c $(pkg-config --cflags --libs cb2_c) -Wl,-rpath,$(pkg-config --variable=
 ```
 
 Set `PKG_CONFIG_PATH=<prefix>/lib/pkgconfig` for a prefix pkg-config does
-not search. The dependencies are listed in `Requires.private`, so their
+not search. After a build against the system's libraries the dependencies
+are listed in `Requires.private`, so their
 own `.pc` files must be found as well. On macOS the library's install
 name is `@rpath/libcb2_c.0.dylib`, which is why the program needs the
 rpath above; CMake adds it by itself.
@@ -393,16 +437,21 @@ next to it as `libcb2_c.a`.
     test/test_c.c          every call and every verdict, from C
     examples/              the example CLI, its CMake and pkg-config builds, install_check.sh
     bench/                 the benchmark against libjwt and libpaseto, and run.sh
+    scripts/package.sh     the self-contained archive
     cmake/                 the export list, the version script, the package and pkg-config templates
 
 `examples/install_check.sh build` installs a configured build into a
 temporary prefix, builds and runs the example against it with the shared
 library, the static library and pkg-config, and checks that the installed
-shared library exports nothing but `cb2_` functions. CI runs it on macOS
+shared library exports nothing but `cb2_` functions. Given an archive of
+`scripts/package.sh` instead of a build, it unpacks that and runs the same
+checks. CI runs it on macOS
 and Linux, along with `cb2_c_test` and the example in release,
 AddressSanitizer and no-liboqs builds.
 
-**Static linking.** The static library is C++ inside, so a C program
+**Static linking.** The static library of the archive is complete, see
+[Install](#the-self-contained-archive). The one `cmake --install` puts in
+place is C++ inside, so a C program
 linking it also needs the C++ runtime and cb2's dependencies.
 `cb2_c::cb2_c_static` carries both, and so does
 `pkg-config --static --libs cb2_c`. The CMake package records the

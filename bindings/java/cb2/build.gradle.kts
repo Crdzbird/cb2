@@ -1,3 +1,25 @@
+/** Stops the build when an engine scripts/engine/build_engines.sh makes is missing. */
+abstract class RequireEngines : DefaultTask() {
+    @get:Input
+    abstract val root: Property<String>
+
+    @get:Input
+    abstract val targets: SetProperty<String>
+
+    @TaskAction
+    fun check() {
+        val missing = targets.get().filter { target ->
+            File(root.get(), target).list().orEmpty().none { "cb2_jni." in it }
+        }
+        if (missing.isNotEmpty()) {
+            throw GradleException(
+                "No engine for ${missing.joinToString()} in ${root.get()}: " +
+                    "run scripts/engine/build_engines.sh --jni ${missing.joinToString(" ")}",
+            )
+        }
+    }
+}
+
 plugins {
     `java-library`
     `maven-publish`
@@ -21,59 +43,54 @@ val hostArch: String = System.getProperty("os.arch").lowercase().let {
     }
 }
 val platform = "$hostOs-$hostArch"
-val jniFileName = if (hostOs == "macos") "libcb2_jni.dylib" else "libcb2_jni.so"
-val cAbiVersion: String = rootDir.resolve("../c/include/cb2_c.h").readLines()
-    .firstNotNullOfOrNull { Regex("^#define CB2_C_ABI_VERSION ([0-9]+)$").find(it)?.groupValues?.get(1) }
-    ?: error("CB2_C_ABI_VERSION not found in bindings/c/include/cb2_c.h")
-val cFileName = if (hostOs == "macos") "libcb2_c.$cAbiVersion.dylib" else "libcb2_c.so.$cAbiVersion"
 
-val cLibraryDir: Provider<String> = providers.gradleProperty("cb2.c.dir")
-    .orElse(providers.environmentVariable("CB2_C_LIBRARY_DIR"))
-    .orElse(rootDir.resolve("../../build/bindings/c").canonicalPath)
-val cmakeDir = layout.buildDirectory.dir("cmake")
+/** The folders of scripts/engine/build_engines.sh and what the jar calls them. */
+val engines = mapOf(
+    "macosx-arm64" to "macos-aarch64",
+    "macosx-x86_64" to "macos-x86_64",
+    "linux-x86_64" to "linux-x86_64",
+    "linux-aarch64" to "linux-aarch64",
+    "windows-x86_64" to "windows-x86_64",
+)
+val enginesDir: Directory = layout.projectDirectory.dir(
+    providers.gradleProperty("cb2.engines")
+        .orElse(providers.environmentVariable("CB2_ENGINES"))
+        .orElse(rootDir.resolve("../../engines").canonicalPath).get(),
+)
 val nativeDir = layout.buildDirectory.dir("generated/native")
-val nativePath = "com/cipherbird/cb2/native/$platform"
+val nativeRoot = "com/cipherbird/cb2/native"
 
-val configureJni = tasks.register<Exec>("configureJni") {
-    description = "Configures the JNI glue with CMake against the built libcb2_c."
-    inputs.file("CMakeLists.txt")
-    inputs.property("cDir", cLibraryDir)
-    outputs.dir(cmakeDir.map { it.dir("CMakeFiles") })
-    environment("JAVA_HOME", providers.systemProperty("java.home").get())
-    commandLine(
-        "cmake", "-S", projectDir.path, "-B", cmakeDir.get().asFile.path,
-        "-DCMAKE_BUILD_TYPE=Release",
-        "-DCB2_JNI_BUNDLED=ON",
-        "-DCB2_C_LIBRARY_DIR=${cLibraryDir.get()}",
-    )
+val requireEngine = tasks.register<RequireEngines>("requireEngine") {
+    description = "Stops when the engine of this computer is missing."
+    root = enginesDir.asFile.path
+    targets = engines.filterValues { it == platform }.keys
 }
 
-val buildJni = tasks.register<Exec>("buildJni") {
-    description = "Builds libcb2_jni from src/main/cpp."
-    dependsOn(configureJni)
-    inputs.dir("src/main/cpp")
-    inputs.dir("../../c/include")
-    inputs.file(cLibraryDir.map { "$it/$cFileName" })
-    outputs.file(cmakeDir.map { it.file(jniFileName) })
-    commandLine("cmake", "--build", cmakeDir.get().asFile.path, "--config", "Release")
-}
-
-val nativeIndex = tasks.register("nativeIndex") {
-    description = "Writes the load order of the bundled native libraries."
-    val index = layout.buildDirectory.file("generated/native-index/libraries")
-    val names = listOf(cFileName, jniFileName)
-    inputs.property("names", names)
-    outputs.file(index)
-    doLast { index.get().asFile.writeText(names.joinToString("\n", postfix = "\n")) }
+val requireEngines = tasks.register<RequireEngines>("requireEngines") {
+    description = "Stops when the engine of any platform of the jar is missing."
+    root = enginesDir.asFile.path
+    targets = engines.keys
 }
 
 val bundleNative = tasks.register<Sync>("bundleNative") {
-    description = "Collects libcb2_jni, libcb2_c and their index as jar resources for $platform."
+    description = "Collects the engine of every platform there is one for as jar resources."
+    dependsOn(requireEngine)
     into(nativeDir)
-    into(nativePath) {
-        from(buildJni)
-        from(cLibraryDir.map { "$it/$cFileName" })
-        from(nativeIndex)
+    engines.forEach { (target, name) ->
+        into("$nativeRoot/$name") {
+            from(enginesDir.dir(target)) { include("*cb2_jni.*") }
+        }
+    }
+}
+
+tasks.withType<AbstractPublishToMaven>().configureEach {
+    dependsOn(requireEngines)
+}
+
+tasks.jar {
+    from(rootDir.resolve("../..")) {
+        include("LICENSE", "THIRD_PARTY_NOTICES.txt")
+        into("META-INF")
     }
 }
 
@@ -84,6 +101,10 @@ sourceSets.main {
 java {
     withSourcesJar()
     withJavadocJar()
+}
+
+tasks.named<Jar>("sourcesJar") {
+    exclude("$nativeRoot/**")
 }
 
 tasks.withType<JavaCompile>().configureEach {
@@ -111,7 +132,7 @@ tasks.test {
 }
 
 val testLibraryPath = tasks.register<Test>("testLibraryPath") {
-    description = "Runs the tests with the glue found on java.library.path instead of in the jar."
+    description = "Runs the tests with the engine found on java.library.path instead of in the jar."
     group = "verification"
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
@@ -119,7 +140,7 @@ val testLibraryPath = tasks.register<Test>("testLibraryPath") {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     dependsOn(bundleNative)
     systemProperty("cb2.jni.bundled", "false")
-    systemProperty("java.library.path", nativeDir.get().dir(nativePath).asFile.path)
+    systemProperty("java.library.path", nativeDir.get().dir("$nativeRoot/$platform").asFile.path)
     systemProperty("cb2.test.source", "library-path")
 }
 

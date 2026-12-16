@@ -139,9 +139,8 @@ public final class Token {
      * to pick the key to open or verify it with.
      *
      * @param token the token
-     * @return the key id, or null when the footer names none
-     * @throws Cb2Exception with {@link Code#INVALID} when the token is not
-     *     well formed
+     * @return the key id, or null when the footer names none or the text is
+     *     not a token
      */
     public static String peekKeyId(String token) {
         return Text.string(Native.peekKeyId(Text.utf8(Text.required(token, "token"))));

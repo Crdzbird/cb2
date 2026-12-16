@@ -1,9 +1,8 @@
 /// Dart bindings for cb2, the post-quantum token library.
 ///
-/// Outside a browser the API runs over the C ABI through dart:ffi. Point
-/// the loader at the shared library with the environment variable
-/// CB2_C_LIBRARY, or let it find libcb2_c on the library path, or set
-/// `Cb2Library.name` before the first call.
+/// Outside a browser the API runs over the C ABI through dart:ffi, in the
+/// engine this package bundles with the program. `Cb2Library` says how to
+/// use another one.
 ///
 /// In a browser the same API runs over the WebAssembly build of the C ABI
 /// that the JavaScript binding ships. Await `Cb2Library.load()` once

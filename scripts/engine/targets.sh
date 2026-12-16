@@ -32,5 +32,5 @@ find_ndk() {
 # The functions of cb2_c.h, one per line and sorted: what an engine
 # exports, and all it exports.
 cb2_functions() {
-    sed -nE 's/^CB2_API[^(]*[^a-z0-9_](cb2_[a-z0-9_]+)\(.*/\1/p' "$1/bindings/c/include/cb2_c.h" | sort -u
+    sed -nE 's/^CB2_API[^(]*[^a-z0-9_](cb2_[a-z0-9_]+)\(.*/\1/p' "$1/bindings/c/include/cb2_c.h" | LC_ALL=C sort -u
 }
