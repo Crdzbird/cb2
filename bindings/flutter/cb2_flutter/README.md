@@ -11,7 +11,7 @@ import is enough. The format is described in the
 [docs/SPEC.md](../../../docs/SPEC.md) and
 [docs/PROTOCOL.md](../../../docs/PROTOCOL.md).
 
-Status: version 0.4.0 of the plugin, over cb2 0.1.0. cb2 has not yet
+Status: version 0.5.0. cb2 has not yet
 been reviewed by anyone but its author. iOS, macOS, Android and the web
 are built and tested; Linux and Windows are not verified yet.
 
@@ -121,7 +121,8 @@ the `cb2_*` functions of `cb2_c.h` and nothing else, from
 BLAKE3 and liboqs (ML-DSA-65 and ML-KEM-768 only, without OpenSSL),
 compiles them and `cb2_c.cpp` for the iOS device (arm64), the iOS
 simulator (arm64, x86_64) and macOS (arm64, x86_64), and assembles the
-XCFramework; dependencies are cached under `build/apple-deps`. Each
+XCFramework; dependencies are cached under `.engine-cache` at the root of
+the repository. Each
 slice is linked with the list of exported names read from `cb2_c.h`,
 dead-stripped and stripped of local symbols, and the script stops if a
 slice exports anything else. The minimum targets are iOS 15.0 and macOS
@@ -143,10 +144,11 @@ built and tested through both.
 The Android build compiles `bindings/c/src/cb2_c.cpp` into
 `libcb2_c.so` with the NDK, for each ABI, against static libsodium,
 BLAKE3 and liboqs, and links libc++ statically. The library exports the
-74 `cb2_*` functions of `cb2_c.h` and nothing else, needs only `libc`,
+75 `cb2_*` functions of `cb2_c.h` and nothing else, needs only `libc`,
 `libm` and `libdl`, links no OpenSSL, and aligns its segments to 16 KB
-pages. In a release APK it is about 590 KB on arm64-v8a, 420 KB on
-armeabi-v7a and 710 KB on x86_64, with cb2.public.
+pages. It is 414 KB on arm64-v8a, 348 KB on armeabi-v7a and 449 KB on
+x86_64, with cb2.public, and `tool/check_android_library.sh` fails when it
+grows past `scripts/engine/size_limits.txt`.
 
 1. Build the dependencies once, from the plugin directory:
 

@@ -82,7 +82,7 @@ extern "C" {
 
 /* The version of this header and of the library built from it. */
 #define CB2_C_VERSION_MAJOR 0
-#define CB2_C_VERSION_MINOR 1
+#define CB2_C_VERSION_MINOR 5
 #define CB2_C_VERSION_PATCH 0
 #define CB2_C_ABI_VERSION 0
 

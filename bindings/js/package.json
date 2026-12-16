@@ -1,6 +1,6 @@
 {
   "name": "cb2",
-  "version": "0.1.0",
+  "version": "0.5.0",
   "description": "cb2 tokens for Node and browsers: shared-key and post-quantum signed tokens, the C library compiled to WebAssembly",
   "keywords": [
     "token",

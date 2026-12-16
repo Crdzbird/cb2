@@ -26,7 +26,7 @@ bindings/swift/scripts/build-xcframework.sh
 The script builds libsodium, BLAKE3 and liboqs (reduced to ML-DSA-65 and
 ML-KEM-768, portable C, no OpenSSL) from the hash-pinned release tarballs
 the web build uses, compiles `bindings/c/src/cb2_c.cpp` against them, and
-merges each slice into one static `libcb2_c.a`:
+links each slice ahead of time into one static `libcb2_c.a`:
 
 | Slice | Architectures | Minimum |
 | --- | --- | --- |
@@ -45,14 +45,14 @@ CB2_XCFRAMEWORK_WATCHOS=1 bindings/swift/scripts/build-xcframework.sh
 The headers sit in `Headers/CCb2` with a module map that defines `CCb2`
 and links the C++ runtime, so they never collide with the module map of
 another static XCFramework in the same app. The dependency builds are cached under
-`bindings/swift/.build-xcframework`; a second run only recompiles
+`.engine-cache` at the root of the repository; a second run only recompiles
 `cb2_c.cpp`. The first run takes a few minutes. Both outputs are ignored
 by git.
 
-The archive carries its own libsodium. An app that also links libsodium
-through another package still builds, but the linker then takes each
-libsodium function from whichever copy it meets first; keep one version
-of libsodium in an app where you can.
+The archive carries its own libsodium, BLAKE3 and liboqs, and shows the
+linker only the functions of `cb2_c.h`. An app that also links one of
+those libraries through another package gets both copies, and each caller
+keeps its own.
 
 ## Develop against a CMake build
 

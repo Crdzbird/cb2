@@ -15,7 +15,7 @@ the client that holds the key it names. The format is also called
 token and key string keeps its cb2 header, because the format allows
 exactly one spelling of each.
 
-Status: version 0.1.0. It is CipherBird's proposal for a successor to
+Status: version 0.5.0. It is CipherBird's proposal for a successor to
 PASETO version 4, not an official PASETO version (docs/SPEC.md,
 section 1). It is tested as described under "Testing and verification"
 below, and it has not yet been reviewed by anyone but its author.
@@ -148,7 +148,7 @@ for `GET https://api.example/v1/me`, the server checks token and proof):
   libraries in many languages. cb2 has one implementation, used from
   other languages through its C interface, and there is no second
   implementation to check it against.
-- **Not reviewed yet.** Version 0.1.0 has been tested, fuzzed and
+- **Not reviewed yet.** Version 0.5.0 has been tested, fuzzed and
   checked against an independent Python implementation of the
   specification, but nobody other than its author has reviewed it.
   JWT and PASETO libraries have years of use and review behind them.
@@ -199,7 +199,8 @@ brew install cmake ninja libsodium blake3 liboqs openssl@3
 ```
 
 On Linux, take libsodium and libcrypto from the distribution and build
-BLAKE3 and liboqs from pinned sources with `scripts/ci/linux_deps.sh`,
+BLAKE3 and liboqs from pinned sources with
+`CB2_ENGINE_LIBS="blake3 liboqs" scripts/engine/build_deps.sh native <prefix>`,
 as the CI job does. Everything is found through pkg-config.
 
 Build and run the tests:
@@ -351,7 +352,7 @@ repeated in `cb2_playground` by pasting the transcript.
 
 The page is `web/`: the module (`web/dist/cb2.js` and `cb2.wasm`) is
 built by `web/build.sh` with Emscripten against wasm32 builds of the
-pinned dependencies from `web/build_deps.sh`, and drives the
+pinned dependencies from `scripts/engine/build_deps.sh`, and drives the
 interpreter of `playground/session.hpp` through a small C shim. The
 Pages workflow publishes it on every push that touches `web/`. To run it
 locally, serve the directory with any static server, for example
@@ -596,6 +597,8 @@ docs/PROTOCOL.md                   the normative format for implementers, the ve
 tools/check_vectors.py             an independent Python implementation that checks tests/vectors against docs/PROTOCOL.md alone
 bindings/c                         the C ABI (cb2_c.h, cb2_c.cpp) and its test; what every bridge below uses
 bindings/python, go, js, java, android, swift, dart, flutter   the language bridges, each with a README and tests
+scripts/engine/                    the pinned dependencies and the engines of every target, with their size limits
+VERSION, scripts/version.py        the one version of cb2, and what writes it into every package
 docs/SPEC.md                       wire format, rationale, threat model
 docs/SECURITY.md                   claims and limits
 docs/SENDER_CONSTRAINT.md          sender-constrained tokens: the design of both modes, its decisions, how it was built

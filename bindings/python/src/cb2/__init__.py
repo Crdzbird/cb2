@@ -15,7 +15,7 @@ from .keys import LocalKey, PublicKey, RecipientKey, RecipientPublicKey, SecretK
 from .rules import ReplayCheck, Rules, RulesLike
 from .tokens import Claims, Compact, Holder, KeyWrap, Local, Public, Seal, Token
 
-__version__ = "0.1.0"
+__version__ = "0.5.0"
 
 __all__ = [
     "Cb2Error",

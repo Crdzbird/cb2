@@ -3,7 +3,7 @@ description: >-
   Dart bindings for cb2, the post-quantum successor to PASETO: cb2.local and
   cb2.public tokens, holder proofs and key sealing over the cb2 C ABI, and
   in a browser over its WebAssembly build.
-version: 0.3.0
+version: 0.5.0
 repository: https://github.com/Crdzbird/cb2/tree/main/bindings/dart
 issue_tracker: https://github.com/Crdzbird/cb2/issues
 publish_to: none

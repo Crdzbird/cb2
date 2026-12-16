@@ -10,7 +10,7 @@ that issued it a bound access token. Flutter apps use
 
 | | |
 |---|---|
-| artifact | `com.cipherbird:cb2-android:0.1.0` |
+| artifact | `com.cipherbird:cb2-android:0.5.0` |
 | minimum SDK | 26 (Android 8.0) |
 | ABIs | arm64-v8a, armeabi-v7a, x86_64 |
 | native libraries | `libcb2_c.so` (the C ABI, with libsodium, BLAKE3 and liboqs linked in) and `libcb2_jni.so` (the JNI glue) |
@@ -37,8 +37,8 @@ The script needs an Android SDK with NDK 30.0.16248370 and CMake 3.22.1
 `~/Library/Android/sdk`), JDK 17 or later, and cmake, ninja and make on
 the path. It
 
-1. builds libsodium 1.0.22, BLAKE3 1.5.4 and liboqs 0.15.0 (ML-DSA-65 and
-   ML-KEM-768, no OpenSSL) for each ABI from the hash-pinned tarballs, with
+1. builds libsodium, BLAKE3 and liboqs (ML-DSA-65 and ML-KEM-768, no
+   OpenSSL) for each ABI from the tarballs `scripts/engine/pins.sh` pins, with
    the same script as cb2_flutter,
    `bindings/flutter/cb2_flutter/tool/build_android_deps.sh`, into
    `build/android-deps` of this module (cached: a second run skips them);
@@ -53,10 +53,10 @@ the path. It
 It prints one line per library and the paths:
 
 ```
-arm64-v8a/libcb2_c.so: 74 exports, needs libm.so libdl.so libc.so, LOAD aligned to 0x4000, 466768 bytes
+arm64-v8a/libcb2_c.so: 75 exports, needs libm.so libdl.so libc.so, LOAD aligned to 0x4000, 414120 bytes
 arm64-v8a/libcb2_jni.so: 69 exports, needs libcb2_c.so libm.so libdl.so libc.so, LOAD aligned to 0x4000, 91704 bytes
 ...
-Maven repository: .../bindings/android/build/maven (com.cipherbird:cb2-android:0.1.0)
+Maven repository: .../bindings/android/build/maven (com.cipherbird:cb2-android:0.5.0)
 ```
 
 The AAR alone is `build/outputs/aar/cb2-android-release.aar`. Everything
@@ -81,7 +81,7 @@ and in the app module:
 
 ```kotlin
 dependencies {
-    implementation("com.cipherbird:cb2-android:0.1.0")
+    implementation("com.cipherbird:cb2-android:0.5.0")
 }
 ```
 

@@ -4,6 +4,69 @@ What was built, run and measured, and when, newest first. The README
 summarises it; this file keeps the detail. Everything ran on one Apple
 silicon Mac (M3 Max) unless an entry says otherwise.
 
+## 2026-12-16, smaller engines from one set of scripts
+
+libsodium, BLAKE3 and liboqs now come from scripts/engine/build_deps.sh
+for every target, from the sources scripts/engine/pins.sh pins:
+libsodium 1.0.22, BLAKE3 1.8.9 (was 1.5.4) and liboqs 0.17.0 (was
+0.15.0). scripts/engine/build_library.sh links the engine itself for
+Apple systems, Linux and Windows. Every engine exports the 75 functions
+of cb2_c.h and nothing else, and has a limit in
+scripts/engine/size_limits.txt.
+
+Sizes in bytes, the library an app ships:
+
+| engine | before | now |
+|---|---|---|
+| Android arm64-v8a, in a Flutter release APK | 522,376 | 414,120 |
+| Android armeabi-v7a, the same | 444,520 | 348,392 |
+| Android x86_64, the same | 662,768 | 449,448 |
+| WebAssembly of bindings/js | 311,384 | 251,252 |
+| WebAssembly of the playground | 388,895 | 376,502 |
+| libcb2_c.a of the Swift package, macOS arm64 | 1,263,344 | 565,880 |
+| iOS arm64 framework of cb2_flutter | not recorded | 387,704 |
+| Linux x86_64, new | none | 683,928 |
+| Windows x86_64, new | none | 617,984 |
+
+What made the difference: code for phones compiled with -Os and the
+WebAssembly with -Oz; bindings/c/src/unused_code.c, which keeps out five
+libsodium algorithms no format uses and the 130 KB name demangler of the
+C++ runtime in NDK 28, the one Flutter uses; and for Swift, linking the
+archive ahead of time.
+
+Time per call in microseconds, best of 40 batches, claims of 150 bytes:
+
+| where | | seal | open | sign | verify |
+|---|---|---|---|---|---|
+| Pixel 7, one fast core | before | 3.6 | 4.1 | 391 | 177 |
+| | now | 4.1 | 4.7 | 169 | 132 |
+| M3 Max, native | before | 3.3 | 2.8 | 98 | 81 |
+| | now | 3.2 | 2.5 | 79 | 67 |
+| M3 Max, Node 26 | before | 17.3 | 4.1 | 321 | 155 |
+| | now | 17.8 | 5.3 | 280 | 150 |
+
+Sealing and opening on a phone are about half a microsecond slower, the
+price of -Os. Signing is faster because liboqs's arm64 assembly is now in
+the phone builds; liboqs leaves it out when it is cross-compiled unless
+it is named. "Before" on the M3 Max is the CMake build of main with
+Homebrew's libraries.
+
+Tests run on the new engines: JavaScript 25 and Dart 41 each under
+dart2js and dart2wasm in Chrome; Swift 30 on the XCFramework; the example
+of cb2_flutter built for iOS, macOS, the web and Android, with the
+integration test on macOS; the 59 instrumented tests of the AAR on a Wear
+OS emulator (API 37); the C test on a Pixel 7, and on Ubuntu 24.04 in
+containers, arm64 and x86_64 (emulated). The Windows library was built
+with MinGW-w64 and is run by CI, not here. watchOS device code was built
+and not run.
+
+Tests run on the CMake build with Homebrew's libraries, which is how
+those bridges are still built: ctest 11 of 11 in release and under ASan
+and UBSan, 8 of 8 without liboqs; Go with the race detector, Java and
+Kotlin, Dart 32 on the VM, cb2_flutter 5, Swift 30 on the system library
+and the Python wheel. The seven fuzzers ran 45 seconds each without a
+finding.
+
 ## 2026-11-28, watch builds: an Android AAR and watchOS slices
 
 bindings/android is new: an AAR, com.cipherbird:cb2-android 0.1.0,

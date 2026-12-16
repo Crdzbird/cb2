@@ -9,7 +9,7 @@ its design and its security claims are described in the
 [root README](../../README.md), [docs/SPEC.md](../../docs/SPEC.md) and
 [docs/SECURITY.md](../../docs/SECURITY.md).
 
-Two libraries, both version 0.1.0:
+Two libraries, both version 0.5.0:
 
 | artifact | JPMS module | what it is |
 |---|---|---|
@@ -35,8 +35,8 @@ Then, in Gradle:
     }
 
     dependencies {
-        implementation("com.cipherbird:cb2:0.1.0")
-        implementation("com.cipherbird:cb2-kotlin:0.1.0")
+        implementation("com.cipherbird:cb2:0.5.0")
+        implementation("com.cipherbird:cb2-kotlin:0.5.0")
     }
 
 or in Maven:
@@ -44,7 +44,7 @@ or in Maven:
     <dependency>
         <groupId>com.cipherbird</groupId>
         <artifactId>cb2</artifactId>
-        <version>0.1.0</version>
+        <version>0.5.0</version>
     </dependency>
 
 Leave out `cb2-kotlin` in a Java project. In a modular application add
@@ -366,7 +366,7 @@ calls GET /me with holder proofs, then tries a replayed proof, no proof,
 a proof for another path, a tampered token and a stolen token with a
 thief's proof:
 
-    cb2 0.1.0 from Java
+    cb2 0.5.0 from Java
     token service listening on http://127.0.0.1:49581
     POST /token                              200  access cb2.local (3986 chars), id cb2.public (4784 chars)
     id token verified with the published key: {"iss":"http://127.0.0.1:49581","sub":"user-1","aud":"client",...}

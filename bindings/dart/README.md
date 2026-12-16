@@ -9,7 +9,7 @@ itself is described in the [root README](../../README.md),
 [docs/SPEC.md](../../docs/SPEC.md) and
 [docs/PROTOCOL.md](../../docs/PROTOCOL.md).
 
-Status: version 0.3.0 of the package, over cb2 0.1.0. cb2 has not yet
+Status: version 0.5.0. cb2 has not yet
 been reviewed by anyone but its author. Flutter apps use
 [`cb2_flutter`](../flutter/cb2_flutter), which ships the native library
 and re-exports this API. In a browser the same import runs over the
@@ -233,7 +233,7 @@ claim table, and shows three refusals:
     dart run example/cb2_example.dart
 
 ```
-cb2 0.1.0, public true, seal true
+cb2 0.5.0, public true, seal true
 cb2.local token: cb2.local.OIsZ972iGacKSe...(347 chars)
 opened: sub user-1, role reader
 the same token again: refused with replayed

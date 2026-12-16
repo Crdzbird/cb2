@@ -6,6 +6,7 @@
  * relies on. Run from the repository root: node --test bindings/js/test/
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { Cb2Error, load } from "../src/cb2.js";
@@ -35,7 +36,8 @@ function refused(fn, name) {
 }
 
 test("library", () => {
-    assert.equal(cb2.version(), "0.1.0");
+    const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    assert.equal(cb2.version(), version);
     assert.equal(cb2.hasPublic(), true);
     assert.equal(cb2.hasSeal(), true);
     assert.equal(cb2.errorName(0), "ok");

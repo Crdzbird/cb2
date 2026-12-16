@@ -1,9 +1,18 @@
-## 0.4.0
+## 0.5.0
 
 - Rules are checked strictly by the library: a number out of range, such
   as a clock in milliseconds or a negative lifetime, is `argument`
   instead of a check that does not run. Opened claims and messages are
   wiped in native memory once they are copied out.
+- Smaller libraries on liboqs 0.17.0 and BLAKE3 1.8.9, built by
+  `scripts/engine` of the repository. An Android library built from
+  `build/android-deps` of an earlier version needs that directory moved
+  away and `tool/build_android_deps.sh` run again.
+- The version is that of cb2 itself from now on, the same for every
+  binding.
+
+## 0.4.0
+
 - A web platform: `Cb2FlutterWeb` is the plugin class Flutter registers
   in a browser build (it registers nothing), and package cb2 0.3.0 runs
   there over its WebAssembly engine, which Flutter serves from cb2's
