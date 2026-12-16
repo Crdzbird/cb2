@@ -41,7 +41,7 @@ public final class Code {
     /** The token's iat is in the future (issued_in_future). */
     public static final int ISSUED_IN_FUTURE = 11;
 
-    /** Exp minus iat is longer than the rules allow (lifetime_exceeded). */
+    /** Exp lies further from now than the rules allow (lifetime_exceeded). */
     public static final int LIFETIME_EXCEEDED = 12;
 
     /** Iss is not the expected issuer (issuer_mismatch). */

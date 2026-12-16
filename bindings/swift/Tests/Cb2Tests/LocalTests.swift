@@ -55,6 +55,11 @@ import Testing
         var lifetime = Fixtures.rules
         lifetime.maxLifetime = 60
         #expect(throws: Cb2Error.lifetimeExceeded) { try Token.open(token, key: key, rules: lifetime) }
+        lifetime.maxLifetime = -1
+        #expect(throws: Cb2Error.argument) { try Token.open(token, key: key, rules: lifetime) }
+        var milliseconds = Fixtures.rules
+        milliseconds.now = 1_700_000_000_000
+        #expect(throws: Cb2Error.argument) { try Token.open(token, key: key, rules: milliseconds) }
         var seen = Fixtures.rules
         seen.seenJti = ["id-1"]
         #expect(throws: Cb2Error.replayed) { try Token.open(token, key: key, rules: seen) }

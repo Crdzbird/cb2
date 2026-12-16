@@ -143,7 +143,7 @@ full.
 
 | group | functions |
 |---|---|
-| library | `cb2_version`, `cb2_abi_version`, `cb2_has_public`, `cb2_has_seal`, `cb2_error_name`, `cb2_free`, `cb2_free_secret` |
+| library | `cb2_version`, `cb2_abi_version`, `cb2_has_public`, `cb2_has_seal`, `cb2_error_name`, `cb2_free`, `cb2_free_secret`, `cb2_free_wiped` |
 | local keys (`cb2_local_key`) | `cb2_local_key_generate`, `_from_bytes`, `_from_paserk`, `_to_paserk`, `_paserk_id`, `_key_id`, `_set_key_id`, `_clear_key_id`, `_free` |
 | signing pairs (`cb2_secret_key`) and public keys (`cb2_public_key`) | `cb2_secret_key_generate`, `_from_bytes`, `_from_paserk`, `_to_paserk`, `_public_key`, `_key_id`, `_set_key_id`, `_clear_key_id`, `_free`; `cb2_public_key_from_bytes`, `_from_paserk`, `_to_paserk`, `_paserk_id`, `_key_id`, `_set_key_id`, `_clear_key_id`, `_free` |
 | recipient pairs for `kcb2.seal` | `cb2_recipient_key_*` and `cb2_recipient_public_key_*`: generate, from and to bytes and PASERK text, `_public_key`, `_paserk_id`, `_free` |
@@ -185,6 +185,11 @@ of your own. The checks a verifier wants go in as a JSON rules object:
 `subject`, `replay`, `proof` and `request` add the rest. The comment
 above `cb2_token_seal` in the header lists every member.
 
+The rules are read strictly, because a rule is a check: an unknown name,
+a value of the wrong type or a number that is not a whole number in range
+is `CB2_ARGUMENT`, and `"replay":true` without a callback is
+`CB2_RULES_INCOMPLETE`. A misspelled rule never lets a token through.
+
 Replay checks are callbacks: `cb2_token_open`, `cb2_token_verify` and
 their compact counterparts take one for the token's `jti` and one for a holder proof's id. Each returns 1
 when the id is new (and remembers it) and 0 when it was seen before.
@@ -213,6 +218,8 @@ pointer. A NULL handle or output pointer is `CB2_ARGUMENT`.
   caller, released with `cb2_free`. The texts that carry key material
   (the `to_paserk` results of local keys, signing pairs and recipient
   pairs) are released with `cb2_free_secret`, which wipes them first.
+  `cb2_free_wiped(p, len)` does the same for any result whose length you
+  have: opened messages, and claims that can hold a proof key in `cnf`.
 - Outputs are written only on success. A failed call leaves the output
   pointer as it was.
 - Text results are NUL-terminated; a reported length excludes the NUL. An
@@ -379,6 +386,7 @@ next to it as `libcb2_c.a`.
 
     include/cb2_c.h        the whole surface, with the ownership rules
     src/cb2_c.cpp          the C ABI over the header-only C++ library
+    src/rules.hpp          the strict reader of the rules JSON
     test/test_c.c          every call and every verdict, from C
     examples/              the example CLI, its CMake and pkg-config builds, install_check.sh
     bench/                 the benchmark against libjwt and libpaseto, and run.sh

@@ -9,10 +9,21 @@
  * no duplicate member names, no trailing commas, and nesting bounded by
  * max_depth. Anything else fails. Numbers are stored as their verbatim
  * text; the claims layer only ever needs strings.
+ *
+ * The cost of reading is near linear in the length of the text whatever it
+ * holds: the names of a large object are compared after sorting, not each
+ * with every other one.
+ *
+ * Claims can carry a proof key, so no copy of it may stay behind. A value
+ * wipes its text when it dies, whether the parse succeeded or not; a string
+ * gets its full size before it is filled, so it never moves while it grows;
+ * and the writer appends to any string type, SecureString included.
  */
 
+#include "detail/secure.hpp"
 #include "text.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -29,6 +40,19 @@ struct Value {
     std::string text;
     std::vector<Value> items;
     std::vector<std::pair<std::string, Value>> members;
+
+    Value() = default;
+    Value(const Value&) = default;
+    Value(Value&&) noexcept = default;
+    Value& operator=(Value o) noexcept {
+        kind = o.kind;
+        b = o.b;
+        text.swap(o.text);
+        items.swap(o.items);
+        members.swap(o.members);
+        return *this;
+    }
+    ~Value() { detail::wipe(text.data(), text.size()); }
 
     [[nodiscard]] const Value* get(std::string_view key) const noexcept {
         for (const auto& [k, v] : members) if (k == key) return &v;
@@ -54,6 +78,10 @@ public:
 private:
     Reader(std::string_view text, std::size_t pos, std::size_t depth) noexcept
         : in(text), i(pos), max_depth(depth) {}
+
+    /// Up to this many members, each new name is compared with the ones
+    /// before it; past it, the names are sorted once the object ends.
+    static constexpr std::size_t FEW_MEMBERS = 16;
 
     std::string_view in;
     std::size_t i;
@@ -85,6 +113,16 @@ private:
         }
     }
 
+    [[nodiscard]] static bool unique_names(const Value& v) {
+        if (v.members.size() <= FEW_MEMBERS) return true;
+        std::vector<std::string_view> names;
+        names.reserve(v.members.size());
+        for (const auto& [k, m] : v.members) names.push_back(k);
+        std::make_heap(names.begin(), names.end());
+        std::sort_heap(names.begin(), names.end());
+        return std::adjacent_find(names.begin(), names.end()) == names.end();
+    }
+
     [[nodiscard]] bool object(Value& v, std::size_t depth) {
         if (depth >= max_depth) return false;
         v.kind = Value::Kind::object;
@@ -95,7 +133,7 @@ private:
             ws();
             std::string key;
             if (at_end() || peek() != '"' || !string(key)) return false;
-            if (v.get(key) != nullptr) return false;
+            if (v.members.size() < FEW_MEMBERS && v.get(key) != nullptr) return false;
             ws();
             if (at_end() || peek() != ':') return false;
             ++i;
@@ -106,7 +144,7 @@ private:
             ws();
             if (at_end()) return false;
             if (peek() == ',') { ++i; continue; }
-            if (peek() == '}') { ++i; return true; }
+            if (peek() == '}') { ++i; return unique_names(v); }
             return false;
         }
     }
@@ -205,8 +243,16 @@ private:
         return true;
     }
 
+    /// The bytes up to the closing quote, at least what the string decodes to.
+    [[nodiscard]] std::size_t string_extent() const noexcept {
+        std::size_t k = i;
+        while (k < in.size() && in[k] != '"') k += in[k] == '\\' ? 2 : 1;
+        return std::min(k, in.size()) - i;
+    }
+
     [[nodiscard]] bool string(std::string& o) {
         ++i;
+        o.reserve(string_extent());
         for (;;) {
             if (at_end()) return false;
             const auto c = static_cast<unsigned char>(in[i]);
@@ -265,7 +311,8 @@ private:
 
 class Writer {
 public:
-    static void string(std::string& out, std::string_view s) {
+    template <class Str>
+    static void string(Str& out, std::string_view s) {
         static constexpr char HEX[] = "0123456789abcdef";
         out += '"';
         std::size_t run = 0;
@@ -292,7 +339,8 @@ public:
         out += '"';
     }
 
-    static void value(std::string& out, const Value& v) {
+    template <class Str>
+    static void value(Str& out, const Value& v) {
         switch (v.kind) {
             case Value::Kind::null: out += "null"; return;
             case Value::Kind::boolean: out += v.b ? "true" : "false"; return;

@@ -42,4 +42,11 @@ final class CoreCalls {
         Void Function(Pointer<Char>),
         void Function(Pointer<Char>)
       >('cb2_free_secret');
+
+  /// cb2_free_wiped.
+  late final void Function(Pointer<Void>, int) freeWiped = library
+      .lookupFunction<
+        Void Function(Pointer<Void>, Size),
+        void Function(Pointer<Void>, int)
+      >('cb2_free_wiped');
 }

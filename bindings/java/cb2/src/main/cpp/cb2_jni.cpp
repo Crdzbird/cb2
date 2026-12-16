@@ -5,7 +5,8 @@
  * Every text argument crosses as a byte[] holding UTF-8 and every text
  * result comes back as a byte[] of UTF-8; the Java side converts. Keys
  * cross as jlong handles. Every result the C ABI allocates is released
- * here with cb2_free, or cb2_free_secret for key material. A non-zero
+ * here with cb2_free, or with cb2_free_secret and cb2_free_wiped for key
+ * material, claims and messages. A non-zero
  * code becomes a thrown com.cipherbird.cb2.Cb2Exception(code, name).
  *
  * Replay checks: the Java side passes objects implementing ReplayCheck;
@@ -116,14 +117,14 @@ jbyteArray take_text(JNIEnv* env, char* s, bool secret) {
 jbyteArray take_text(JNIEnv* env, char* s, size_t len) {
     if (s == nullptr) return nullptr;
     jbyteArray a = to_array(env, s, len);
-    cb2_free(s);
+    cb2_free_wiped(s, len);
     return a;
 }
 
 jbyteArray take_bytes(JNIEnv* env, uint8_t* p, size_t len) {
     if (p == nullptr) return nullptr;
     jbyteArray a = to_array(env, p, len);
-    cb2_free(p);
+    cb2_free_wiped(p, len);
     return a;
 }
 

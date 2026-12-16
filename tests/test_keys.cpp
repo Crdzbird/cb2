@@ -116,6 +116,36 @@ TEST_CASE("keys/a secret key survives moves and clones with its memory lock") {
 }
 #endif
 
+TEST_CASE("keys/moving a local key moves its locked memory, never the bytes") {
+    auto made = LocalKey::from_bytes(tu::pattern(32, 0x21));
+    REQUIRE(made.is_ok());
+    const uint8_t* at = cb2::detail::KeyAccess::local(made.value());
+    const std::string id = made.value().paserk_id();
+    LocalKey moved = std::move(made).value();
+    CHECK(cb2::detail::KeyAccess::local(moved) == at);
+    auto other = LocalKey::generate();
+    REQUIRE(other.is_ok());
+    other.value() = std::move(moved);
+    CHECK(cb2::detail::KeyAccess::local(other.value()) == at);
+    CHECK(other.value().paserk_id() == id);
+    const LocalKey copy = other.value().clone();
+    CHECK(cb2::detail::KeyAccess::local(copy) != at && copy.paserk_id() == id);
+}
+
+TEST_CASE("keys/a replaced key is released at once and a key survives its own move") {
+    cb2::detail::LockedBlock<32> active;
+    cb2::detail::LockedBlock<32> next;
+    const uint8_t* at = next.data();
+    active = std::move(next);
+    CHECK(active.data() == at && next.data() == nullptr);
+
+    LocalKey key = LocalKey::generate().value();
+    const std::string footer = key.footer();
+    LocalKey& same = key;
+    key = std::move(same);
+    CHECK(key.footer() == footer && key.paserk_id() == key.key_id());
+}
+
 TEST_CASE("keys/every key carries the footer its id is bound into") {
     auto k = cb2::LocalKey::from_bytes(tu::pattern(32, 0x11));
     REQUIRE(k.is_ok());

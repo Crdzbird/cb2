@@ -169,6 +169,17 @@ class Claims {
 public:
     static constexpr std::string_view REGISTERED[] = {"iss", "sub", "aud", "exp", "nbf", "iat", "jti", "cnf"};
 
+    Claims() = default;
+    Claims(const Claims&) = default;
+    Claims(Claims&&) noexcept = default;
+    Claims& operator=(Claims o) noexcept {
+        swap(o);
+        return *this;
+    }
+    ~Claims() {
+        if (cnf) detail::wipe(cnf->data(), cnf->size());
+    }
+
     std::optional<std::string> iss;
     std::optional<std::string> sub;
     std::optional<std::string> aud;
@@ -178,7 +189,7 @@ public:
     std::optional<std::string> jti;
     /// The key this token is bound to: a kcb2.public string (the public
     /// holder mode) or, in a cb2.local token only, a kcb2.local proof key
-    /// (the local holder mode).
+    /// (the local holder mode). Wiped when the claims are released.
     std::optional<std::string> cnf;
 
     [[nodiscard]] static bool is_registered(std::string_view name) noexcept {
@@ -256,8 +267,13 @@ public:
 
     /// The JSON object: registered claims in the order iss, sub, aud, exp,
     /// nbf, iat, jti, cnf, then custom claims in insertion order.
-    [[nodiscard]] std::string to_json() const {
-        std::string out = "{";
+    [[nodiscard]] std::string to_json() const { return std::string(std::string_view(to_secure_json())); }
+
+    /// to_json in wiped memory, for claims whose cnf is a proof key.
+    [[nodiscard]] SecureString to_secure_json() const {
+        SecureString out;
+        out.reserve(JSON_RESERVE);
+        out += '{';
         bool first = true;
         auto member = [&](std::string_view k, std::string_view v) {
             if (!first) out += ',';
@@ -312,6 +328,20 @@ public:
     }
 
 private:
+    static constexpr std::size_t JSON_RESERVE = 256;
+
+    void swap(Claims& o) noexcept {
+        iss.swap(o.iss);
+        sub.swap(o.sub);
+        aud.swap(o.aud);
+        exp.swap(o.exp);
+        nbf.swap(o.nbf);
+        iat.swap(o.iat);
+        jti.swap(o.jti);
+        cnf.swap(o.cnf);
+        custom_.swap(o.custom_);
+    }
+
     void put(std::string_view name, json::Value v) {
         for (auto& [k, existing] : custom_) {
             if (k == name) { existing = std::move(v); return; }
@@ -558,7 +588,7 @@ public:
         auto c = claims_for(request, jti, now, lifetime);
         if (c.is_err()) return Result<std::string>::err(c.error());
         try {
-            const std::string payload = c.value().to_json();
+            const SecureString payload = c.value().to_secure_json();
             const std::string footer = footer_for_id(client.public_key().paserk_id());
             return detail::PublicCore::sign(Holder::PUBLIC_HEADER, client, bytes(payload), bytes(footer),
                                             bytes(access_token));
@@ -618,7 +648,7 @@ private:
         auto c = claims_for(request, jti, now, lifetime);
         if (c.is_err()) return Result<std::string>::err(c.error());
         try {
-            const std::string payload = c.value().to_json();
+            const SecureString payload = c.value().to_secure_json();
             const std::string footer = footer_for_id(proof_key.paserk_id());
             const std::size_t need = detail::LocalCore::token_len(Holder::LOCAL_HEADER, payload.size(), footer.size());
             if (need == 0) return Result<std::string>::err(Error::argument);
@@ -700,8 +730,13 @@ public:
         return detail::kid_footer(kid);
     }
 
+    /// The largest footer peek_key_id reads, so that an unverified token
+    /// cannot buy more work than choosing a key is worth.
+    static constexpr std::size_t MAX_PEEKED_FOOTER_BYTES = 1024;
+
     /// Reads the kid from the footer of a token of either purpose without
-    /// verifying anything. The token is bounded by max_token_bytes first.
+    /// verifying anything. The token is bounded by max_token_bytes first
+    /// and its footer by MAX_PEEKED_FOOTER_BYTES.
     [[nodiscard]] static std::optional<UnverifiedKeyId>
     peek_key_id(std::string_view token, std::size_t max_token_bytes = ValidationRules::DEFAULT_MAX_TOKEN_BYTES) {
         if (token.size() > max_token_bytes) return std::nullopt;
@@ -712,7 +747,7 @@ public:
             !detail::split_token(token, Holder::LOCAL_HEADER, true, s))
             return std::nullopt;
         const std::size_t need = detail::b64::decoded_len(s.footer_len);
-        if (need == static_cast<std::size_t>(-1)) return std::nullopt;
+        if (need > MAX_PEEKED_FOOTER_BYTES) return std::nullopt;
         std::string footer(need, '\0');
         std::size_t n = 0;
         if (!detail::b64::decode(reinterpret_cast<uint8_t*>(footer.data()), need, s.footer,
@@ -736,7 +771,7 @@ public:
     seal(const LocalKey& key, const Claims& claims, std::string_view implicit = {}) {
         if (!claims.text_ok() || !key_id_ok(key.key_id())) return Result<std::string>::err(Error::argument);
         try {
-            const std::string payload = claims.to_json();
+            const SecureString payload = claims.to_secure_json();
             const std::string& footer = key.footer();
             return Local::seal(key, bytes(payload), bytes(footer), bytes(implicit));
         } catch (...) {
@@ -773,7 +808,7 @@ public:
         if (claims.cnf && claims.cnf->starts_with(Holder::CNF_LOCAL_PREFIX))
             return Result<std::string>::err(Error::argument);
         try {
-            const std::string payload = claims.to_json();
+            const SecureString payload = claims.to_secure_json();
             const std::string& footer = key.footer();
             return Public::sign(key, bytes(payload), bytes(footer), bytes(implicit));
         } catch (...) {

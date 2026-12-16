@@ -489,7 +489,8 @@ Claims (`claims.hpp`)
 - `Claims`: `iss`, `sub`, `aud`, `exp`, `nbf`, `iat`, `jti` as optionals
   (times as Unix seconds, written as RFC 3339), `set(name, string)`,
   `set_json(name, json)`, `get(name)`, `get_json(name)`, `to_json()`,
-  `from_json()`, `text_ok()`.
+  `to_secure_json()` (the same text in wiped memory), `from_json()`,
+  `text_ok()`. A `cnf` is wiped when the claims are released.
 - `ValidationRules`: `expect_issuer`, `expect_audience`,
   `expect_subject`, `allow_any_issuer`, `allow_any_audience`,
   `with_replay_check(fn)`, `with_clock_skew`, `with_max_token_bytes`,

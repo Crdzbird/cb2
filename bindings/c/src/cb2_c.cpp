@@ -7,6 +7,7 @@
  */
 
 #include "cb2_c.h"
+#include "rules.hpp"
 
 #include <cb2/cb2.hpp>
 
@@ -110,91 +111,9 @@ int wrap_key(cb2::Result<Key> r, Wrapper** out) {
 
 char* optional_text(const std::optional<std::string>& s) { return s ? dup_text(*s) : nullptr; }
 
-struct Rules {
-    cb2::ValidationRules rules;
-    bool want_replay = false;
-    bool want_proof_replay = false;
-};
-
-bool read_rules(std::string_view json, Rules& r) {
-    cb2::json::Value root;
-    if (json.empty()) return true;
-    if (!cb2::json::Reader::parse(json, root) || !root.is_object()) return false;
-    auto num = [&](const char* k, long long& v) {
-        const cb2::json::Value* m = root.get(k);
-        if (m == nullptr) return false;
-        if (m->kind != cb2::json::Value::Kind::number) return false;
-        v = std::stoll(m->text);
-        return true;
-    };
-    auto flag = [&](const char* k) {
-        const cb2::json::Value* m = root.get(k);
-        return m != nullptr && m->kind == cb2::json::Value::Kind::boolean && m->b;
-    };
-    auto text = [&](const char* k) -> std::optional<std::string> {
-        const cb2::json::Value* m = root.get(k);
-        if (m == nullptr || !m->is_string()) return std::nullopt;
-        return m->text;
-    };
-    long long n = 0;
-    if (num("now", n)) r.rules.at(n);
-    if (num("clock_skew", n)) r.rules.with_clock_skew(n);
-    if (const cb2::json::Value* m = root.get("require_exp"); m != nullptr && m->kind == cb2::json::Value::Kind::boolean && !m->b)
-        r.rules.allow_missing_exp();
-    if (flag("allow_any_audience")) r.rules.allow_any_audience();
-    if (flag("allow_any_issuer")) r.rules.allow_any_issuer();
-    if (auto v = text("issuer")) r.rules.expect_issuer(*v);
-    if (auto v = text("audience")) r.rules.expect_audience(*v);
-    if (auto v = text("subject")) r.rules.expect_subject(*v);
-    if (num("max_token_bytes", n) && n > 0) r.rules.with_max_token_bytes(static_cast<std::size_t>(n));
-    if (num("max_lifetime", n)) r.rules.with_max_lifetime(n);
-    if (flag("require_cnf")) r.rules.require_sender_constraint();
-    if (flag("ignore_cnf")) r.rules.ignore_sender_constraint();
-    if (num("proof_lifetime", n)) r.rules.with_proof_lifetime(n);
-    r.want_replay = flag("replay");
-    if (const cb2::json::Value* seen = root.get("seen_jti"); seen != nullptr && seen->kind == cb2::json::Value::Kind::array) {
-        std::vector<std::string> ids;
-        for (const auto& j : seen->items) if (j.is_string()) ids.push_back(j.text);
-        r.rules.with_replay_check([ids](std::string_view jti) {
-            for (const auto& s : ids) if (s == jti) return false;
-            return true;
-        });
-        r.want_replay = false;
-    }
-    if (auto proof = text("proof")) {
-        cb2::HolderRequest req;
-        if (const cb2::json::Value* q = root.get("request"); q != nullptr && q->is_object()) {
-            if (const cb2::json::Value* m = q->get("htm"); m != nullptr && m->is_string()) req.method = m->text;
-            if (const cb2::json::Value* m = q->get("htu"); m != nullptr && m->is_string()) req.target = m->text;
-            if (const cb2::json::Value* m = q->get("nonce"); m != nullptr && m->is_string()) req.nonce = m->text;
-        }
-        r.rules.with_holder_proof(*proof, std::move(req));
-        r.want_proof_replay = true;
-        if (const cb2::json::Value* seen = root.get("proof_seen_jti"); seen != nullptr && seen->kind == cb2::json::Value::Kind::array) {
-            std::vector<std::string> ids;
-            for (const auto& j : seen->items) if (j.is_string()) ids.push_back(j.text);
-            r.rules.with_proof_replay_check([ids](std::string_view jti) {
-                for (const auto& s : ids) if (s == jti) return false;
-                return true;
-            });
-            r.want_proof_replay = false;
-        }
-    }
-    return true;
-}
-
-/// Installs the C callbacks the rules asked for. A proof without any
-/// proof replay check is left incomplete for the library to refuse.
-void install_callbacks(Rules& r, cb2_replay_fn replay, cb2_replay_fn proof_replay, void* user) {
-    if (r.want_replay && replay != nullptr)
-        r.rules.with_replay_check([replay, user](std::string_view jti) { return replay(user, jti.data(), jti.size()) == 1; });
-    if (r.want_proof_replay && proof_replay != nullptr)
-        r.rules.with_proof_replay_check([proof_replay, user](std::string_view jti) { return proof_replay(user, jti.data(), jti.size()) == 1; });
-}
-
 int finish_claims(cb2::Result<cb2::Claims> r, char** out_claims, std::size_t* out_len) {
     if (r.is_err()) return code_of(r.error());
-    return give_text(r.value().to_json(), out_claims, out_len);
+    return give_text(r.value().to_secure_json(), out_claims, out_len);
 }
 
 std::string_view implicit_of(const uint8_t* implicit, std::size_t len) {
@@ -216,7 +135,7 @@ int issue_claims(const Key* key, const char* claims_json, std::size_t claims_len
     });
 }
 
-/// Reads the rules JSON, installs the callbacks and checks a token with
+/// Reads the rules JSON with its callbacks and checks a token with
 /// check(token, key, rules, implicit), for every claims token format.
 template <class Key, class F>
 int check_claims(const Key* key, const char* token, std::size_t token_len, const char* rules_json, std::size_t rules_len,
@@ -224,10 +143,10 @@ int check_claims(const Key* key, const char* token, std::size_t token_len, const
                  void* user, char** out_claims, std::size_t* out_len, F&& check) {
     return guarded([&] {
         if (any_null(key, out_claims)) return bad_argument;
-        Rules r;
-        if (!read_rules(sv(rules_json, rules_len), r)) return bad_argument;
-        install_callbacks(r, replay, proof_replay, user);
-        return finish_claims(check(sv(token, token_len), key->key, r.rules, implicit_of(implicit, implicit_len)),
+        cb2::ValidationRules rules;
+        const int code = cb2_c::RulesReader::read(sv(rules_json, rules_len), {replay, proof_replay, user}, rules);
+        if (code != CB2_OK) return code;
+        return finish_claims(check(sv(token, token_len), key->key, rules, implicit_of(implicit, implicit_len)),
                              out_claims, out_len);
     });
 }
@@ -268,6 +187,12 @@ void cb2_free_secret(char* s) {
     if (s == nullptr) return;
     sodium_memzero(s, std::strlen(s));
     std::free(s);
+}
+
+void cb2_free_wiped(void* p, size_t len) {
+    if (p == nullptr) return;
+    sodium_memzero(p, len);
+    std::free(p);
 }
 
 /* Local keys */

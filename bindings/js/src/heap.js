@@ -1,7 +1,8 @@
 /**
  * The traffic across the wasm heap: inputs copied in for the length of one
- * call and released afterwards (wiped first when they carry key material),
- * results copied out and released with cb2_free or cb2_free_secret, and
+ * call, then wiped and released, since any of them can carry key material,
+ * results copied out and released with cb2_free, or wiped first by
+ * cb2_free_secret (text) and cb2_free_wiped (bytes), and
  * the error codes turned into Cb2Error.
  */
 import { Cb2Error } from "./error.js";
@@ -33,13 +34,13 @@ export class Arena {
      * which the ABI reads as an empty span.
      * @returns {{ptr: number, len: number}}
      */
-    bytes(value, secret = false) {
+    bytes(value) {
         const u8 = bytesOf(value);
         if (u8.length === 0) return { ptr: 0, len: 0 };
         const ptr = this.m._malloc(u8.length);
         if (ptr === 0) throw new Cb2Error(5, "internal");
         this.m.HEAPU8.set(u8, ptr);
-        this.blocks.push({ ptr, len: u8.length, secret });
+        this.blocks.push({ ptr, len: u8.length });
         return { ptr, len: u8.length };
     }
 
@@ -48,7 +49,7 @@ export class Arena {
         const ptr = this.m._malloc(4);
         if (ptr === 0) throw new Cb2Error(5, "internal");
         this.m.setValue(ptr, 0, "i32");
-        this.blocks.push({ ptr, len: 4, secret: false });
+        this.blocks.push({ ptr, len: 4 });
         return ptr;
     }
 
@@ -64,7 +65,7 @@ export class Arena {
 
     release() {
         for (const b of this.blocks) {
-            if (b.secret) this.m.HEAPU8.fill(0, b.ptr, b.ptr + b.len);
+            this.m.HEAPU8.fill(0, b.ptr, b.ptr + b.len);
             this.m._free(b.ptr);
         }
         this.blocks = [];
@@ -104,9 +105,9 @@ export function takeText(m, ptr, secret = false) {
     return text;
 }
 
-/** Takes a byte result of len bytes as a fresh Uint8Array and frees it. */
+/** Takes a byte result of len bytes as a fresh Uint8Array, then wipes and frees it. */
 export function takeBytes(m, ptr, len) {
     const bytes = m.HEAPU8.slice(ptr, ptr + len);
-    m._cb2_free(ptr);
+    m._cb2_free_wiped(ptr, len);
     return bytes;
 }

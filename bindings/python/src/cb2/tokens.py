@@ -87,7 +87,7 @@ def _claims_read(fn: _Fn, key: _Key, token: bytes, rules: RulesLike, implicit: b
     )
     del replay, proof_replay
     check(code)
-    claims: Claims = json.loads(take_text(out.value, length.value))
+    claims: Claims = json.loads(take_bytes(out.value, length.value))
     return claims
 
 

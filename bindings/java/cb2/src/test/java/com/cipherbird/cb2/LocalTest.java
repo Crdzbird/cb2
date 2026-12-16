@@ -58,6 +58,8 @@ class LocalTest {
             expect(Code.AUDIENCE_MISMATCH, "other audience", () -> Token.open(k, ct, rules().audience("other")));
             expect(Code.EXPIRED, "late clock", () -> Token.open(k, ct, rules().now(4102444801L)));
             expect(Code.LIFETIME_EXCEEDED, "max lifetime", () -> Token.open(k, ct, rules().maxLifetime(60)));
+            expect(Code.ARGUMENT, "a clock in milliseconds", () -> Token.open(k, ct, rules().now(1700000000000L)));
+            expect(Code.ARGUMENT, "a negative lifetime", () -> Token.open(k, ct, rules().maxLifetime(-1)));
             expect(Code.ARGUMENT, "claims with a zero-width space", () -> Token.seal(k,
                     "{\"sub\":\"a\\u200bb\",\"exp\":\"2099-01-01T00:00:00+00:00\"}"));
         }

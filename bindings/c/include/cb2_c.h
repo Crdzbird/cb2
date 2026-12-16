@@ -7,6 +7,8 @@
  * malloc and hands it to the caller, who releases it with cb2_free, or with
  * cb2_free_secret for the strings that carry key material (kcb2.local,
  * kcb2.secret, kcb2.recipient-secret), which wipes before freeing.
+ * cb2_free_wiped wipes and frees any result whose length the caller has,
+ * for opened messages and claims that are secret themselves.
  *
  * Every fallible function returns 0 on success or a positive error code;
  * cb2_error_name turns a code into the stable name the library uses
@@ -145,7 +147,9 @@ typedef int (*cb2_replay_fn)(void* user, const char* jti, size_t jti_len);
  * and kcb2.seal, 0 otherwise; without them the matching functions return
  * CB2_UNAVAILABLE. cb2_error_name returns static text, "unknown" for a
  * code it does not know. cb2_free releases any result of this library;
- * cb2_free_secret wipes a NUL-terminated secret text, then releases it. */
+ * cb2_free_secret wipes a NUL-terminated secret text, then releases it;
+ * cb2_free_wiped wipes the len bytes of any result, then releases it. The
+ * claims of a cb2.local token can hold a kcb2.local proof key in cnf. */
 CB2_API const char* cb2_version(void);
 CB2_API int cb2_abi_version(void);
 CB2_API int cb2_has_public(void);
@@ -153,12 +157,14 @@ CB2_API int cb2_has_seal(void);
 CB2_API const char* cb2_error_name(int code);
 CB2_API void cb2_free(void* p);
 CB2_API void cb2_free_secret(char* s);
+CB2_API void cb2_free_wiped(void* p, size_t len);
 
 /* Local keys. to_paserk returns the secret kcb2.local text, released with
  * cb2_free_secret. paserk_id returns the public kcb2.lid identifier.
  * key_id returns the id written into footers, the paserk_id unless one was
- * set, or NULL when it was cleared. The char* results are NULL when the
- * allocation fails. */
+ * set, or NULL when it was cleared. Keep an id under 1000 bytes: a longer
+ * one still binds, but cb2_peek_key_id does not read it. The char* results
+ * are NULL when the allocation fails. */
 CB2_API int cb2_local_key_generate(cb2_local_key** out);
 CB2_API int cb2_local_key_from_bytes(const uint8_t* bytes, size_t len, cb2_local_key** out);
 CB2_API int cb2_local_key_from_paserk(const char* text, size_t len, cb2_local_key** out);
@@ -235,19 +241,28 @@ CB2_API int cb2_public_verify(const cb2_public_key* key, const char* token, size
  * JSON object with the registered claims as strings (times as RFC 3339)
  * and any custom claims. The key id is bound into the footer.
  *
- * rules_json is an object with these members, every one optional:
- *   now                  Unix seconds; the clock when absent
+ * rules_json is an object with these members, every one optional. It is
+ * read strictly: an unknown name, a value of the wrong type (null
+ * included), a number that is not a whole number written without fraction
+ * or exponent, or one out of range is CB2_ARGUMENT, so that a mistake in
+ * the rules never skips a check. Numbers of seconds are not negative.
+ *   now                  Unix seconds; the clock when absent. Outside the
+ *                        years 0000 to 9999 it is refused, so a clock in
+ *                        milliseconds is an error
  *   clock_skew           seconds, default 0
  *   require_exp          bool, default true
  *   allow_any_audience   bool; else "audience" is required
  *   allow_any_issuer     bool; else "issuer" is required
  *   issuer, audience, subject   expected strings
- *   max_token_bytes      default 16384
+ *   max_token_bytes      default 16384, also for 0; at most 2^30
  *   max_lifetime         seconds; unset by default
- *   replay               bool: run the replay callback on jti
+ *   replay               bool: run the replay callback on jti; true
+ *                        without a callback or seen_jti is
+ *                        CB2_RULES_INCOMPLETE. A callback passed without
+ *                        "replay":true is not run
  *   seen_jti             array of ids a built-in replay check refuses
  *                        (for tests and simple stores; "replay" is the
- *                        real one)
+ *                        real one); it runs instead of the callback
  *   require_cnf, ignore_cnf     bool
  *   proof                the holder proof text presented with the request
  *   request              {"htm":..., "htu":..., "nonce":...}
@@ -274,7 +289,8 @@ CB2_API int cb2_token_verify(const cb2_public_key* key, const char* token, size_
                              cb2_replay_fn replay, cb2_replay_fn proof_replay, void* user,
                              char** out_claims, size_t* out_len);
 
-/* The key id a token's footer names, unverified; 0 and NULL when none. */
+/* The key id a token's footer names, unverified; 0 and NULL when none, or
+ * when the footer is longer than 1024 bytes. */
 CB2_API int cb2_peek_key_id(const char* token, size_t token_len, char** out_id);
 
 /* Compact claims tokens, the experimental cb3.local and cb3.public

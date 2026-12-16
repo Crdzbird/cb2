@@ -209,10 +209,13 @@ export type ReplayCheck = (jti: string) => boolean;
  * The rules a claims token is opened or verified under, mirroring the
  * rules JSON of bindings/c/include/cb2_c.h member for member. Either
  * issuer or allow_any_issuer, and either audience or allow_any_audience,
- * is required; without them the call throws rules_incomplete.
+ * is required; without them the call throws rules_incomplete. An unknown
+ * name, a value of the wrong type and a number that is not a whole one in
+ * range throw argument, and so does a function in any place but replay and
+ * proofReplay. A member that is undefined counts as absent.
  */
 export interface Rules {
-    /** Unix seconds; the clock when absent. */
+    /** Whole Unix seconds, not milliseconds; the clock when absent. */
     now?: number;
     /** Seconds of clock skew allowed, default 0. */
     clock_skew?: number;
@@ -230,7 +233,7 @@ export interface Rules {
     subject?: string;
     /** The largest token accepted, default 16384. */
     max_token_bytes?: number;
-    /** The longest exp minus iat accepted, in seconds; unset by default. */
+    /** The furthest from now an exp may lie, in seconds; unset by default. */
     max_lifetime?: number;
     /** Ids a built-in replay check refuses, for tests and simple stores. */
     seen_jti?: readonly string[];
@@ -428,6 +431,7 @@ export interface Cb2Core {
     _cb2_error_name(code: number): number;
     _cb2_free(p: number): void;
     _cb2_free_secret(s: number): void;
+    _cb2_free_wiped(p: number, len: number): void;
     _cb2_local_key_generate(out: number): number;
     _cb2_local_key_from_bytes(bytes: number, len: number, out: number): number;
     _cb2_local_key_from_paserk(text: number, len: number, out: number): number;

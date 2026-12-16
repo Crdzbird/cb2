@@ -101,6 +101,47 @@ def test_lifetime_exceeded(key: LocalKey, token: str) -> None:
     expect_verdict(Code.LIFETIME_EXCEEDED, Token.open, token, key, rules(max_lifetime=60))
 
 
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        {"maxLifetime": 300},
+        {"max_lifetme": 300},
+        {"max_lifetime": "300"},
+        {"subject": 42},
+        {"subject": None},
+        {"require_cnf": 1},
+        {"now": 1.9e9},
+        {"now": 1700000000000},
+        {"clock_skew": -1},
+        {"seen_jti": "id-1"},
+        {"request": {"method": "GET"}},
+        {"replay": None},
+        {"replay": 0},
+        {"proof_replay": None},
+    ],
+)
+def test_rules_are_read_strictly(key: LocalKey, token: str, wrong: dict[str, Any]) -> None:
+    given = {"issuer": ISSUER, "audience": "api", "now": NOW, **wrong}
+    expect_verdict(Code.ARGUMENT, Token.open, token, key, given)
+
+
+def test_replay_without_a_callable_is_incomplete(key: LocalKey, token: str) -> None:
+    given = {"issuer": ISSUER, "audience": "api", "now": NOW, "replay": True}
+    expect_verdict(Code.RULES_INCOMPLETE, Token.open, token, key, given)
+
+
+def test_an_empty_replay_store_is_still_asked(key: LocalKey, token: str) -> None:
+    asked: list[str] = []
+
+    class Seen(dict[str, bool]):
+        def __call__(self, jti: str) -> bool:
+            asked.append(jti)
+            return False
+
+    expect_verdict(Code.REPLAYED, Token.open, token, key, rules(replay=Seen()))
+    assert asked == ["id-1"]
+
+
 def test_rules_must_be_rules_or_mapping(key: LocalKey, token: str) -> None:
     bad: Any = "not json"
     with pytest.raises(TypeError):

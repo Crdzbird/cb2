@@ -1,5 +1,9 @@
 ## 0.4.0
 
+- Rules are checked strictly by the library: a number out of range, such
+  as a clock in milliseconds or a negative lifetime, is `argument`
+  instead of a check that does not run. Opened claims and messages are
+  wiped in native memory once they are copied out.
 - A web platform: `Cb2FlutterWeb` is the plugin class Flutter registers
   in a browser build (it registers nothing), and package cb2 0.3.0 runs
   there over its WebAssembly engine, which Flutter serves from cb2's

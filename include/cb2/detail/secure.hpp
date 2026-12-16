@@ -30,6 +30,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace cb2 {
@@ -79,7 +80,9 @@ inline void declassify(const void* p, std::size_t n) noexcept {
 
 /// Keeps n bytes at p out of swap and, where the platform allows, out of
 /// core dumps. Best effort: a platform or a limit that refuses is
-/// ignored, and the memory is wiped on release either way.
+/// ignored, and the memory is wiped on release either way. The system
+/// locks whole pages and does not count locks, so releasing one block can
+/// also unlock another that shares its page.
 inline void lock(void* p, std::size_t n) noexcept { (void)sodium_mlock(p, n); }
 
 /// Wipes n bytes at p and releases the lock taken by lock().
@@ -101,6 +104,37 @@ struct SecureArray {
     SecureArray(const SecureArray&) = delete;
     SecureArray& operator=(const SecureArray&) = delete;
     ~SecureArray() { wipe(v, N); }
+};
+
+/// N secret bytes in one locked heap block that keeps its address for life:
+/// moving the owner moves only the pointer, so no unlocked copy appears and
+/// nothing is left behind. The block is wiped and unlocked when it dies.
+template <std::size_t N>
+class LockedBlock {
+public:
+    LockedBlock() : p_(new uint8_t[N]{}) { lock(p_, N); }
+    LockedBlock(LockedBlock&& o) noexcept : p_(std::exchange(o.p_, nullptr)) {}
+    LockedBlock& operator=(LockedBlock&& o) noexcept {
+        if (this == &o) return *this;
+        release();
+        p_ = std::exchange(o.p_, nullptr);
+        return *this;
+    }
+    ~LockedBlock() { release(); }
+    LockedBlock(const LockedBlock&) = delete;
+    LockedBlock& operator=(const LockedBlock&) = delete;
+
+    [[nodiscard]] uint8_t* data() noexcept { return p_; }
+    [[nodiscard]] const uint8_t* data() const noexcept { return p_; }
+
+private:
+    void release() noexcept {
+        if (p_ == nullptr) return;
+        unlock(p_, N);
+        delete[] p_;
+    }
+
+    uint8_t* p_;
 };
 
 /// Constant-time equality of two byte strings. The lengths are compared in

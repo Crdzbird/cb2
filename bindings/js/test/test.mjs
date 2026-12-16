@@ -108,6 +108,24 @@ test("claims tokens and verdicts", () => {
     k.free();
 });
 
+test("rules are read strictly", () => {
+    const { LocalKey, Token } = cb2;
+    const k = LocalKey.generate();
+    const token = Token.seal(k, CLAIMS);
+    for (const wrong of [
+        { maxLifetime: 300 }, { max_lifetme: 300 }, { max_lifetime: "300" }, { subject: 42 }, { subject: null },
+        { require_cnf: 1 }, { now: 1700000000.5 }, { now: 1700000000000 }, { now: NaN }, { clock_skew: -1 },
+        { seen_jti: "id-1" }, { request: { method: "GET" } }, { proofReplay: true }, { proof_replay: () => true },
+        { replayCheck: () => false }, { max_lifetime: () => 60 }, { issued: Symbol("x") },
+        { request: { htm: "GET", htu: "https://a.example/", nonce: () => "n" } },
+    ]) {
+        refused(() => Token.open(token, k, { ...RULES, ...wrong }), "argument");
+    }
+    refused(() => Token.open(token, k, { ...RULES, replay: true }), "rules_incomplete");
+    assert.equal(Token.open(token, k, { ...RULES, subject: undefined, replay: undefined }).jti, "id-1");
+    k.free();
+});
+
 test("compact claims tokens and verdicts", () => {
     const { LocalKey, Token, Compact } = cb2;
     const k = LocalKey.generate();

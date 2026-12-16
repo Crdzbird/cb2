@@ -6,13 +6,15 @@ import 'package:cb2/src/cb2_exception.dart';
 import 'package:cb2/src/ffi/loaded.dart';
 import 'package:ffi/ffi.dart';
 
-/// Copies [bytes] into [arena]; the null pointer stands for no bytes.
+/// Copies [bytes] into [arena], which wipes the copy before it frees it;
+/// the null pointer stands for no bytes.
 Pointer<Uint8> arenaBytes(Arena arena, Uint8List? bytes) {
   if (bytes == null || bytes.isEmpty) {
     return nullptr;
   }
   final out = arena<Uint8>(bytes.length);
-  out.asTypedList(bytes.length).setAll(0, bytes);
+  final copy = out.asTypedList(bytes.length)..setAll(0, bytes);
+  arena.onReleaseAll(() => copy.fillRange(0, copy.length, 0));
   return out;
 }
 
@@ -49,10 +51,17 @@ String? takeOptionalText(Pointer<Char> text) {
   return takeText(text);
 }
 
-/// Takes a byte result of the library: copies it out and frees it.
+/// Takes a claims result of [length] bytes: decodes, wipes, frees.
+String takeWipedText(Pointer<Char> text, int length) {
+  final decoded = readText(text, length);
+  bindings.core.freeWiped(text.cast<Void>(), length);
+  return decoded;
+}
+
+/// Takes a byte result of the library: copies it out, wipes and frees it.
 Uint8List takeBytes(Pointer<Uint8> bytes, int length) {
   final copy = Uint8List.fromList(bytes.asTypedList(length));
-  bindings.core.free(bytes.cast<Void>());
+  bindings.core.freeWiped(bytes.cast<Void>(), length);
   return copy;
 }
 

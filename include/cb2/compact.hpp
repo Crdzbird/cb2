@@ -75,11 +75,18 @@ public:
     /// number that is not an int64 integer in canonical form. With a
     /// table, an iss or aud equal to an entry is written as its index.
     [[nodiscard]] static Result<std::string> encode(const Claims& c, const ClaimTable* table = nullptr) {
-        if (!c.text_ok()) return Result<std::string>::err(Error::argument);
+        const auto payload = encode_secure(c, table);
+        if (payload.is_err()) return Result<std::string>::err(payload.error());
+        return Result<std::string>::ok(std::string(std::string_view(payload.value())));
+    }
+
+    /// encode in wiped memory, for claims whose cnf is a proof key.
+    [[nodiscard]] static Result<SecureString> encode_secure(const Claims& c, const ClaimTable* table = nullptr) {
+        if (!c.text_ok()) return Result<SecureString>::err(Error::argument);
         for (const auto& t : {&c.exp, &c.nbf, &c.iat}) {
-            if (*t && (**t < MIN_TIME || **t > MAX_TIME)) return Result<std::string>::err(Error::argument);
+            if (*t && (**t < MIN_TIME || **t > MAX_TIME)) return Result<SecureString>::err(Error::argument);
         }
-        std::string out;
+        SecureString out;
         std::size_t count = c.custom_.size();
         for (const bool present : {c.iss.has_value(), c.sub.has_value(), c.aud.has_value(), c.exp.has_value(),
                                    c.nbf.has_value(), c.iat.has_value(), c.jti.has_value(), c.cnf.has_value()})
@@ -103,19 +110,13 @@ public:
         }
         if (c.cnf) {
             key(KEY_CNF);
-            if (!write_cnf(out, *c.cnf)) {
-                detail::wipe(out.data(), out.size());
-                return Result<std::string>::err(Error::argument);
-            }
+            if (!write_cnf(out, *c.cnf)) return Result<SecureString>::err(Error::argument);
         }
         for (const auto& [name, value] : c.custom_) {
             cbor::Writer::text(out, name);
-            if (!cbor::Writer::value(out, value)) {
-                detail::wipe(out.data(), out.size());
-                return Result<std::string>::err(Error::argument);
-            }
+            if (!cbor::Writer::value(out, value)) return Result<SecureString>::err(Error::argument);
         }
-        return Result<std::string>::ok(std::move(out));
+        return Result<SecureString>::ok(std::move(out));
     }
 
     /// Claims from an authenticated cb3 payload; claims_malformed for
@@ -192,7 +193,7 @@ private:
         return -1;
     }
 
-    [[nodiscard]] static bool write_cnf(std::string& out, std::string_view cnf) {
+    [[nodiscard]] static bool write_cnf(SecureString& out, std::string_view cnf) {
         if (cnf.starts_with(Holder::CNF_LOCAL_PREFIX)) {
             detail::SecureArray<1 + LocalKey::BYTES> b;
             b.v[0] = CNF_LOCAL;
@@ -208,7 +209,7 @@ private:
         return true;
     }
 
-    static void named(std::string& out, const std::string& value, const ClaimTable* table) {
+    static void named(SecureString& out, const std::string& value, const ClaimTable* table) {
         const auto index = table != nullptr ? table->index_of(value) : std::nullopt;
         if (index) {
             cbor::Writer::head(out, cbor::MAJOR_UINT, *index);
@@ -431,21 +432,17 @@ private:
         try {
             const auto assertion = authenticated(table, implicit);
             if (!assertion) return Result<std::string>::err(Error::argument);
-            auto payload = CompactClaims::encode(claims, table);
-            if (payload.is_err()) return payload;
-            std::string& msg = payload.value();
+            const auto payload = CompactClaims::encode_secure(claims, table);
+            if (payload.is_err()) return Result<std::string>::err(payload.error());
+            const SecureString& msg = payload.value();
             const std::string footer = footer_for(key.key_id());
             const std::size_t need = detail::LocalCore::token_len(LOCAL_HEADER, msg.size(), footer.size());
-            if (need == 0) {
-                detail::wipe(msg.data(), msg.size());
-                return Result<std::string>::err(Error::argument);
-            }
+            if (need == 0) return Result<std::string>::err(Error::argument);
             std::string tok(need, '\0');
             std::size_t n = 0;
             const Status s = detail::LocalCore::seal(LOCAL_HEADER, {reinterpret_cast<uint8_t*>(tok.data()), tok.size()},
                                                      n, detail::KeyAccess::local(key), bytes(msg), bytes(footer),
                                                      bytes(*assertion), nonce);
-            detail::wipe(msg.data(), msg.size());
             if (s != Status::ok) return Result<std::string>::err(to_error(s));
             return Result<std::string>::ok(std::move(tok));
         } catch (...) {
@@ -486,8 +483,8 @@ private:
         try {
             const auto assertion = authenticated(table, implicit);
             if (!assertion) return Result<std::string>::err(Error::argument);
-            auto payload = CompactClaims::encode(claims, table);
-            if (payload.is_err()) return payload;
+            const auto payload = CompactClaims::encode_secure(claims, table);
+            if (payload.is_err()) return Result<std::string>::err(payload.error());
             const std::string footer = footer_for(key.key_id());
             return detail::PublicCore::sign(PUBLIC_HEADER, key, bytes(payload.value()), bytes(footer),
                                             bytes(*assertion));

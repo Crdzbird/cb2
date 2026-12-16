@@ -46,7 +46,7 @@ enum Bridge {
         guard let pointer else {
             return ""
         }
-        defer { cb2_free(pointer) }
+        defer { cb2_free_wiped(pointer, count) }
         return String(decoding: UnsafeRawBufferPointer(start: pointer, count: count), as: UTF8.self)
     }
 
@@ -69,7 +69,7 @@ enum Bridge {
         guard let pointer else {
             return Data()
         }
-        defer { cb2_free(pointer) }
+        defer { cb2_free_wiped(pointer, count) }
         return Data(bytes: pointer, count: count)
     }
 

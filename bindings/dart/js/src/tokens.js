@@ -7,6 +7,7 @@
  * (jti) => boolean that run as the library's replay checks for the length
  * of the call.
  */
+import { Cb2Error } from "./error.js";
 import { check, takeBytes, takeText, withArena } from "./heap.js";
 
 /** The bytes of a compact token's key digest, CB2_KEY_DIGEST_BYTES. */
@@ -69,23 +70,31 @@ function callback(m, fn) {
     }, "ipii");
 }
 
+/** Refuses what JSON.stringify would leave out, since a rule left out is a check that does not run. */
+function refuseUnwritable(name, value) {
+    if (typeof value === "function" || typeof value === "symbol") throw new Cb2Error(3, "argument");
+    return value;
+}
+
 function prepareRules(m, rules) {
     const json = { ...rules };
+    const { replay: onReplay, proofReplay: onProofReplay } = json;
+    if (typeof onReplay === "function") json.replay = true;
+    if (typeof onProofReplay === "function") delete json.proofReplay;
+    const text = JSON.stringify(json, refuseUnwritable);
     const installed = [];
     let replay = 0;
     let proofReplay = 0;
-    if (typeof json.replay === "function") {
-        replay = callback(m, json.replay);
+    if (typeof onReplay === "function") {
+        replay = callback(m, onReplay);
         installed.push(replay);
-        json.replay = true;
     }
-    if (typeof json.proofReplay === "function") {
-        proofReplay = callback(m, json.proofReplay);
+    if (typeof onProofReplay === "function") {
+        proofReplay = callback(m, onProofReplay);
         installed.push(proofReplay);
     }
-    delete json.proofReplay;
     const release = () => installed.forEach((f) => m.removeFunction(f));
-    return { text: JSON.stringify(json), replay, proofReplay, release };
+    return { text, replay, proofReplay, release };
 }
 
 function claimsOpen(m, fn, key, token, rules, implicit) {
@@ -98,7 +107,7 @@ function claimsOpen(m, fn, key, token, rules, implicit) {
             const out = a.out();
             const len = a.out();
             check(m, fn(key.ptr, t.ptr, t.len, rj.ptr, rj.len, i.ptr, i.len, r.replay, r.proofReplay, 0, out, len));
-            return JSON.parse(takeText(m, a.pointerAt(out)));
+            return JSON.parse(takeText(m, a.pointerAt(out), true));
         });
     } finally {
         r.release();
@@ -116,7 +125,7 @@ function tableOpen(m, fn, key, table, token, rules, implicit) {
             const len = a.out();
             check(m, fn(key.ptr, table?.ptr ?? 0, t.ptr, t.len, rj.ptr, rj.len, i.ptr, i.len,
                 r.replay, r.proofReplay, 0, out, len));
-            return JSON.parse(takeText(m, a.pointerAt(out)));
+            return JSON.parse(takeText(m, a.pointerAt(out), true));
         });
     } finally {
         r.release();

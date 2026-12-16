@@ -71,7 +71,7 @@ final class Rules {
   /// The largest token accepted, in bytes; the library default when null.
   final int? maxTokenBytes;
 
-  /// The longest exp minus iat accepted, in seconds.
+  /// The furthest from now an exp may lie, in seconds.
   final int? maxLifetime;
 
   /// The replay check run for the jti of the token.

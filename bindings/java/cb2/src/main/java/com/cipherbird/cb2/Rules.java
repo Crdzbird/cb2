@@ -141,7 +141,7 @@ public final class Rules {
     }
 
     /**
-     * Sets the longest lifetime (exp minus iat) accepted.
+     * Sets the furthest from now an exp may lie.
      *
      * @param seconds the limit in seconds; unset by default
      * @return these rules

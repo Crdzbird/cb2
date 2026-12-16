@@ -38,7 +38,8 @@
  *
  * The bytes of a LocalKey and of a SecretKey are locked in memory for the
  * life of the object (sodium_mlock: no swapping, and no core dump where
- * the platform supports it) and wiped and unlocked when it dies. The lock
+ * the platform supports it) and wiped and unlocked when it dies; moving a
+ * key moves the pointer to that memory and never the bytes. The lock
  * is best effort: a platform without it, or a limit that refuses it,
  * leaves the key wiped on release but swappable in between.
  */
@@ -120,7 +121,8 @@ struct KeyAccess;
 
 }
 
-/// A 32-byte symmetric key for cb2.local tokens and kcb2.local-wrap.
+/// A 32-byte symmetric key for cb2.local tokens and kcb2.local-wrap. A key
+/// that was moved from holds nothing: assign to it or let it die.
 class LocalKey {
 public:
     static constexpr std::size_t BYTES = 32;
@@ -129,26 +131,22 @@ public:
 
     LocalKey(const LocalKey&) = delete;
     LocalKey& operator=(const LocalKey&) = delete;
-    LocalKey(LocalKey&& o) noexcept : kid_(std::move(o.kid_)), footer_(std::move(o.footer_)) {
-        std::memcpy(k_, o.k_, BYTES);
-        detail::wipe(o.k_, BYTES);
-    }
+    LocalKey(LocalKey&&) noexcept = default;
+    /// Wipes and releases the key this one held before it takes the other.
     LocalKey& operator=(LocalKey&& o) noexcept {
-        if (this != &o) {
-            std::memcpy(k_, o.k_, BYTES);
-            detail::wipe(o.k_, BYTES);
-            kid_ = std::move(o.kid_);
-            footer_ = std::move(o.footer_);
-        }
+        if (this == &o) return *this;
+        k_ = std::move(o.k_);
+        kid_ = std::move(o.kid_);
+        footer_ = std::move(o.footer_);
         return *this;
     }
-    ~LocalKey() { detail::unlock(k_, BYTES); }
+    ~LocalKey() = default;
 
     /// A fresh key from libsodium's CSPRNG.
     [[nodiscard]] static Result<LocalKey> generate() {
         if (!detail::ensure_sodium()) return Result<LocalKey>::err(Error::internal);
         LocalKey k;
-        detail::fresh_nonce(k.k_, BYTES);
+        detail::fresh_nonce(k.k_.data(), BYTES);
         k.set_kid(k.paserk_id());
         return Result<LocalKey>::ok(std::move(k));
     }
@@ -160,7 +158,7 @@ public:
         if (bytes.size() != BYTES || detail::constant_bytes(bytes.data(), BYTES))
             return Result<LocalKey>::err(Error::argument);
         LocalKey k;
-        std::memcpy(k.k_, bytes.data(), BYTES);
+        std::memcpy(k.k_.data(), bytes.data(), BYTES);
         k.set_kid(k.paserk_id());
         return Result<LocalKey>::ok(std::move(k));
     }
@@ -168,8 +166,8 @@ public:
     /// Imports a kcb2.local PASERK string, with the same weak-key check.
     [[nodiscard]] static Result<LocalKey> from_paserk(std::string_view text) {
         LocalKey k;
-        if (!detail::paserk_decode(PASERK_HEADER, text, k.k_, BYTES) ||
-            detail::constant_bytes(k.k_, BYTES))
+        if (!detail::paserk_decode(PASERK_HEADER, text, k.k_.data(), BYTES) ||
+            detail::constant_bytes(k.k_.data(), BYTES))
             return Result<LocalKey>::err(Error::argument);
         k.set_kid(k.paserk_id());
         return Result<LocalKey>::ok(std::move(k));
@@ -177,7 +175,7 @@ public:
 
     /// The kcb2.local form, in wiped memory.
     [[nodiscard]] SecureString to_paserk() const {
-        return detail::paserk_encode<SecureString>(PASERK_HEADER, {k_, BYTES});
+        return detail::paserk_encode<SecureString>(PASERK_HEADER, {k_.data(), BYTES});
     }
 
     /// The kcb2.lid id of this key.
@@ -196,19 +194,19 @@ public:
     /// An explicit copy; keys are never copied implicitly.
     [[nodiscard]] LocalKey clone() const {
         LocalKey k;
-        std::memcpy(k.k_, k_, BYTES);
+        std::memcpy(k.k_.data(), k_.data(), BYTES);
         k.set_kid(kid_);
         return k;
     }
 
 private:
     friend struct detail::KeyAccess;
-    LocalKey() noexcept : k_{} { detail::lock(k_, BYTES); }
+    LocalKey() = default;
     void set_kid(std::optional<std::string> k) {
         kid_ = std::move(k);
         footer_ = detail::kid_footer(kid_);
     }
-    uint8_t k_[BYTES];
+    detail::LockedBlock<BYTES> k_;
     std::optional<std::string> kid_;
     std::string footer_;
 };
@@ -415,7 +413,7 @@ namespace detail {
 
 /// The only way the token code reaches raw key bytes.
 struct KeyAccess {
-    [[nodiscard]] static const uint8_t* local(const LocalKey& k) noexcept { return k.k_; }
+    [[nodiscard]] static const uint8_t* local(const LocalKey& k) noexcept { return k.k_.data(); }
 #ifdef CB2_HAS_PQ
     [[nodiscard]] static const uint8_t* ed_public(const PublicKey& k) noexcept { return k.pk_.data(); }
     [[nodiscard]] static const uint8_t* ml_public(const PublicKey& k) noexcept {

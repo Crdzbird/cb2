@@ -80,9 +80,11 @@ def _callback(value: object) -> Any:
 def prepare(rules: RulesLike) -> tuple[bytes, Any, Any]:
     """Splits rules into the JSON bytes and the two C callbacks.
 
-    A callback the rules do not carry comes back as a null function
-    pointer. The returned callback objects must stay referenced for as
-    long as the C call that uses them runs.
+    Only callables are taken out of the rules; any other value under the
+    two callback names stays in the JSON, where the library judges it. A
+    callback the rules do not carry comes back as a null function pointer.
+    The returned callback objects must stay referenced for as long as the
+    C call that uses them runs.
     """
     if isinstance(rules, Rules):
         source = rules.to_dict()
@@ -90,8 +92,8 @@ def prepare(rules: RulesLike) -> tuple[bytes, Any, Any]:
         source = dict(rules)
     else:
         raise TypeError(f"rules must be a Rules or a mapping, not {type(rules).__name__}")
-    given = {name: source.pop(name, None) for name in _CALLBACK_FIELDS}
-    if given["replay"]:
+    given = {name: source.pop(name) for name in _CALLBACK_FIELDS if callable(source.get(name))}
+    if "replay" in given:
         source["replay"] = True
     text = json.dumps(source, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    return text, _callback(given["replay"]), _callback(given["proof_replay"])
+    return text, _callback(given.get("replay")), _callback(given.get("proof_replay"))

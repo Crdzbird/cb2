@@ -95,7 +95,8 @@ if(CB2_BUILD_TESTS)
         tests/test_holder_local.cpp
         tests/test_reference.cpp
         tests/test_seal.cpp
-        tests/test_sha3.cpp)
+        tests/test_sha3.cpp
+        tests/test_wipe.cpp)
     target_link_libraries(cb2_tests PRIVATE cb2::cb2)
     target_include_directories(cb2_tests PRIVATE bench)
     target_compile_options(cb2_tests PRIVATE ${CB2_WARNINGS} ${CB2_SANITIZE_FLAGS})
