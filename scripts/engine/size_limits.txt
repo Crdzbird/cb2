@@ -7,7 +7,7 @@ android-x86_64           469000
 iphoneos-arm64           390000
 iphonesimulator-arm64    393000
 iphonesimulator-x86_64   403000
-linux-aarch64            486000
+linux-aarch64            417000
 linux-x86_64             719000
 macosx-arm64             410000
 macosx-x86_64            437000

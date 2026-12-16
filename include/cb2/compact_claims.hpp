@@ -66,9 +66,9 @@ public:
         std::size_t count = c.custom_.size();
         for (const auto* t : {&c.exp, &c.nbf, &c.iat}) {
             if (*t && (**t < MIN_TIME || **t > MAX_TIME)) return Failure{Error::argument};
-            count += *t ? 1 : 0;
+            count += *t ? 1U : 0U;
         }
-        for (const auto* s : {&c.iss, &c.sub, &c.aud, &c.jti, &c.cnf}) count += *s ? 1 : 0;
+        for (const auto* s : {&c.iss, &c.sub, &c.aud, &c.jti, &c.cnf}) count += *s ? 1U : 0U;
         SecureString out;
         out.reserve(c.json_size());
         cbor::Writer::head(out, cbor::MAJOR_MAP, count);
