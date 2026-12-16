@@ -1,5 +1,5 @@
 import 'package:cb2_flutter_example/src/view/demo_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The example app: one page that runs the token demo.
 final class Cb2ExampleApp extends StatelessWidget {

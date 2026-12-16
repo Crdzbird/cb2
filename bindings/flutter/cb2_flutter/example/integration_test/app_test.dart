@@ -1,9 +1,9 @@
 import 'package:cb2_flutter/cb2_flutter.dart';
 import 'package:cb2_flutter_example/src/app/cb2_example_app.dart';
 import 'package:cb2_flutter_example/src/view/demo_page_state.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Runs the demo in the app on a device, against the library the plugin
 /// bundles, and checks every verdict on screen.

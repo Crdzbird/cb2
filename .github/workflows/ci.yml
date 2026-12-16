@@ -67,11 +67,11 @@ jobs:
           ./build-nopq/bindings/c/cb2_c_test
           ./build-nopq/bindings/c/cb2_c_example
       - name: Cache the Swift XCFramework dependencies
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .engine-cache
           key: engine-swift-${{ hashFiles('scripts/engine/*.sh') }}
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: '21'
@@ -168,7 +168,7 @@ jobs:
           cmake --version
           valgrind --version
       - name: Cache the pinned dependencies
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ github.workspace }}/deps
           key: engine-linux-${{ hashFiles('scripts/engine/*.sh') }}
@@ -218,11 +218,11 @@ jobs:
           ./build-nopq/bindings/c/cb2_c_test
           ./build-nopq/bindings/c/cb2_c_example
       - name: Cache the dependencies of the engine
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .engine-cache
           key: engine-linux-x86_64-${{ hashFiles('scripts/engine/*.sh') }}
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: '21'
@@ -288,7 +288,7 @@ jobs:
           exit "${status:-0}"
       - name: Keep the Valgrind log
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ct_probe-valgrind-log
           path: ct_probe.valgrind.log
@@ -303,12 +303,12 @@ jobs:
   dart:
     runs-on: macos-15
     env:
-      FLUTTER_VERSION: 3.47.9
+      FLUTTER_VERSION: 3.50.3
       LANG: en_US.UTF-8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Cache the dependencies of the engines
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .engine-cache
           key: engine-dart-${{ hashFiles('scripts/engine/*.sh') }}
@@ -376,7 +376,7 @@ jobs:
         run: |
           python3 --version
           python3 -m venv .venv
-          .venv/bin/pip install blake3==1.0.11 PyNaCl==1.6.2 dilithium-py==1.5.1 kyber-py==1.2.0
+          .venv/bin/pip install blake3==1.0.12 PyNaCl==1.6.2 dilithium-py==1.5.1 kyber-py==1.2.0
       - name: Every package states the version of VERSION
         run: python3 scripts/version.py --check
       - name: Every package has the licences of what it ships
@@ -394,13 +394,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: mymindstorm/setup-emsdk@6ab9eb1bda2574c4ddb79809fc9247783eaf9021
+      - uses: mymindstorm/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984
         with:
-          version: latest
+          version: 7.0.5
       - name: Install build tools
         run: bash .github/scripts/apt_install.sh cmake ninja-build
       - name: Cache the wasm32 dependencies
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .engine-cache
           key: engine-wasm-${{ hashFiles('scripts/engine/*.sh') }}
@@ -429,7 +429,7 @@ jobs:
         working-directory: bindings/js
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ matrix.node }}
       - name: Install the dev tools

@@ -31,9 +31,9 @@ Source = "https://github.com/Crdzbird/cb2/tree/main/bindings/python"
 Issues = "https://github.com/Crdzbird/cb2/issues"
 
 [dependency-groups]
-test = ["pytest>=8"]
-lint = ["mypy>=1.10", "ruff>=0.6", "pytest>=8"]
-bench = ["pyperf>=2.6", "pyjwt[crypto]>=2.10", "pyseto>=1.8"]
+test = ["pytest>=9.2"]
+lint = ["mypy>=2.4", "ruff>=0.17", "pytest>=9.2"]
+bench = ["pyperf>=2.11", "pyjwt[crypto]>=2.15", "pyseto>=1.10"]
 dev = [{ include-group = "test" }, { include-group = "lint" }]
 
 [tool.hatch.version]

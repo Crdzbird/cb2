@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Says what the demo does before it runs.
 final class IntroCard extends StatelessWidget {

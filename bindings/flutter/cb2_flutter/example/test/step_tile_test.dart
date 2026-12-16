@@ -1,8 +1,8 @@
 import 'package:cb2_flutter_example/src/demo/demo_step.dart';
 import 'package:cb2_flutter_example/src/demo/step_outcome.dart';
 import 'package:cb2_flutter_example/src/view/step_tile.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('a refused step shows its verdict and a block icon', (
