@@ -29,7 +29,7 @@
     <None Include="../../README.md;../../CHANGELOG.md;../../LICENSE;../../THIRD_PARTY_NOTICES.txt" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
 
-  <!-- The engines scripts/engine/build_computers.sh builds. All of them go
+  <!-- The engines scripts/engine/build_engines.sh builds. All of them go
        into the package; the one of this machine also goes next to every
        project that references this one. -->
   <ItemGroup>
@@ -43,7 +43,7 @@
   </ItemGroup>
 
   <Target Name="RequireEngines" BeforeTargets="GenerateNuspec">
-    <Error Condition="!Exists('%(Engine.FullPath)')" Text="No engine at %(Engine.FullPath). Build them with scripts/engine/build_computers.sh, or name their directory with EnginesDirectory." />
+    <Error Condition="!Exists('%(Engine.FullPath)')" Text="No engine at %(Engine.FullPath). Build them with scripts/engine/build_engines.sh, or name their directory with EnginesDirectory." />
   </Target>
 
 </Project>

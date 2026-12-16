@@ -127,7 +127,8 @@ library_apple() {
         xcrun nm -gU "$WORK/engine.o" | awk '{ sub(/^_/, "", $3); print $3 }' | LC_ALL=C sort -u > "$WORK/exported"
         return
     fi
-    "${CXX[@]}" -target "$triple" -isysroot "$sysroot" -dynamiclib -install_name "$INSTALL_NAME" \
+    # The tools of Dart and Flutter give the library a longer install name.
+    "${CXX[@]}" -target "$triple" -isysroot "$sysroot" -dynamiclib -Wl,-headerpad_max_install_names -install_name "$INSTALL_NAME" \
         -compatibility_version "${VERSION%.*}.0" -current_version "$VERSION" \
         -Wl,-dead_strip -Wl,-exported_symbols_list,"$WORK/exports" \
         -o "$OUT" "${OBJECTS[@]}" "${LIBS[@]}"

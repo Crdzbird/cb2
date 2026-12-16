@@ -3,6 +3,7 @@
 Package.resolved
 Cb2C.xcframework/
 .build-xcframework/
+dist/
 Examples/*/.build/
 Examples/*/.swiftpm/
 Examples/*/Package.resolved

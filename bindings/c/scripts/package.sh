@@ -14,7 +14,7 @@
 #
 # usage: package.sh <target> <output directory>
 #
-# The targets are those of scripts/engine/build_computers.sh.
+# The targets are those of scripts/engine/build_engines.sh.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"

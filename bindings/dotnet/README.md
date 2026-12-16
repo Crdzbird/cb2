@@ -205,7 +205,7 @@ From the root of the repository, build the engines (this needs Docker for
 Linux and mingw-w64 for Windows) and pack them:
 
 ```
-bash scripts/engine/build_computers.sh
+bash scripts/engine/build_engines.sh
 dotnet pack bindings/dotnet/src/Cb2 -c Release -o artifacts
 ```
 
@@ -214,7 +214,7 @@ dotnet pack bindings/dotnet/src/Cb2 -c Release -o artifacts
 
 `dotnet test bindings/dotnet/tests/Cb2.Tests` runs the tests, which
 include every committed vector. They need only the engine of this
-computer: `bash scripts/engine/build_computers.sh macosx-arm64`.
+computer: `bash scripts/engine/build_engines.sh macosx-arm64`.
 `bash bindings/dotnet/scripts/check_package.sh --aot` installs the
 finished package into an empty project and runs the example there, also
 compiled ahead of time.

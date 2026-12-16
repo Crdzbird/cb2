@@ -431,7 +431,7 @@ concurrency cases for the key handles, and run the `Example` functions
 and the example service. They link the engines in the module. After a
 change to the C or C++ sources, build the engines again and copy them in:
 
-    bash ../../scripts/engine/build_computers.sh
+    bash ../../scripts/engine/build_engines.sh
     bash scripts/sync_engines.sh
 
 `scripts/sync_engines.sh --check` says whether the engines in the module

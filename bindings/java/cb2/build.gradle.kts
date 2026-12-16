@@ -1,4 +1,4 @@
-/** Stops the build when an engine scripts/engine/build_computers.sh makes is missing. */
+/** Stops the build when an engine scripts/engine/build_engines.sh makes is missing. */
 abstract class RequireEngines : DefaultTask() {
     @get:Input
     abstract val root: Property<String>
@@ -14,7 +14,7 @@ abstract class RequireEngines : DefaultTask() {
         if (missing.isNotEmpty()) {
             throw GradleException(
                 "No engine for ${missing.joinToString()} in ${root.get()}: " +
-                    "run scripts/engine/build_computers.sh --jni ${missing.joinToString(" ")}",
+                    "run scripts/engine/build_engines.sh --jni ${missing.joinToString(" ")}",
             )
         }
     }
@@ -44,7 +44,7 @@ val hostArch: String = System.getProperty("os.arch").lowercase().let {
 }
 val platform = "$hostOs-$hostArch"
 
-/** The folders of scripts/engine/build_computers.sh and what the jar calls them. */
+/** The folders of scripts/engine/build_engines.sh and what the jar calls them. */
 val engines = mapOf(
     "macosx-arm64" to "macos-aarch64",
     "macosx-x86_64" to "macos-x86_64",

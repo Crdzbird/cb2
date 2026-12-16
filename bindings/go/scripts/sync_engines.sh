@@ -11,7 +11,7 @@
 # change.
 #
 # environment:
-#   CB2_ENGINES   the folder scripts/engine/build_computers.sh fills;
+#   CB2_ENGINES   the folder scripts/engine/build_engines.sh fills;
 #                 default engines of the repository
 set -euo pipefail
 MODULE="$(cd "$(dirname "$0")/.." && pwd)"

@@ -49,9 +49,8 @@ PLACES: list[tuple[str, str]] = [
     ("bindings/dart/README.md", rf"cb2 {FOUND}, public true"),
     (f"{FLUTTER}/pubspec.yaml", rf"(?m)^version: {FOUND}"),
     (f"{FLUTTER}/README.md", rf"Status: version {FOUND}\."),
-    (f"{FLUTTER}/android/build.gradle", rf'(?m)^version = "{FOUND}"'),
-    (f"{FLUTTER}/ios/cb2_flutter.podspec", rf"s\.version +=  *'{FOUND}'"),
-    (f"{FLUTTER}/macos/cb2_flutter.podspec", rf"s\.version +=  *'{FOUND}'"),
+    ("Package.swift", rf"releases/download/v{FOUND}/"),
+    ("bindings/swift/README.md", rf'from: "{FOUND}"'),
 ]
 
 

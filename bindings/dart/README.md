@@ -11,32 +11,42 @@ itself is described in the [root README](../../README.md),
 
 Status: version 0.5.0. cb2 has not yet
 been reviewed by anyone but its author. Flutter apps use
-[`cb2_flutter`](../flutter/cb2_flutter), which ships the native library
-and re-exports this API. In a browser the same import runs over the
+[`cb2_flutter`](../flutter/cb2_flutter), which re-exports this API and
+makes sure an app runs the engine it ships. In a browser the same import runs over the
 WebAssembly build of the library; see [In a browser](#in-a-browser).
 
 ## Install
 
-The package is not on pub.dev. Depend on it from git:
+Nothing else is needed. The package holds the engine, the native library
+`libcb2_c` with libsodium, BLAKE3 and liboqs inside, for macOS 11 or
+later, Linux with glibc 2.28 or later (both x86_64 and arm64), Windows
+(x86_64), iOS 15 or later and Android 7 or later. Its build hook,
+`hook/build.dart`, hands Dart or Flutter the one for the target, so it is
+there under `dart run`, `dart test`, `dart build` and in every Flutter
+app. `dart compile exe` does not run build hooks; use
+`dart build cli`, which makes the program and its library.
+
+The package is not on pub.dev yet, and the engines are not in git. From a
+clone of the repository, build the engine of your machine (see
+[the C library](../c/README.md)) and depend on the path:
+
+    bash scripts/engine/build_engines.sh macosx-arm64
 
 ```yaml
 dependencies:
   cb2:
-    git:
-      url: https://github.com/Crdzbird/cb2
-      path: bindings/dart
+    path: /path/to/cb2/bindings/dart
 ```
 
-It calls the native library `libcb2_c` through dart:ffi, so build that
-once from a clone of the repository. It needs libsodium, BLAKE3,
-libcrypto and liboqs; on macOS,
-`brew install cmake ninja libsodium liboqs blake3 openssl@3`.
+Engines kept elsewhere, laid out as that script does, are named in the
+`pubspec.yaml` of the app:
 
-    cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-    cmake --build build --target cb2_c
-    export CB2_C_LIBRARY="$PWD/build/bindings/c/libcb2_c.dylib"
-
-On Linux the file is `libcb2_c.so`.
+```yaml
+hooks:
+  user_defines:
+    cb2:
+      engines: path/to/engines
+```
 
 ## Quick start
 
@@ -127,25 +137,21 @@ throws refuses the id.
 `Cb2Library.open` tries, in order:
 
 1. the path in the environment variable `CB2_C_LIBRARY`;
-2. the platform spelling of `Cb2Library.name` (`cb2_c` by default),
+2. the engine the build hook bundled;
+3. the platform spelling of `Cb2Library.name` (`cb2_c` by default),
    resolved by the dynamic linker: `cb2_c.framework/cb2_c` then
    `libcb2_c.dylib` on iOS and macOS, `cb2_c.dll` on Windows,
    `libcb2_c.so` elsewhere;
-3. the symbols of the running process, for a statically linked build.
+4. the symbols of the running process, for a statically linked build.
 
-With `Cb2Library.preferBundled` set, the second step comes first and
-`CB2_C_LIBRARY` is only a fallback. `cb2_flutter` sets it, so an app
-always uses the library it ships and its environment cannot swap it.
-The library is opened on the first call into cb2 and kept for the life
-of the isolate, so set `Cb2Library.name` and `Cb2Library.preferBundled`
-before that call if needed.
-
-Dart build hooks (native assets) were considered and not adopted yet.
-`libcb2_c` depends on libsodium, BLAKE3 and liboqs, and a hook would
-have to build all three for every target on every clean build, or
-download release binaries this repository does not publish. Once such
-binaries exist, a hook can fetch the one for the target, with the loader
-above kept as the fallback for local builds.
+With `Cb2Library.preferBundled` set, `CB2_C_LIBRARY` is only tried after
+the second and the third. `cb2_flutter` sets it, so an app always uses
+the engine it ships and its environment cannot swap it. With another
+`Cb2Library.name` the second step is left out. The library is opened on
+the first call into cb2 and kept for the life of the isolate, so set
+`Cb2Library.name` and `Cb2Library.preferBundled` before that call if
+needed. On a platform cb2 has no engine for, such as Alpine, steps 1, 3
+and 4 remain.
 
 ## In a browser
 
@@ -248,7 +254,7 @@ a token for another audience: refused with audience_mismatch
 ```
 
 The Flutter example app in `bindings/flutter/cb2_flutter/example` runs
-the same demo on iOS and macOS.
+the same demo on iOS, macOS, Android and the web.
 
 ## Benchmarks
 
@@ -310,21 +316,26 @@ Run it yourself:
 
     cd benchmark
     dart pub get
-    dart compile exe bin/cb2_benchmark.dart -o cb2_benchmark
-    CB2_C_LIBRARY=/path/to/libcb2_c.dylib ./cb2_benchmark
+    dart build cli --target bin/cb2_benchmark.dart -o out
+    out/bundle/bin/cb2_benchmark
 
 ## Development
 
     dart pub get
     dart format --set-exit-if-changed .
     dart analyze --fatal-infos
-    CB2_C_LIBRARY=/path/to/libcb2_c.dylib dart test
-    CB2_C_LIBRARY=/path/to/libcb2_c.dylib dart test -p chrome
-    CB2_C_LIBRARY=/path/to/libcb2_c.dylib dart test -p chrome -c dart2wasm
+    dart test
+    dart test -p chrome
+    dart test -p chrome -c dart2wasm
     bash tool/sync_web_engine.sh --check
 
-The browser suites under `test/web` need Chrome and `CB2_C_LIBRARY` too:
-the cross checks spawn a VM isolate (`spawnHybridUri`) that answers the
+They use the engine in `engines/` at the root of the repository, or the
+library `CB2_C_LIBRARY` names. Before publishing,
+`tool/bundle_engines.sh` copies the engines of all platforms into the
+package, and `tool/check_package.sh` runs the example on the result,
+outside the repository.
+
+The browser suites under `test/web` need Chrome: the cross checks spawn a VM isolate (`spawnHybridUri`) that answers the
 browser with the native library. After `bindings/js/build.sh` or a
 change under `bindings/js/src`, run `tool/sync_web_engine.sh` to refresh
 the copy under `js/`.

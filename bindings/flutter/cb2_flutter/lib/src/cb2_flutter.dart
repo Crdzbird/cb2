@@ -1,13 +1,11 @@
 import 'package:cb2/cb2.dart';
 
-/// Points the cb2 loader at the library this plugin provides.
+/// Makes package cb2 use the engine Flutter bundled with the app.
 ///
-/// The plugin builds libcb2_c.so on Android and Linux and cb2_c.dll on
-/// Windows, and bundles cb2_c.framework on iOS and macOS, so the loader
-/// of package cb2 finds [libraryName] on every platform. The bundled
-/// library is preferred to one named by CB2_C_LIBRARY, which only serves
-/// host tests where nothing is bundled. Call [ensureInitialized] once per
-/// isolate before the first cb2 call; it is idempotent.
+/// The build hook of package cb2 gives Flutter the engine of every
+/// platform. After [ensureInitialized] it wins over a library named by
+/// CB2_C_LIBRARY, so the environment of an app cannot swap it. Call that
+/// once per isolate before the first cb2 call; it is idempotent.
 ///
 /// In a browser package cb2 runs over its WebAssembly engine, which
 /// Flutter serves from the assets of package cb2. Await [load] once

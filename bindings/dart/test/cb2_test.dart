@@ -15,7 +15,7 @@ import 'checks/seal_checks.dart' as seal;
 import 'checks/tabled_token_checks.dart' as tabled_token;
 
 /// The checks of bindings/c/test/test_c.c, one group per area, run against
-/// the library named by CB2_C_LIBRARY.
+/// the engine of this machine, or the library CB2_C_LIBRARY names.
 void main() {
   group('local keys', local_key.run);
   group('local tokens', local_token.run);

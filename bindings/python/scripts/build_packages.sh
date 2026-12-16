@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds what a release has: one wheel for every platform whose engine is
-# in the folder of scripts/engine/build_computers.sh, and the source
+# in the folder of scripts/engine/build_engines.sh, and the source
 # distribution.
 #
 # usage: bash bindings/python/scripts/build_packages.sh [output directory]

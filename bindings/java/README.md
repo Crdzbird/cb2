@@ -456,7 +456,7 @@ Token sizes come from `./gradlew :bench:tokenSizes`.
 Build the engine of this computer first, from the repository root. It
 needs a JDK, CMake and a C++20 compiler, and for Linux Docker:
 
-    bash scripts/engine/build_computers.sh --jni macosx-arm64
+    bash scripts/engine/build_engines.sh --jni macosx-arm64
 
 Without a name it builds all five platforms, which the published jar
 needs. Then, from `bindings/java`:

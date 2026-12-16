@@ -40,12 +40,12 @@ libraries, whose checksums the package states.
 
 cb2 is not on PyPI yet. From a checkout of the repository:
 
-    bash scripts/engine/build_computers.sh        # the engines, see bindings/c
+    bash scripts/engine/build_engines.sh        # the engines, see bindings/c
     python -m pip install build
     bash bindings/python/scripts/build_packages.sh
     python -m pip install --no-index --find-links bindings/python/dist cb2
 
-For one platform, name it: `build_computers.sh macosx-arm64`.
+For one platform, name it: `build_engines.sh macosx-arm64`.
 `pip install -e bindings/python` copies the engine of this machine beside
 the Python sources, or compiles it when there is none.
 
@@ -354,7 +354,7 @@ for example a build without liboqs:
     export CB2_C_LIBRARY=$PWD/build/bindings/c/libcb2_c.dylib
 
 `bindings/python/hatch_build.py` puts the library into the package: it
-takes the one `scripts/engine/build_computers.sh` built for the target,
+takes the one `scripts/engine/build_engines.sh` built for the target,
 or compiles it for this machine with `scripts/engine/build_library.sh`.
 
 ## Example

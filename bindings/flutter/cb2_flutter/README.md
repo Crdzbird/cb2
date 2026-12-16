@@ -4,26 +4,28 @@ cb2 is a format for security tokens, the short strings a server hands out
 after a login and later accepts as proof of who is calling. It does the
 job of JWT and PASETO with more of the checks built in, post-quantum
 signatures, and tokens that can be bound to the client they were issued
-to. This Flutter plugin ships the native cb2 library for each platform
-and re-exports the whole Dart API of package [`cb2`](../../dart), so one
-import is enough. The format is described in the
+to. This Flutter plugin re-exports the whole Dart API of package
+[`cb2`](../../dart), which brings the native cb2 library for each
+platform, so one import is enough. The format is described in the
 [root README](../../../README.md),
 [docs/SPEC.md](../../../docs/SPEC.md) and
 [docs/PROTOCOL.md](../../../docs/PROTOCOL.md).
 
 Status: version 0.5.0. cb2 has not yet
 been reviewed by anyone but its author. iOS, macOS, Android and the web
-are built and tested; Linux and Windows are not verified yet.
+are built and tested; Linux and Windows are built in CI.
 
 ## Install
 
-The plugin is not on pub.dev, and its native libraries are built
-locally rather than committed, so use it from a clone of the repository
-and build them for the platforms the app targets:
+Nothing needs building or installing: no NDK, no CocoaPods, no CMake. The
+engine comes ready inside package cb2, and Flutter bundles the one for
+the target with the app.
 
-    git clone https://github.com/Crdzbird/cb2
-    cb2/bindings/flutter/cb2_flutter/tool/build_xcframework.sh
-    cb2/bindings/flutter/cb2_flutter/tool/build_android_deps.sh
+The plugin is not on pub.dev yet, and the engines are not in git. Until it
+is, build them in a clone of the repository for the platforms the app
+targets, and depend on the path:
+
+    bash scripts/engine/build_engines.sh iphoneos-arm64 iphonesimulator-arm64
 
 ```yaml
 dependencies:
@@ -31,9 +33,9 @@ dependencies:
     path: /path/to/cb2/bindings/flutter/cb2_flutter
 ```
 
-The first script, for iOS and macOS, needs Xcode; the second, for
-Android, needs the Android NDK. Both need cmake, ninja and make, and
-take a few minutes the first time.
+`phones` names all targets of iOS and Android at once, and `computers`
+those of macOS, Linux and Windows; the Apple ones need Xcode, the Android
+ones an NDK, the Linux ones Docker, and the Windows one MinGW-w64.
 
 ## Quick start
 
@@ -63,7 +65,7 @@ Future<String> issueAndCheck() => Isolate.run(() {
 
 `issueAndCheck()` completes with `user-1`. Call
 `Cb2Flutter.ensureInitialized()` once in every isolate before its first
-cb2 call; it makes the loader use the library this plugin ships. Every
+cb2 call; it makes the loader use the engine in the app. Every
 cb2 call is synchronous and cb2.public signing takes a fraction of a
 millisecond, so run token work off the UI isolate as above.
 
@@ -100,8 +102,8 @@ Everything in package `cb2` is available through
 `HolderRules`, `Holder`,
 `Local`, `Public`, `KeyWrap`, `Seal`, `Cb2Exception` and the rest; see the
 [package cb2 README](../../dart/README.md) for each. The plugin adds one
-class, `Cb2Flutter`, whose `ensureInitialized()` points the loader at
-the bundled library.
+class, `Cb2Flutter`, whose `ensureInitialized()` makes the bundled
+engine win over one named by the environment.
 
 ## Errors and disposal
 
@@ -112,80 +114,27 @@ collected or at once by `dispose()`.
 
 ## Native library per platform
 
-### iOS and macOS: built and tested
+Each engine is one library with libsodium, BLAKE3 and liboqs inside. It
+exports the 75 `cb2_*` functions of `cb2_c.h` and nothing else, needs only
+the system, and is built by `scripts/engine` of the repository from
+sources pinned by checksum.
 
-The plugin bundles `cb2_c.framework`, a dynamic framework that exports
-the `cb2_*` functions of `cb2_c.h` and nothing else, from
-`ios/cb2_flutter/Frameworks/cb2_c.xcframework` (and the same under
-`macos/`). `tool/build_xcframework.sh` fetches hash-pinned libsodium,
-BLAKE3 and liboqs (ML-DSA-65 and ML-KEM-768 only, without OpenSSL),
-compiles them and `cb2_c.cpp` for the iOS device (arm64), the iOS
-simulator (arm64, x86_64) and macOS (arm64, x86_64), and assembles the
-XCFramework; dependencies are cached under `.engine-cache` at the root of
-the repository. Each
-slice is linked with the list of exported names read from `cb2_c.h`,
-dead-stripped and stripped of local symbols, and the script stops if a
-slice exports anything else. The minimum targets are iOS 15.0 and macOS
-11.0, the oldest the Xcode C++ library supports.
+| platform | in the app | needs | size |
+| --- | --- | --- | --- |
+| iOS | `cb2_c.framework` | iOS 15 | 371 KB |
+| macOS | `cb2_c.framework`, both architectures | macOS 11 | 806 KB |
+| Android | `libcb2_c.so` for arm64-v8a, armeabi-v7a and x86_64, aligned to 16 KB pages | Android 7 (API 24) | 401 KB, 339 KB and 435 KB |
+| Linux | `lib/libcb2_c.so` for x86_64 or arm64 | glibc 2.28 | 676 KB or 397 KB |
+| Windows | `cb2_c.dll` for x86_64 | | 567 KB |
 
-Because the framework is dynamic, a release build keeps the library
-whole: nothing in the app refers to the `cb2_*` symbols, and Dart opens
-`cb2_c.framework/cb2_c` by name at run time. No OpenSSL is linked on
-iOS or macOS, so cb2.local runs every message through libsodium's
-XChaCha20.
-
-Both Swift Package Manager (`ios/cb2_flutter/Package.swift`, the default
-in current Flutter) and CocoaPods (`ios/cb2_flutter.podspec`, for apps
-that turn Swift Package Manager off) are supported; the example app was
-built and tested through both.
-
-### Android: built and tested
-
-The Android build compiles `bindings/c/src/cb2_c.cpp` into
-`libcb2_c.so` with the NDK, for each ABI, against static libsodium,
-BLAKE3 and liboqs, and links libc++ statically. The library exports the
-75 `cb2_*` functions of `cb2_c.h` and nothing else, needs only `libc`,
-`libm` and `libdl`, links no OpenSSL, and aligns its segments to 16 KB
-pages. It is 414 KB on arm64-v8a, 348 KB on armeabi-v7a and 449 KB on
-x86_64, with cb2.public, and `tool/check_android_library.sh` fails when it
-grows past `scripts/engine/size_limits.txt`.
-
-1. Build the dependencies once, from the plugin directory:
-
-       tool/build_android_deps.sh
-
-   It fetches the same hash-pinned libsodium, BLAKE3 and liboqs as the
-   Apple script and builds them for API 24 with the NDK named by
-   `ANDROID_NDK_HOME`, or the newest one under `$ANDROID_HOME/ndk`, into
-   `build/android-deps/<abi>`. That directory is where the Android
-   build looks when `CB2_DEPS_ROOT` is not set.
-
-2. Build the app as usual, `flutter run` or `flutter build apk`.
-
-The Gradle build reads these environment variables, so set them in
-the environment of the `flutter` command and of the dependency script
-alike:
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `CB2_ANDROID_ABIS` | `arm64-v8a,armeabi-v7a,x86_64` | the ABIs the library is built for, comma separated |
-| `CB2_PQ` | `ON` | `OFF` builds cb2.local and holder proofs only, without liboqs |
-| `CB2_DEPS_ROOT` | `build/android-deps` of the plugin | a directory with one prefix (`include/`, `lib/`) per ABI |
-| `CB2_DEPS_LIBS` | `sodium;blake3`, plus `oqs` with `CB2_PQ` | the libraries to link, when they differ |
-| `CB2_OPENSSL_CHACHA` | `OFF` | `ON` sends cb2.local messages of 512 bytes or more through OpenSSL's ChaCha20, and links `crypto` from the prefix |
-
-The build stops, naming the missing directory, when `CB2_DEPS_ROOT` has
-no prefix for one of the ABIs. When another native plugin of the app
-ships fewer ABIs, limit both sides to the same list, for example
-`CB2_ANDROID_ABIS=arm64-v8a,x86_64` here, `ndk { abiFilters += listOf(
-"arm64-v8a", "x86_64") }` in the app's `android/app/build.gradle.kts`,
-and `flutter build apk --target-platform android-arm64,android-x64`;
+The example's integration test passes on macOS, on the iOS simulator and
+on an Android 7 emulator; an app with this plugin and the
+[Android library](../../android) at once has no clash, since their
+libraries have different names. When another native plugin of the app
+ships fewer Android ABIs, limit the app to the same ones with
+`flutter build apk --target-platform android-arm64,android-x64`;
 otherwise a phone of the missing ABI installs the app and fails on its
-first native call.
-
-`tool/check_android_library.sh` builds the library for each ABI the way
-Gradle does and checks the exports, the needed libraries and the page
-alignment; CI runs it.
+first call there.
 
 ### Web: built and tested
 
@@ -206,24 +155,6 @@ compile. The example app was built with `flutter build web` and its
 demo run in Chrome; package cb2's browser suites run under dart2js and
 dart2wasm. See [In a browser](../../dart/README.md#in-a-browser) in the
 package cb2 README for what differs there.
-
-### Linux and Windows: not verified yet
-
-`src/CMakeLists.txt` compiles `bindings/c/src/cb2_c.cpp` against the cb2
-headers into `libcb2_c.so` (`cb2_c.dll` on Windows), but these builds
-have not been run. The dependencies are not vendored; tell the build
-where they are:
-
-- `CB2_DEPS_ROOT`: a prefix with `include/` and `lib/` for the target,
-  read by CMake from the environment. Without it, Linux falls back to
-  pkg-config.
-- `CB2_DEPS_LIBS`: the library names to link when they differ from
-  `sodium;blake3` plus `crypto` and `oqs`.
-- `CB2_PQ`: `OFF` builds cb2.local only, without liboqs.
-- `CB2_OPENSSL_CHACHA`: on by default here; `OFF` drops libcrypto.
-
-Build the dependencies as static libraries for a self-contained
-`libcb2_c`; shared ones must also be bundled with the app.
 
 ## Example app
 
@@ -287,9 +218,9 @@ it is the call across FFI with the claims as JSON.
 
     flutter pub get
     flutter analyze --fatal-infos
-    CB2_C_LIBRARY=/path/to/build/bindings/c/libcb2_c.dylib flutter test
+    flutter test
 
-Host tests have no bundled library, so they load the one
-`CB2_C_LIBRARY` names. The plugin and the example follow
+Host tests use the engine of this machine, which
+`scripts/engine/build_engines.sh` builds. The plugin and the example follow
 `very_good_analysis` with strict casts, inference and raw types; every
 Dart file holds one class and stays under a hundred lines.

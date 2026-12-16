@@ -1,7 +1,7 @@
 """Puts the cb2 engine into the package, for hatchling; see pyproject.toml.
 
 A wheel takes the engine of its target from the folder that
-scripts/engine/build_computers.sh fills. When that has none for this
+scripts/engine/build_engines.sh fills. When that has none for this
 machine, the engine is compiled from the sources, which a source
 distribution carries in its directory engine.
 
@@ -97,7 +97,7 @@ class CustomBuildHook(BuildHookInterface):  # type: ignore[type-arg]
         if target in PLATFORM_TAGS and library.is_file() and runs:
             return library, PLATFORM_TAGS[target]
         if target != here or target.startswith("windows"):
-            raise FileNotFoundError(f"no engine at {library}: run scripts/engine/build_computers.sh {target}")
+            raise FileNotFoundError(f"no engine at {library}: run scripts/engine/build_engines.sh {target}")
         return self.compiled(target)
 
     def compiled(self, target: str) -> tuple[Path, str]:
