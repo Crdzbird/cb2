@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>Cb2</PackageId>
+    <Version>0.5.0</Version>
+    <Authors>Crdzbird</Authors>
+    <Description>cb2 tokens for .NET: shared-key and post-quantum signed tokens with the claims checks built in, holder proofs and key sealing. The engine for Windows, macOS and Linux is in the package.</Description>
+    <PackageTags>token;jwt;paseto;authentication;post-quantum;ml-dsa;cryptography</PackageTags>
+    <PackageProjectUrl>https://github.com/Crdzbird/cb2/tree/main/bindings/dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Crdzbird/cb2</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>https://github.com/Crdzbird/cb2/blob/main/bindings/dotnet/CHANGELOG.md</PackageReleaseNotes>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md;../../CHANGELOG.md;../../LICENSE;../../THIRD_PARTY_NOTICES.txt" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+
+  <!-- The engines scripts/engine/build_computers.sh builds. All of them go
+       into the package; the one of this machine also goes next to every
+       project that references this one. -->
+  <ItemGroup>
+    <Engine Include="$(EnginesDirectory)macosx-arm64/libcb2_c.dylib" Rid="osx-arm64" />
+    <Engine Include="$(EnginesDirectory)macosx-x86_64/libcb2_c.dylib" Rid="osx-x64" />
+    <Engine Include="$(EnginesDirectory)linux-x86_64/libcb2_c.so" Rid="linux-x64" />
+    <Engine Include="$(EnginesDirectory)linux-aarch64/libcb2_c.so" Rid="linux-arm64" />
+    <Engine Include="$(EnginesDirectory)windows-x86_64/cb2_c.dll" Rid="win-x64" />
+    <None Include="@(Engine)" Pack="true" PackagePath="runtimes/%(Rid)/native/" Visible="false" />
+    <None Include="@(Engine->WithMetadataValue('Rid', '$(NETCoreSdkPortableRuntimeIdentifier)'))" Pack="false" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="RequireEngines" BeforeTargets="GenerateNuspec">
+    <Error Condition="!Exists('%(Engine.FullPath)')" Text="No engine at %(Engine.FullPath). Build them with scripts/engine/build_computers.sh, or name their directory with EnginesDirectory." />
+  </Target>
+
+</Project>

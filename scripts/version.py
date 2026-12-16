@@ -29,6 +29,8 @@ PLACES: list[tuple[str, str]] = [
     ("bindings/c/README.md", rf"cb2_c {FOUND} \(ABI"),
     ("bindings/android/gradle.properties", rf"cb2\.version={FOUND}"),
     ("bindings/android/README.md", rf"com\.cipherbird:cb2-android:{FOUND}"),
+    ("bindings/dotnet/src/Cb2/Cb2.csproj", rf"<Version>{FOUND}</Version>"),
+    ("bindings/dotnet/README.md", rf"Cb2 is version {FOUND} "),
     ("bindings/java/gradle.properties", rf"(?m)^version={FOUND}"),
     ("bindings/java/README.md", rf"both version {FOUND}:"),
     ("bindings/java/README.md", rf"com\.cipherbird:cb2(?:-kotlin)?:{FOUND}"),
