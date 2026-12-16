@@ -8,7 +8,7 @@ on:
 # Two runners, the same matrix on both: a release build with the hybrid
 # cb2.public, tests, the self-checking example and the v4 cross-check, the
 # tests under ASan and UBSan, and a build without liboqs. macOS also builds
-# the Swift XCFramework and the Swift examples, and runs the six libFuzzer
+# the Swift XCFramework and the Swift examples, and runs the seven libFuzzer
 # targets time-boxed; it mirrors the known-good local
 # build with Homebrew dependencies. Linux takes libsodium and libcrypto
 # from Ubuntu, builds BLAKE3 and liboqs from pinned sources, and runs the

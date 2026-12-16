@@ -13,7 +13,7 @@ Two libraries, both version 0.5.0:
 
 | artifact | JPMS module | what it is |
 |---|---|---|
-| `com.cipherbird:cb2` | `com.cipherbird.cb2` | the Java API, the JNI glue, and the native library for the platform it was built on |
+| `com.cipherbird:cb2` | `com.cipherbird.cb2` | the Java API and, for macOS, Linux and Windows, the native library with everything it needs |
 | `com.cipherbird:cb2-kotlin` | `com.cipherbird.cb2.kotlin` | a rules DSL, a claims builder, extension functions and verdict helpers for Kotlin; depends on `cb2` |
 
 The Java library needs nothing beyond the JDK, version 17 or later. The

@@ -214,7 +214,8 @@ dotnet pack bindings/dotnet/src/Cb2 -c Release -o artifacts
 
 `dotnet test bindings/dotnet/tests/Cb2.Tests` runs the tests, which
 include every committed vector. They need only the engine of this
-computer: `bash scripts/engine/build_engines.sh macosx-arm64`.
+computer: `bash scripts/engine/build_engines.sh macosx-arm64`. The test
+tools want an SDK of 8.0.400 or later; building the package does not.
 `bash bindings/dotnet/scripts/check_package.sh --aot` installs the
 finished package into an empty project and runs the example there, also
 compiled ahead of time.

@@ -162,8 +162,9 @@ for `GET https://api.example/v1/me`, the server checks token and proof):
   `cb2.local`, because they do less (no key split, and HS256 does not
   encrypt). RSA verifies in 17 us, much faster than any other signature
   here, though it signs 35 times slower than Ed25519.
-- **More dependencies.** cb2 needs libsodium, BLAKE3, OpenSSL's
-  libcrypto and, for the post-quantum parts, liboqs.
+- **More dependencies in C++.** The headers need libsodium, BLAKE3,
+  OpenSSL's libcrypto and, for the post-quantum parts, liboqs. The C
+  library and the packages for other languages have what they need inside.
 - **The local holder mode trusts every verifier.** Its proof key is
   shared by the issuer, the client and every verifier that can open the
   token, so it protects against a token that leaks without its key, not
@@ -184,7 +185,10 @@ for `GET https://api.example/v1/me`, the server checks token and proof):
 
 ## Install
 
-cb2 is header-only C++20. It needs:
+For any language but C++, see "Other languages" below: the package is all
+there is to install.
+
+For C++, cb2 is header-only C++20. It needs:
 
 - libsodium 1.0.18 or later, BLAKE3 (libblake3) and OpenSSL's libcrypto
   3.0 or later, always;
@@ -597,18 +601,20 @@ tests/ct/                          ct_probe.cpp, the Valgrind constant-time prob
 examples/international_text.cpp    the text policy against a legacy check, eight scenarios, self-checking
 playground/                        cb2_playground and the two scripted, self-checking demo sessions
 web/                               the browser playground: page, C shim, Emscripten build, the built module, node smoke test
-fuzz/                              fuzz_local, fuzz_public, fuzz_claims, fuzz_seal, fuzz_holder, fuzz_sha3 (cb2's SHA3 against OpenSSL)
+fuzz/                              fuzz_local, fuzz_public, fuzz_claims, fuzz_compact, fuzz_seal, fuzz_holder, fuzz_sha3 (cb2's SHA3 against OpenSSL)
 bench/                             bench_main.cpp; reference.hpp, PASETO v1 to v4, JWS and JWE from their specifications, checked by tests/test_reference.cpp against the official vectors; bench_ref.cpp, CipherBird's v4.local and cb1.local when cipherbird is present
 docs/PROTOCOL.md                   the normative format for implementers, the vector file format, worked examples
 tools/check_vectors.py             an independent Python implementation that checks tests/vectors against docs/PROTOCOL.md alone
 bindings/c                         the C ABI (cb2_c.h, and cb2_c.cpp, the one file to compile) and its test; what every bridge below uses
-bindings/python, go, js, java, android, swift, dart, flutter   the language bridges, each with a README and tests
+bindings/python, go, js, dotnet, java, android, swift, dart, flutter   the language bridges, each with a README and tests
 scripts/engine/                    the pinned dependencies and the engines of every target, with their size limits
 VERSION, scripts/version.py        the one version of cb2, and what writes it into every package
 docs/SPEC.md                       wire format, rationale, threat model
 docs/SECURITY.md                   claims and limits
 docs/SENDER_CONSTRAINT.md          sender-constrained tokens: the design of both modes, its decisions, how it was built
 docs/MIGRATION.md                  moving a cb1 or PASETO v4 deployment to cb2
+docs/RELEASING.md                  how to make a release
+CHANGELOG.md                       what changed in each version
 docs/VERIFICATION.md               the dated record of every verification run
 ```
 
@@ -796,14 +802,23 @@ What is checked, on every push and pull request, by CI:
 
 - **macos job:** the release build with `cb2.public`, the tests under
   AddressSanitizer and UBSan, a build without liboqs, the Swift, Python,
-  Node and Go bridges, and one minute of each of the six fuzz targets.
+  Node, Go, Java and Kotlin bridges, and one minute of each of the seven
+  fuzz targets.
 - **linux job** (Ubuntu 24.04, gcc, BLAKE3 and liboqs built from pinned
   sources): the release build, a build without liboqs, ASan and UBSan,
-  the Python, Node and Go bridges, and the constant-time probe under
+  the Python, Node, Go, Java and Kotlin bridges, and the constant-time
+  probe under
   Valgrind, which marks keys and secrets as undefined and requires that
   no branch or memory address depends on them.
 - **web job:** the WebAssembly module rebuilt from source and the
   playground demos run through it under Node.
+- **dart job:** the Dart package natively and in Chrome, and the Flutter
+  plugin with its example app.
+- **js job:** the npm package as it would be published, on the oldest
+  Node it supports and on the current one.
+- **Packages workflow:** every engine built, every package packed, and the
+  finished packages, the .NET one included, used on clean macOS, Linux
+  and Windows machines.
 - **vectors job:** `tools/check_vectors.py`, an independent Python
   implementation written from docs/PROTOCOL.md alone, checks every test
   vector, so the library and the specification cannot drift apart
@@ -818,7 +833,7 @@ sender-constrained tokens in both holder modes, `kcb2.seal` on X-Wing
 with the draft's test vectors, cb2's own SHA3-256 and SHAKE256 against
 FIPS 202 outputs, the C interface and every language bridge, the
 official PASETO v4 vectors for the building blocks cb2 shares with v4,
-and six fuzz targets, one of them comparing cb2's SHA3 with OpenSSL's.
+and seven fuzz targets, one of them comparing cb2's SHA3 with OpenSSL's.
 
 What is not covered: interoperability with another implementation (there
 is none); in the constant-time probe, the ML-DSA-65 secret (FIPS 204
