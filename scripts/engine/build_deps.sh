@@ -150,11 +150,12 @@ target_android() {
 # moves that work at any address.
 target_windows() {
     local tool=x86_64-w64-mingw32 moves=-Wa,-muse-unaligned-vector-move
-    command -v "$tool-gcc" > /dev/null || die "no $tool-gcc; install MinGW-w64"
+    command -v "$tool-g++" > /dev/null || die "no $tool-g++; install MinGW-w64"
     CONFIGURE_ENV=(CFLAGS="-O2 $SECTIONS $moves")
     CONFIGURE_ARGS+=(--host="$tool")
     CMAKE_ARGS+=(-DCMAKE_SYSTEM_NAME=Windows -DCMAKE_SYSTEM_PROCESSOR=x86_64
-        -DCMAKE_C_COMPILER="$tool-gcc" -DCMAKE_RC_COMPILER="$tool-windres" -DCMAKE_C_FLAGS="$SECTIONS $moves")
+        -DCMAKE_C_COMPILER="$tool-gcc" -DCMAKE_CXX_COMPILER="$tool-g++" -DCMAKE_RC_COMPILER="$tool-windres"
+        -DCMAKE_C_FLAGS="$SECTIONS $moves")
     BLAKE3_ARGS=(-DBLAKE3_SIMD_TYPE=none)
     portable_liboqs
 }
