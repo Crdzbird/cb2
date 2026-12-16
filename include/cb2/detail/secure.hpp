@@ -115,14 +115,12 @@ public:
     LockedBlock() : p_(new uint8_t[N]{}) { lock(p_, N); }
     LockedBlock(LockedBlock&& o) noexcept : p_(std::exchange(o.p_, nullptr)) {}
     LockedBlock& operator=(LockedBlock&& o) noexcept {
-        std::swap(p_, o.p_);
+        if (this == &o) return *this;
+        release();
+        p_ = std::exchange(o.p_, nullptr);
         return *this;
     }
-    ~LockedBlock() {
-        if (p_ == nullptr) return;
-        unlock(p_, N);
-        delete[] p_;
-    }
+    ~LockedBlock() { release(); }
     LockedBlock(const LockedBlock&) = delete;
     LockedBlock& operator=(const LockedBlock&) = delete;
 
@@ -130,6 +128,12 @@ public:
     [[nodiscard]] const uint8_t* data() const noexcept { return p_; }
 
 private:
+    void release() noexcept {
+        if (p_ == nullptr) return;
+        unlock(p_, N);
+        delete[] p_;
+    }
+
     uint8_t* p_;
 };
 

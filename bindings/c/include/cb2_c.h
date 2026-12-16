@@ -162,8 +162,9 @@ CB2_API void cb2_free_wiped(void* p, size_t len);
 /* Local keys. to_paserk returns the secret kcb2.local text, released with
  * cb2_free_secret. paserk_id returns the public kcb2.lid identifier.
  * key_id returns the id written into footers, the paserk_id unless one was
- * set, or NULL when it was cleared. The char* results are NULL when the
- * allocation fails. */
+ * set, or NULL when it was cleared. Keep an id under 1000 bytes: a longer
+ * one still binds, but cb2_peek_key_id does not read it. The char* results
+ * are NULL when the allocation fails. */
 CB2_API int cb2_local_key_generate(cb2_local_key** out);
 CB2_API int cb2_local_key_from_bytes(const uint8_t* bytes, size_t len, cb2_local_key** out);
 CB2_API int cb2_local_key_from_paserk(const char* text, size_t len, cb2_local_key** out);

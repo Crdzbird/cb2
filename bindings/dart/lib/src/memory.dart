@@ -6,13 +6,15 @@ import 'package:cb2/src/cb2_exception.dart';
 import 'package:cb2/src/ffi/loaded.dart';
 import 'package:ffi/ffi.dart';
 
-/// Copies [bytes] into [arena]; the null pointer stands for no bytes.
+/// Copies [bytes] into [arena], which wipes the copy before it frees it;
+/// the null pointer stands for no bytes.
 Pointer<Uint8> arenaBytes(Arena arena, Uint8List? bytes) {
   if (bytes == null || bytes.isEmpty) {
     return nullptr;
   }
   final out = arena<Uint8>(bytes.length);
-  out.asTypedList(bytes.length).setAll(0, bytes);
+  final copy = out.asTypedList(bytes.length)..setAll(0, bytes);
+  arena.onReleaseAll(() => copy.fillRange(0, copy.length, 0));
   return out;
 }
 

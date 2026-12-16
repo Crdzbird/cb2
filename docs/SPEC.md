@@ -313,7 +313,10 @@ rebuilt from the verifier's key and compared in constant time, so a token
 opens only under a key with the same id, even if two keys share bytes.
 The id may be read from a token without verification (`peek_key_id`),
 which returns an `UnverifiedKeyId` good only for selecting a candidate
-key; the binding is then checked during authentication.
+key; the binding is then checked during authentication. Since it runs on
+text nobody has verified, it reads no footer longer than 1024 bytes: an id
+whose footer is longer still binds, but has to be known some other way, so
+keep ids under 1000 bytes.
 
 ## 7. kcb2 key strings (PASERK-shaped)
 

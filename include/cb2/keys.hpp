@@ -121,7 +121,8 @@ struct KeyAccess;
 
 }
 
-/// A 32-byte symmetric key for cb2.local tokens and kcb2.local-wrap.
+/// A 32-byte symmetric key for cb2.local tokens and kcb2.local-wrap. A key
+/// that was moved from holds nothing: assign to it or let it die.
 class LocalKey {
 public:
     static constexpr std::size_t BYTES = 32;
@@ -131,7 +132,14 @@ public:
     LocalKey(const LocalKey&) = delete;
     LocalKey& operator=(const LocalKey&) = delete;
     LocalKey(LocalKey&&) noexcept = default;
-    LocalKey& operator=(LocalKey&&) noexcept = default;
+    /// Wipes and releases the key this one held before it takes the other.
+    LocalKey& operator=(LocalKey&& o) noexcept {
+        if (this == &o) return *this;
+        k_ = std::move(o.k_);
+        kid_ = std::move(o.kid_);
+        footer_ = std::move(o.footer_);
+        return *this;
+    }
     ~LocalKey() = default;
 
     /// A fresh key from libsodium's CSPRNG.

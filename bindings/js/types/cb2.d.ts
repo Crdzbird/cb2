@@ -211,7 +211,8 @@ export type ReplayCheck = (jti: string) => boolean;
  * issuer or allow_any_issuer, and either audience or allow_any_audience,
  * is required; without them the call throws rules_incomplete. An unknown
  * name, a value of the wrong type and a number that is not a whole one in
- * range throw argument, so a mistake here never skips a check.
+ * range throw argument, and so does a function in any place but replay and
+ * proofReplay. A member that is undefined counts as absent.
  */
 export interface Rules {
     /** Whole Unix seconds, not milliseconds; the clock when absent. */

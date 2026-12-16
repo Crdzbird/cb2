@@ -14,10 +14,13 @@
  * holds: the names of a large object are compared after sorting, not each
  * with every other one.
  *
- * The writer appends to any string type, so that text with key material can
- * be written straight into a SecureString and leaves no copy behind.
+ * Claims can carry a proof key, so no copy of it may stay behind. A value
+ * wipes its text when it dies, whether the parse succeeded or not; a string
+ * gets its full size before it is filled, so it never moves while it grows;
+ * and the writer appends to any string type, SecureString included.
  */
 
+#include "detail/secure.hpp"
 #include "text.hpp"
 
 #include <algorithm>
@@ -37,6 +40,19 @@ struct Value {
     std::string text;
     std::vector<Value> items;
     std::vector<std::pair<std::string, Value>> members;
+
+    Value() = default;
+    Value(const Value&) = default;
+    Value(Value&&) noexcept = default;
+    Value& operator=(Value o) noexcept {
+        kind = o.kind;
+        b = o.b;
+        text.swap(o.text);
+        items.swap(o.items);
+        members.swap(o.members);
+        return *this;
+    }
+    ~Value() { detail::wipe(text.data(), text.size()); }
 
     [[nodiscard]] const Value* get(std::string_view key) const noexcept {
         for (const auto& [k, v] : members) if (k == key) return &v;
@@ -227,8 +243,16 @@ private:
         return true;
     }
 
+    /// The bytes up to the closing quote, at least what the string decodes to.
+    [[nodiscard]] std::size_t string_extent() const noexcept {
+        std::size_t k = i;
+        while (k < in.size() && in[k] != '"') k += in[k] == '\\' ? 2 : 1;
+        return std::min(k, in.size()) - i;
+    }
+
     [[nodiscard]] bool string(std::string& o) {
         ++i;
+        o.reserve(string_extent());
         for (;;) {
             if (at_end()) return false;
             const auto c = static_cast<unsigned char>(in[i]);

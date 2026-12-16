@@ -104,6 +104,20 @@ TEST_CASE("wipe/sealing and opening claims leave no proof key in freed memory") 
     CHECK(w.count() == 0);
 }
 
+TEST_CASE("wipe/refused claims leave no proof key in freed memory") {
+    const std::string cnf = "\"cnf\":\"" + std::string(PROOF_KEY) + "\"";
+    const std::string escaped = "\"cnf\":\"" + std::string(PROOF_KEY) + "\\u0041\\n\"";
+    const std::string refused[] = {
+        "{\"exp\":4070908800," + cnf + "}", "{" + cnf + ",\"iss\":1}", "{" + cnf + ",\"exp\":\"tomorrow\"}",
+        "{" + cnf + "} x", "{" + cnf + "," + cnf + "}", "{\"list\":[{" + cnf + "}],\"iss\":1}", "{" + escaped + "}",
+    };
+    for (const auto& text : refused) {
+        Watch w(PROOF_KEY);
+        CHECK(Claims::from_json(text).is_err());
+        CHECK(w.count() == 0);
+    }
+}
+
 TEST_CASE("wipe/a compact token leaves no proof key in freed memory") {
     auto key = LocalKey::generate();
     REQUIRE(key.is_ok());
