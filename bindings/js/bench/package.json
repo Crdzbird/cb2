@@ -14,8 +14,8 @@
   },
   "dependencies": {
     "cb2": "file:..",
-    "jose": "6.2.15",
+    "jose": "6.3.1",
     "paseto": "4.0.1",
-    "paseto-ts": "2.0.7"
+    "paseto-ts": "2.0.8"
   }
 }

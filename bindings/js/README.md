@@ -374,14 +374,14 @@ would and returns the claims: the signature or tag, the expiry, the
 issuer and the audience. Every case is run once and its claims checked
 before it is timed.
 
-- **jose** 6.2.15 (panva), the most used JWT library: HS256 with a
+- **jose** 6.3.1 (panva), the most used JWT library: HS256 with a
   shared key, EdDSA (Ed25519) and ES256 with a key pair, verified with
   `jwtVerify` and the issuer, audience and algorithm pinned.
 - **paseto** 4.0.1 (panva) for PASETO v4.public, verified with the issuer
   and audience options. Its v4.local needs the caller to supply
   XChaCha20 and BLAKE2b through an extension API, so it is not used for
   v4.local.
-- **paseto-ts** 2.0.7 for PASETO v4.local, the most downloaded
+- **paseto-ts** 2.0.8 for PASETO v4.local, the most downloaded
   maintained package with v4.local built in (pure TypeScript over
   @stablelib). Its v4.public is shown as well. It checks the time claims
   itself; it has no issuer or audience option, so the benchmark compares
@@ -396,41 +396,41 @@ at least 10 ms, and reports the median of 21 batches, taken in 5
 interleaved rounds as the median of the round medians.
 
 Apple M3 Max, macOS 27.2.1, Node 26.13.1, 2026-12-16, with other work
-running on the machine (load average about 4). Times in microseconds per
+running on the machine (load average about 25 on 14 cores). Times in microseconds per
 token, lower is better:
 
 | key | token | issue (us) | verify (us) | token bytes |
 |---|---|--:|--:|--:|
-| shared | cb2.local (cb2, wasm) | 4.7 | 5.4 | 430 |
-| shared | cb3.local, compact (cb2, wasm) | 4.0 | 4.3 | 224 |
-| shared | cb3.local, compact, claim table (cb2, wasm) | 4.1 | 4.4 | 191 |
-| shared | JWT HS256 (jose) | 14.4 | 13.8 | 285 |
-| shared | PASETO v4.local (paseto-ts) | 31.5 | 27.4 | 331 |
-| pair | cb2.public, Ed25519 + ML-DSA-65 (cb2, wasm) | 293 | 148 | 4843 |
-| pair | cb3.public, compact (cb2, wasm) | 299 | 149 | 4637 |
-| pair | cb3.public, compact, claim table (cb2, wasm) | 292 | 146 | 4604 |
-| pair | JWT EdDSA, Ed25519 (jose) | 44.4 | 89.7 | 328 |
-| pair | JWT ES256 (jose) | 32.8 | 58.6 | 328 |
-| pair | PASETO v4.public (paseto) | 44.5 | 90.3 | 332 |
-| pair | PASETO v4.public (paseto-ts) | 2060 | 3939 | 332 |
+| shared | cb2.local (cb2, wasm) | 5.5 | 6.0 | 430 |
+| shared | cb3.local, compact (cb2, wasm) | 4.5 | 4.5 | 224 |
+| shared | cb3.local, compact, claim table (cb2, wasm) | 4.7 | 4.7 | 191 |
+| shared | JWT HS256 (jose) | 16.6 | 15.5 | 285 |
+| shared | PASETO v4.local (paseto-ts) | 33.7 | 29.0 | 331 |
+| pair | cb2.public, Ed25519 + ML-DSA-65 (cb2, wasm) | 329 | 160 | 4843 |
+| pair | cb3.public, compact (cb2, wasm) | 316 | 160 | 4637 |
+| pair | cb3.public, compact, claim table (cb2, wasm) | 322 | 157 | 4604 |
+| pair | JWT EdDSA, Ed25519 (jose) | 48.4 | 94.5 | 328 |
+| pair | JWT ES256 (jose) | 36.9 | 64.2 | 328 |
+| pair | PASETO v4.public (paseto) | 48.4 | 101 | 332 |
+| pair | PASETO v4.public (paseto-ts) | 2140 | 4304 | 332 |
 
 The same benchmark in the browser pane of the Claude desktop app
 (Chromium 156, not cross-origin isolated), same machine and day:
 
 | key | token | issue (us) | verify (us) | token bytes |
 |---|---|--:|--:|--:|
-| shared | cb2.local (cb2, wasm) | 5.7 | 6.2 | 430 |
-| shared | cb3.local, compact (cb2, wasm) | 4.9 | 5.0 | 224 |
-| shared | cb3.local, compact, claim table (cb2, wasm) | 4.9 | 5.0 | 191 |
-| shared | JWT HS256 (jose) | 6.6 | 6.6 | 285 |
-| shared | PASETO v4.local (paseto-ts) | 33.4 | 28.7 | 331 |
-| pair | cb2.public, Ed25519 + ML-DSA-65 (cb2, wasm) | 305 | 155 | 4843 |
-| pair | cb3.public, compact (cb2, wasm) | 298 | 150 | 4637 |
-| pair | cb3.public, compact, claim table (cb2, wasm) | 302 | 151 | 4604 |
-| pair | JWT EdDSA, Ed25519 (jose) | 21.1 | 38.5 | 328 |
-| pair | JWT ES256 (jose) | 38.7 | 73.4 | 328 |
-| pair | PASETO v4.public (paseto) | 21.3 | 37.7 | 332 |
-| pair | PASETO v4.public (paseto-ts) | 1675 | 3650 | 332 |
+| shared | cb2.local (cb2, wasm) | 6.1 | 6.6 | 430 |
+| shared | cb3.local, compact (cb2, wasm) | 5.0 | 5.4 | 224 |
+| shared | cb3.local, compact, claim table (cb2, wasm) | 5.1 | 5.4 | 191 |
+| shared | JWT HS256 (jose) | 7.2 | 7.1 | 285 |
+| shared | PASETO v4.local (paseto-ts) | 36.5 | 31.1 | 331 |
+| pair | cb2.public, Ed25519 + ML-DSA-65 (cb2, wasm) | 314 | 159 | 4843 |
+| pair | cb3.public, compact (cb2, wasm) | 317 | 164 | 4637 |
+| pair | cb3.public, compact, claim table (cb2, wasm) | 317 | 155 | 4604 |
+| pair | JWT EdDSA, Ed25519 (jose) | 22.5 | 42.8 | 328 |
+| pair | JWT ES256 (jose) | 42.2 | 75.8 | 328 |
+| pair | PASETO v4.public (paseto) | 22.1 | 39.1 | 332 |
+| pair | PASETO v4.public (paseto-ts) | 1713 | 3775 | 332 |
 
 What the tables say:
 
@@ -444,7 +444,7 @@ What the tables say:
   so it stays secure if Ed25519 is broken by a quantum computer; the
   classical formats carry one 64-byte signature and do not. Against
   jose's EdDSA and ES256, issuing costs 7 to 9 times as much in Node and
-  8 to 14 times in the browser; verifying costs 2 to 4 times as much.
+  7 to 14 times in the browser; verifying costs 2 to 4 times as much.
   The token is about 15 times the size.
 - The compact tokens do the same cryptography as the cb2 ones.
   `cb3.local` is about half the size of `cb2.local` and smaller than the

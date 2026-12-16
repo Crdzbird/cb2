@@ -1,12 +1,12 @@
 [versions]
-bouncycastle = "1.84"
-jackson = "2.22.4"
+bouncycastle = "1.87"
+jackson = "2.23.1"
 jjwt = "0.13.0"
 jmh = "1.37"
-junit = "5.14.4"
-kotlin = "2.4.20"
-nimbus = "10.10"
-paseto4j = "2026.0"
+junit = "6.1.3"
+kotlin = "2.5.0"
+nimbus = "10.11.1"
+paseto4j = "2026.2"
 tink = "1.24.0"
 
 [libraries]

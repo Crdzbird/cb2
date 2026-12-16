@@ -403,40 +403,29 @@ worker processes; each cell is the median time per operation.
     python -m pip install --group bench      # from bindings/python, with cb2 installed
     python bench/bench_tokens.py
 
-2026-11-07, Apple M3 Max, macOS 26.6.2, Python 3.12.1, the cb2 0.1.0
-wheel after `delocate-wheel`, PyJWT 2.15.1, pyseto 1.10.0, cryptography
-50.0.2, pyperf 2.10.0, an otherwise idle machine. A first run with other
-work on the machine was discarded; the next two agree within 6 percent
-in every cell, and the table is the second of them:
+2026-12-16, Apple M3 Max, macOS 27.2.1, Python 3.12.1, the cb2 0.5.0
+wheel, PyJWT 2.15.1, pyseto 1.10.0, cryptography 51.0.1, pyperf 2.11.0,
+with other work running on the machine (load average about 25 on 14
+cores):
 
 | token | create | validating decode | size |
 |---|---:|---:|---:|
-| cb2.local | 10.4 us | 12.7 us | 403 B |
-| cb3.local (compact) | 9.6 us | 11.9 us | 224 B |
-| cb3.local (compact, table) | 10.7 us | 12.2 us | 191 B |
-| JWT HS256 (PyJWT) | 12.2 us | 29.8 us | 259 B |
-| PASETO v4.local (pyseto) | 18.0 us | 26.9 us | 335 B |
-| cb2.public | 183.8 us | 131.3 us | 4816 B |
-| cb3.public (compact) | 191.3 us | 131.5 us | 4637 B |
-| cb3.public (compact, table) | 182.0 us | 126.3 us | 4604 B |
-| JWT EdDSA (PyJWT) | 41.8 us | 132.8 us | 302 B |
-| JWT ES256 (PyJWT) | 32.4 us | 88.3 us | 302 B |
-| PASETO v4.public (pyseto) | 42.0 us | 119.4 us | 336 B |
-
-The two compact rows without a table come from a later run on the
-same machine with the same versions, while other work was running on
-it; that run's cb2.local and cb2.public cells were within 7 percent of
-the ones above. The two rows with a claim table (`iss` and `aud` as
-entries) come from a third run under heavier load, whose cb2.local
-cells were up to 20 percent slower than the table's; compare their
-times with that run's compact rows without a table, which were 9.6 us
-and 12.2 us for cb3.local and 182.8 us and 129.7 us for cb3.public. The
-sizes do not depend on the run.
+| cb2.local | 7.2 us | 9.4 us | 403 B |
+| cb3.local (compact) | 6.9 us | 8.4 us | 224 B |
+| cb3.local (compact, table) | 7.2 us | 8.8 us | 191 B |
+| JWT HS256 (PyJWT) | 9.0 us | 22.2 us | 259 B |
+| PASETO v4.local (pyseto) | 13.3 us | 19.2 us | 335 B |
+| cb2.public | 113.6 us | 84.4 us | 4816 B |
+| cb3.public (compact) | 110.5 us | 83.1 us | 4637 B |
+| cb3.public (compact, table) | 113.5 us | 85.0 us | 4604 B |
+| JWT EdDSA (PyJWT) | 32.3 us | 98.8 us | 302 B |
+| JWT ES256 (PyJWT) | 24.2 us | 65.1 us | 302 B |
+| PASETO v4.public (pyseto) | 30.5 us | 83.6 us | 336 B |
 
 What to read into it:
 
-- cb2.public is slower and far larger than every classical row, and
-  that is expected: each cb2.public token carries a post-quantum
+- cb2.public is the slowest to create and far larger than every
+  classical row, and that is expected: each cb2.public token carries a post-quantum
   ML-DSA-65 signature (3,309 bytes) next to its Ed25519 one, and both
   are made and both are checked. The JWT and PASETO rows sign with
   Ed25519 or ECDSA P-256 alone, which a future quantum computer could
@@ -444,13 +433,10 @@ What to read into it:
 - Every cb2 cell includes the cost of calling C from Python through
   `ctypes`: the claims and the rules are encoded as JSON, the arguments
   are marshalled, the result is copied back and the claims JSON is
-  decoded. That overhead is part of what is measured. For scale: the
-  C++ benchmark in the main README seals a 64-byte raw cb2.local
-  message in 2.7 us and opens it in 1.3 us; the same calls through this
-  package (`Local.seal`, `Local.open`) took 5.0 us and 3.5 us on this
-  machine (timeit, median of seven), so one trip through `ctypes` costs
-  about 2 us, and the rest of the cb2.local cells is the claims path:
-  JSON both ways, the rules and the checks. PyJWT and pyseto pay their
+  decoded. That overhead is part of what is measured: the same seal and
+  open take 3.5 us and 2.7 us in the C benchmark
+  ([../c/README.md](../c/README.md#benchmarks)), so most of the cb2.local
+  cells is the way in and out of Python. PyJWT and pyseto pay their
   own Python overhead around the C underneath them (`hmac`, `hashlib`,
   cryptography, pycryptodomex).
 - cb2 claims tokens carry the key id in a footer by default, 85 bytes
@@ -460,7 +446,7 @@ What to read into it:
   after each separator; cb2 and PyJWT write compact JSON.
 - The compact rows carry the same claims as CBOR with a 16-byte key
   digest for a footer: cb3.local is 179 bytes shorter than cb2.local
-  and about as fast, since the cryptography is the same and the CBOR
+  and a little faster, since the cryptography is the same and the CBOR
   is encoded and decoded in C++ from the same claims JSON. cb3.public
   saves the same 179 bytes, which barely shows next to its signatures.
   A claim table saves 33 more bytes here, the issuer's URL and the

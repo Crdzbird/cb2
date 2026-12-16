@@ -4,7 +4,7 @@
   as a clock in milliseconds or a negative lifetime, is `argument`
   instead of a check that does not run. Opened claims and messages are
   wiped in native memory once they are copied out.
-- The WebAssembly engine is 251 KB instead of 311 KB, on liboqs 0.17.0 and
+- The WebAssembly engine is 248 KB instead of 311 KB, on liboqs 0.17.0 and
   BLAKE3 1.8.9, and starts with 1 MB of memory.
 - The package holds the engine for macOS, Linux, Windows, iOS and Android,
   and a build hook bundles it with the program: there is no library to

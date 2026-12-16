@@ -13,7 +13,7 @@ Two libraries, both version 0.5.0:
 
 | artifact | JPMS module | what it is |
 |---|---|---|
-| `com.cipherbird:cb2` | `com.cipherbird.cb2` | the Java API, the JNI glue, and the native library for the platform it was built on |
+| `com.cipherbird:cb2` | `com.cipherbird.cb2` | the Java API and, for macOS, Linux and Windows, the native library with everything it needs |
 | `com.cipherbird:cb2-kotlin` | `com.cipherbird.cb2.kotlin` | a rules DSL, a claims builder, extension functions and verdict helpers for Kotlin; depends on `cb2` |
 
 The Java library needs nothing beyond the JDK, version 17 or later. The
@@ -405,22 +405,28 @@ Average time per operation in microseconds (lower is better), with the
 
 | format and library | issue (us) | check (us) | token (bytes) |
 |---|---:|---:|---:|
-| cb2.local (this library) | 6.57 +- 0.28 | 6.03 +- 0.20 | 430 |
-| PASETO v4.local (paseto4j) | 6.81 +- 0.22 | 5.56 +- 0.19 | 344 |
-| JWT HS256 (JJWT) | 4.70 +- 0.08 | 6.79 +- 0.28 | 272 |
-| JWT HS256 (Nimbus) | 2.55 +- 0.07 | 4.90 +- 0.10 | 269 |
-| cb2.public, Ed25519 and ML-DSA-65 (this library) | 174.31 +- 1.96 | 123.18 +- 7.20 | 4843 |
-| PASETO v4.public, Ed25519 (paseto4j, Bouncy Castle) | 57.37 +- 2.24 | 76.37 +- 1.52 | 345 |
-| JWT EdDSA, Ed25519 (Nimbus, Tink) | 63.04 +- 3.77 | 174.84 +- 3.65 | 312 |
-| JWT EdDSA, Ed25519 (JJWT, the JDK's SunEC) | 574.20 +- 13.98 | 569.92 +- 20.57 | 315 |
-| JWT ES256 (Nimbus) | 152.92 +- 2.90 | 533.91 +- 9.72 | 312 |
-| JWT ES256 (JJWT) | 163.75 +- 3.74 | 536.44 +- 15.15 | 315 |
+| cb2.local (this library) | 4.02 +- 0.13 | 3.52 +- 0.10 | 430 |
+| cb3.local, compact (this library) | 3.64 +- 0.12 | 2.35 +- 0.05 | 224 |
+| cb3.local, claim table (this library) | 3.83 +- 0.09 | 2.50 +- 0.07 | 191 |
+| PASETO v4.local (paseto4j) | 6.66 +- 0.13 | 6.02 +- 0.26 | 344 |
+| JWT HS256 (JJWT) | 4.10 +- 0.07 | 5.70 +- 0.16 | 272 |
+| JWT HS256 (Nimbus) | 1.82 +- 0.03 | 3.62 +- 0.04 | 269 |
+| cb2.public, Ed25519 and ML-DSA-65 (this library) | 102.13 +- 1.30 | 74.60 +- 2.29 | 4843 |
+| cb3.public, compact (this library) | 102.28 +- 2.11 | 73.13 +- 1.05 | 4637 |
+| cb3.public, claim table (this library) | 105.65 +- 1.59 | 75.51 +- 0.86 | 4604 |
+| PASETO v4.public, Ed25519 (paseto4j, Bouncy Castle) | 42.90 +- 0.84 | 57.20 +- 0.57 | 345 |
+| JWT EdDSA, Ed25519 (Nimbus, Tink) | 45.01 +- 0.35 | 131.14 +- 2.87 | 312 |
+| JWT EdDSA, Ed25519 (JJWT, the JDK's SunEC) | 409.07 +- 10.07 | 403.93 +- 12.57 | 315 |
+| JWT ES256 (Nimbus) | 114.92 +- 3.04 | 380.61 +- 13.38 | 312 |
+| JWT ES256 (JJWT) | 118.70 +- 1.89 | 375.66 +- 8.23 | 315 |
 
 What the numbers say, plainly:
 
 - With a shared key, the four are within a few microseconds of each
-  other. cb2.local costs about the same as PASETO v4.local and JJWT
-  HS256; Nimbus HS256 is the fastest. The cb2 figures include the JNI
+  other. cb2.local takes about 60 percent of the time of PASETO v4.local
+  and checks faster than JJWT HS256; Nimbus HS256 is the fastest to
+  issue and checks as fast as cb2.local. cb3.local is the fastest to
+  check of them all. The cb2 figures include the JNI
   crossing, copying the strings to and from UTF-8, and serialising the
   rules to JSON on every check; the work in the native library is
   only part of it. A cb2.local token is 86 bytes larger than the PASETO one
@@ -429,23 +435,21 @@ What the numbers say, plainly:
 - cb2.public carries a post-quantum ML-DSA-65 signature next to the
   Ed25519 one and checks both, so it is expected to be slower and much
   larger than the classical formats: against PASETO v4.public it takes
-  3 times as long to issue, 1.6 times as long to check, and is 14 times
+  2.4 times as long to issue, 1.3 times as long to check, and is 14 times
   the size. That is the price of a token that stays unforgeable against
   a quantum computer. It issues in about the time of an ES256 JWT, and
   checks faster than every EdDSA and ES256 JWT measured here.
 - The Ed25519 figures depend more on the crypto provider than on the
-  format: the same JWT EdDSA token costs 63 us to sign with Tink
-  (Nimbus) and 574 us with the JDK's SunEC (JJWT).
+  format: the same JWT EdDSA token costs 45 us to sign with Tink
+  (Nimbus) and 409 us with the JDK's SunEC (JJWT).
 
-Measured on 2026-11-07 on an Apple M3 Max (14 cores, 10 performance)
-with macOS 26.6.2 and Oracle JDK 21.0.1, with JMH 1.37: average time,
+Measured on 2026-12-16 on an Apple M3 Max (14 cores, 10 performance)
+with macOS 27.2.1 and OpenJDK 24.0.2, with JMH 1.37: average time,
 2 forks, 3 warmup and 5 measured iterations of one second, one thread.
-Other processes kept the load average at 7 to 10 during the run, on a
-machine with 14 cores; an earlier run under a load of 44 gave similar
-figures with much wider intervals and is not reported. Libraries: cb2 0.1.0
-(native: libsodium 1.0.22, BLAKE3 1.8.7, liboqs 0.16.0, OpenSSL 4.0.3),
-JJWT 0.13.0 with Jackson 2.22.4, Nimbus JOSE+JWT 10.10 with Tink 1.24.0
-for Ed25519, paseto4j 2026.0 with Bouncy Castle 1.84. paseto4j is used
+Other processes kept the load average at about 27 during the run.
+Libraries: cb2 0.5.0 (the engine in the jar), JJWT 0.13.0 with Jackson
+2.23.1, Nimbus JOSE+JWT 10.11.1 with Tink 1.24.0 for Ed25519, paseto4j
+2026.2 with Bouncy Castle 1.87. paseto4j is used
 for PASETO because it is maintained (its last release is from September
 2026) and implements v4.local and v4.public; jpaseto, the other known
 Java implementation, has had no release since 2021 and stops at v2.

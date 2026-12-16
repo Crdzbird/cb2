@@ -30,11 +30,11 @@ jobs:
         if: matrix.name == 'windows'
         run: bash .github/scripts/apt_install.sh g++-mingw-w64-x86-64
       - name: Cache the pinned dependencies
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .engine-cache
           key: engine-${{ matrix.name }}-${{ hashFiles('scripts/engine/*.sh') }}
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         if: matrix.computers
         with:
           distribution: temurin
@@ -59,17 +59,17 @@ jobs:
             ctest/cb2_c.dll -o ctest/shared.exe
           x86_64-w64-mingw32-gcc -O2 -Wall -Wextra -Wpedantic -DCB2_C_STATIC -Ibindings/c/include \
             bindings/c/test/test_c.c engines/windows-x86_64/libcb2_c.a -ladvapi32 -l:libwinpthread.a -o ctest/static.exe
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: matrix.name == 'windows'
         with:
           name: ctest-windows
           path: ctest
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: matrix.computers
         with:
           name: package-c-${{ matrix.name }}
           path: archives
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: engine-${{ matrix.name }}
           path: engines
@@ -84,7 +84,7 @@ jobs:
           pattern: engine-*
           merge-multiple: true
           path: engines
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: '21'
@@ -110,7 +110,7 @@ jobs:
              bash /r/bindings/python/scripts/check_sdist.sh /r/packages/cb2-*.tar.gz"
       - name: What was packed
         run: ls -l packages
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: packages
           path: packages
@@ -138,7 +138,7 @@ jobs:
           pattern: engine-*
           merge-multiple: true
           path: engines
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: '17'
@@ -214,7 +214,7 @@ jobs:
       run:
         shell: bash
     env:
-      FLUTTER_VERSION: 3.47.9
+      FLUTTER_VERSION: 3.50.3
       LANG: en_US.UTF-8
     steps:
       - name: Keep line ends as they are
@@ -243,7 +243,7 @@ jobs:
           run=()
           [[ "${{ matrix.platform }}" != linux ]] || run=(xvfb-run -a)
           ${run[@]+"${run[@]}"} bash bindings/flutter/cb2_flutter/tool/check_app.sh "${{ matrix.platform }}"
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         if: matrix.platform == 'linux'
         with:
           distribution: temurin
@@ -262,11 +262,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Cache the pinned dependencies
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .engine-cache
           key: engine-android-${{ hashFiles('scripts/engine/*.sh') }}
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: '21'
@@ -276,7 +276,7 @@ jobs:
         run: |
           bash scripts/build-aar.sh
           CB2_ANDROID_ENGINES="$PWD/build/engines" ./gradlew --no-daemon lintRelease assembleDebugAndroidTest
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: package-android
           path: bindings/android/build/maven
@@ -286,7 +286,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Cache the pinned dependencies
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .engine-cache
           key: engine-swift-${{ hashFiles('scripts/engine/*.sh') }}
@@ -294,7 +294,7 @@ jobs:
         run: |
           bash bindings/swift/scripts/prepare-release.sh
           bash bindings/swift/scripts/check-package.sh
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: package-swift
           path: bindings/swift/dist
