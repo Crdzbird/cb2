@@ -11,7 +11,7 @@ The format, its security argument and the C++ library are described in
 the [main README](https://github.com/Crdzbird/cb2#readme), the
 [specification](https://github.com/Crdzbird/cb2/blob/main/docs/SPEC.md)
 and the [wire protocol](https://github.com/Crdzbird/cb2/blob/main/docs/PROTOCOL.md).
-cb2 is version 0.1.0 and has not yet been reviewed by anyone but its
+cb2 is version 0.5.0 and has not yet been reviewed by anyone but its
 author.
 
 The package calls the cb2 C library (`libcb2_c`) through `ctypes`. It
@@ -367,7 +367,7 @@ and, for a token bound to a client key, checks the holder proof in the
 free port, drives it with a `urllib` client and prints each step:
 
     $ python examples/token_service.py
-    cb2 0.1.0 from .../site-packages/cb2/libcb2_c.dylib
+    cb2 0.5.0 from .../site-packages/cb2/libcb2_c.dylib
     ok   cb2.local token opens: 200 sub=alice
     ok   tampered cb2.local token is refused: 401 invalid
     ok   request without a token is refused: 401 missing_token

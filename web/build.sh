@@ -3,15 +3,12 @@
 # web/cb2_web.cpp, the shared interpreter in playground/session.hpp and
 # the heavy load run in web/load.hpp,
 # plus copies of the demo scripts under web/demo. The wasm32 dependencies
-# come from CB2_WASM_PREFIX (default web/deps/wasm32, built on demand by
-# web/build_deps.sh). cb2.public is included when liboqs is present.
+# come from scripts/engine/build_deps.sh, or from the prefix
+# CB2_WASM_PREFIX names. cb2.public is included when liboqs is present.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-PREFIX="${CB2_WASM_PREFIX:-$HERE/deps/wasm32}"
-if [[ ! -f "$PREFIX/lib/libsodium.a" || ! -f "$PREFIX/lib/libblake3.a" ]]; then
-    bash "$HERE/build_deps.sh" "$PREFIX"
-fi
+PREFIX="${CB2_WASM_PREFIX:-$(bash "$ROOT/scripts/engine/build_deps.sh" wasm32)}"
 PQ_FLAGS=()
 PQ_LIBS=()
 if [[ -f "$PREFIX/lib/liboqs.a" ]]; then

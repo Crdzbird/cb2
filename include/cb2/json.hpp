@@ -246,7 +246,7 @@ private:
     /// The bytes up to the closing quote, at least what the string decodes to.
     [[nodiscard]] std::size_t string_extent() const noexcept {
         std::size_t k = i;
-        while (k < in.size() && in[k] != '"') k += in[k] == '\\' ? 2 : 1;
+        while (k < in.size() && in[k] != '"') k += in[k] == '\\' ? 2U : 1U;
         return std::min(k, in.size()) - i;
     }
 

@@ -24,8 +24,9 @@ brew install cmake ninja pkg-config libsodium blake3 liboqs openssl@3
 ```
 
 On Linux, take libsodium and libcrypto from the distribution and build
-BLAKE3 and liboqs with `scripts/ci/linux_deps.sh`, as CI does. Then, from
-the repository root:
+BLAKE3 and liboqs with
+`CB2_ENGINE_LIBS="blake3 liboqs" scripts/engine/build_deps.sh native <prefix>`,
+as CI does. Then, from the repository root:
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -40,7 +41,7 @@ at run time through `cb2_has_public()` and `cb2_has_seal()`.
 The install puts these under the prefix:
 
     include/cb2_c.h
-    lib/libcb2_c.0.1.0.dylib, libcb2_c.0.dylib, libcb2_c.dylib   (libcb2_c.so.0.1.0, .so.0, .so on Linux)
+    lib/libcb2_c.0.5.0.dylib, libcb2_c.0.dylib, libcb2_c.dylib   (libcb2_c.so.0.5.0, .so.0, .so on Linux)
     lib/libcb2_c.a
     lib/cmake/cb2_c/                 the CMake package
     lib/pkgconfig/cb2_c.pc
@@ -242,7 +243,7 @@ and binds an access token to a proof key, proves possession for one
 request, and replays the proof:
 
     $ cb2_c_example
-    cb2_c 0.1.0 (ABI 0), cb2.public yes
+    cb2_c 0.5.0 (ABI 0), cb2.public yes
     local   issued  cb2.local.wPiEjM-QLgYN6shGntScBTs3C3UcJD... (346 bytes)
     local   opened  {"iss":"https://issuer.example","sub":"user-1","aud":"api",...}
     public  signed  cb2.public.eyJpc3MiOiJodHRwczovL2lzc3Vlc... (4759 bytes)

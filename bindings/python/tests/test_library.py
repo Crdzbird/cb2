@@ -15,7 +15,7 @@ def test_version_and_feature_flags() -> None:
     assert cb2.version()
     assert isinstance(cb2.has_public(), bool)
     assert isinstance(cb2.has_seal(), bool)
-    assert cb2.__version__ == "0.1.0"
+    assert cb2.__version__ == cb2.version()
 
 
 @pytest.mark.parametrize(

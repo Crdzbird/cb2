@@ -239,12 +239,12 @@ The Swift sources are the same in both.
 bindings/swift/scripts/build-xcframework.sh
 ```
 
-The script downloads libsodium 1.0.22, BLAKE3 1.5.4 and liboqs 0.15.0
-from the hash-pinned release tarballs `web/build_deps.sh` uses, builds
+The script downloads libsodium, BLAKE3 and liboqs from the release
+tarballs `scripts/engine/pins.sh` pins by hash, builds
 each as a static library per slice (liboqs reduced to ML-DSA-65 and
 ML-KEM-768, portable C, no OpenSSL), compiles `bindings/c/src/cb2_c.cpp`
-against them with cb2.public and kcb2.seal enabled, merges everything
-into one `libcb2_c.a` per slice, and wraps the slices with
+against them with cb2.public and kcb2.seal enabled, links everything ahead
+of time into one object in `libcb2_c.a` per slice, and wraps the slices with
 `xcodebuild -create-xcframework`:
 
 | slice | architectures | minimum |
@@ -259,14 +259,14 @@ The headers sit in `Headers/CCb2` with a module map that defines `CCb2`
 and links the C++ runtime, so they never collide with the module map of
 another static XCFramework in the same app. The first run takes about
 three and a half minutes on an M3 Max; the dependency builds are cached
-under `.build-xcframework`, and later runs take about 15 seconds. The
-XCFramework and the cache are ignored by git.
+under `.engine-cache` at the root of the repository, and later runs take
+about 15 seconds. The XCFramework and the cache are ignored by git.
 
-The archive carries its own libsodium. An app that also links libsodium
-through another package still builds (the benchmark package below does,
-with swift-paseto's copy), but the linker then takes each libsodium
-function from whichever copy it meets first; keep one version of
-libsodium in an app where you can.
+The archive carries its own libsodium, BLAKE3 and liboqs, and shows the
+linker only the functions of `cb2_c.h`. An app that also links one of
+those libraries through another package (the benchmark package below does,
+with swift-paseto's libsodium) gets both copies, and each caller keeps
+its own.
 
 ### watchOS
 
@@ -310,17 +310,11 @@ it.
 
 ### Next to CipherBird in one app
 
-`libcb2_c.a` is a static archive that carries libsodium, BLAKE3 and
-liboqs as they are, with their symbols global. CipherBird's
-`CipherBirdC.framework` is a dynamic framework that exports the same
-libraries' functions. In a target that links both, the linker resolves
-cb2's calls into those libraries against the framework and leaves cb2's
-own copies out: in a watchOS test bundle linking both, all 26 libsodium,
-BLAKE3 and liboqs functions cb2 calls were imported from CipherBirdC.
-It builds and runs correctly today because both repositories pin the
-same versions (libsodium 1.0.22, BLAKE3 1.5.4, liboqs 0.15.0); keep them
-in step while both are in one app, or a version bump on either side
-changes the code cb2 runs. The same holds for the iOS and macOS slices.
+CipherBird's `CipherBirdC.framework` carries libsodium, BLAKE3 and liboqs
+too, and exports their functions. `libcb2_c.a` keeps its copies private:
+its calls into them were resolved when the archive was built, so an app
+that links both runs cb2 on the versions cb2 was tested with, whatever
+CipherBird pins.
 
 ### The system library, for development
 

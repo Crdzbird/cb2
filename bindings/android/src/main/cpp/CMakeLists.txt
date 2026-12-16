@@ -14,7 +14,7 @@
 # bindings/flutter/cb2_flutter/tool/build_android_deps.sh writes it;
 # scripts/build-aar.sh builds it under build/android-deps of this module.
 cmake_minimum_required(VERSION 3.22.1)
-project(cb2_android LANGUAGES CXX)
+project(cb2_android LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -1,5 +1,5 @@
 group = "dev.cb2.cb2_flutter"
-version = "0.3.0"
+version = "0.5.0"
 
 buildscript {
     repositories {

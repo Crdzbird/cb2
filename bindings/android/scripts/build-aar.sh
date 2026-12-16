@@ -20,6 +20,8 @@
 set -euo pipefail
 MODULE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ROOT="$(cd "$MODULE/../.." && pwd)"
+# shellcheck source=../../../scripts/engine/targets.sh
+source "$ROOT/scripts/engine/targets.sh"
 NDK_VERSION="30.0.16248370"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 if [[ -z "$SDK" && "$(uname -s)" == "Darwin" ]]; then
@@ -46,7 +48,7 @@ rm -rf "$UNPACKED"
 mkdir -p "$UNPACKED"
 unzip -q "$AAR" 'jni/*' -d "$UNPACKED"
 
-c_api="$(sed -nE 's/^CB2_API[^(]*[^a-z0-9_](cb2_[a-z0-9_]+)\(.*/\1/p' "$ROOT/bindings/c/include/cb2_c.h" | sort -u)"
+c_api="$(cb2_functions "$ROOT")"
 jni_api="$( (printf 'JNI_OnLoad\nJNI_OnUnload\n'
     sed -nE 's/^ *static native [^ ]+ ([A-Za-z0-9]+)\(.*/Java_com_cipherbird_cb2_Native_\1/p' \
         "$ROOT/bindings/java/cb2/src/main/java/com/cipherbird/cb2/Native.java") | sort -u)"
@@ -75,6 +77,7 @@ check() {
 
 for abi in arm64-v8a armeabi-v7a x86_64; do
     check "$UNPACKED/jni/$abi/libcb2_c.so" "$c_api"
+    bash "$ROOT/scripts/engine/check_size.sh" "android-$abi" "$UNPACKED/jni/$abi/libcb2_c.so"
     check "$UNPACKED/jni/$abi/libcb2_jni.so" "$jni_api"
 done
 echo "$AAR"

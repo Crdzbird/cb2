@@ -28,7 +28,7 @@
 
 namespace cb2 {
 
-inline constexpr std::string_view VERSION = "0.1.0";
+inline constexpr std::string_view VERSION = "0.5.0";
 
 /// Whether this build has the cb2.public purpose.
 [[nodiscard]] constexpr bool has_public() noexcept {

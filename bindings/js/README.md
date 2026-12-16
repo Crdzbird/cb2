@@ -14,7 +14,7 @@ The format, its rationale and its limits are described in the
 [docs/SPEC.md](https://github.com/Crdzbird/cb2/blob/main/docs/SPEC.md),
 [docs/PROTOCOL.md](https://github.com/Crdzbird/cb2/blob/main/docs/PROTOCOL.md)
 and [docs/SECURITY.md](https://github.com/Crdzbird/cb2/blob/main/docs/SECURITY.md).
-cb2 is version 0.1.0 and has not been reviewed by anyone but its author.
+cb2 is version 0.5.0 and has not been reviewed by anyone but its author.
 
 ## Install
 
@@ -22,7 +22,7 @@ The package is not on the npm registry yet. Install it from a checkout
 of the repository, or from a tarball made there with `npm pack`:
 
     npm install /path/to/cb2/bindings/js
-    npm install ./cb2-0.1.0.tgz
+    npm install ./cb2-0.5.0.tgz
 
 It needs Node 22.12 or later, or any current browser.
 
@@ -497,8 +497,8 @@ copy differs.
 
 ### Building the core
 
-The wasm32 dependencies (libsodium, BLAKE3, liboqs) come from
-`web/deps/wasm32`, built by `web/build_deps.sh` when they are missing.
+The wasm32 dependencies (libsodium, BLAKE3, liboqs) are built by
+`scripts/engine/build_deps.sh` when they are missing.
 With Emscripten on the PATH, from the repository root:
 
     bash bindings/js/build.sh

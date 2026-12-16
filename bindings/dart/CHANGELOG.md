@@ -1,9 +1,16 @@
-## 0.3.0
+## 0.5.0
 
 - Rules are checked strictly by the library: a number out of range, such
   as a clock in milliseconds or a negative lifetime, is `argument`
   instead of a check that does not run. Opened claims and messages are
   wiped in native memory once they are copied out.
+- The WebAssembly engine is 251 KB instead of 311 KB, on liboqs 0.17.0 and
+  BLAKE3 1.8.9, and starts with 1 MB of memory.
+- The version is that of cb2 itself from now on, the same for every
+  binding.
+
+## 0.3.0
+
 - Runs in a browser. `package:cb2/cb2.dart` is a conditional export:
   dart:ffi outside a browser, and under dart2js or dart2wasm the same
   API over the WebAssembly build of the C ABI that bindings/js ships
