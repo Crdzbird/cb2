@@ -4,6 +4,73 @@ What was built, run and measured, and when, newest first. The README
 summarises it; this file keeps the detail. Everything ran on one Apple
 silicon Mac (M3 Max) unless an entry says otherwise.
 
+## 2026-12-16, benchmarks of 0.5.0
+
+Against 0.1.0 (commit d6411f5, main before the work on 0.5.0), with
+bindings/c/bench/compare.sh: both libraries in one process, the same
+input, 301 alternating rounds. Comparing the new library with a copy of
+itself gave differences of 2 percent at most. Each version opened the
+tokens, the raw messages and the sealed keys of the other.
+
+The second column is the engine in the packages against the old library
+as it was built, with CMake on Homebrew's libsodium 1.0.22, BLAKE3 1.8.7,
+liboqs 0.16.0 and OpenSSL 4.1.0. The third is the new source built that
+same way, so it shows the change in cb2's own code; the rest of the
+second column is the newer BLAKE3 and liboqs, the linking into one
+library and the missing OpenSSL.
+
+| call | engine of the packages | code alone |
+|---|---:|---:|
+| cb2.local seal | -12% | -7% |
+| cb2.local open | -14% | -10% |
+| cb3.local seal | +2% | +6% |
+| cb3.local open | -30% | -24% |
+| cb2.public sign | -18% | +2% |
+| cb2.public verify | -16% | 0% |
+| cb3.public sign | -19% | 0% |
+| cb3.public verify | -16% | -1% |
+| local holder proof | -17% | -11% |
+| kcb2.seal seal | -12% | 0% |
+| kcb2.seal open | -13% | -1% |
+| raw seal and open, 1 KiB | +7%, +10% | -1%, -2% |
+| raw seal and open, 64 KiB | +56%, +54% | -4%, -3% |
+
+The large raw messages are the one thing that got slower. From 512 bytes
+the old build used OpenSSL's ChaCha20, which has ARM vector code; the
+engine uses libsodium's, which has none for ARM. Against the old source
+built without OpenSSL the engine is 14 percent faster at 64 KiB. x86_64
+was not measured.
+
+Against other libraries, every benchmark of the repository ran once
+more, one after another, with the versions of this day; the tables are in
+the README of each package and in the main one. All nine ran to the end,
+and those that check that every format accepts its own token did so.
+bindings/go/bench/results has the raw output for Go. JWT with ML-DSA-65
+in C is still not measured, since libjwt 3.8.0 refuses to make the key.
+
+The machine was not idle: other programs kept the load average between 15
+and 33 on 14 cores. Every row of the C++ table is about a third faster
+than in November, RSA and the other rows cb2 has no part in included, so
+tables of different days do not show what changed in cb2.
+
+## 2026-12-16, every dependency at its latest version
+
+Every library, tool and GitHub action moved to its latest version. The C
+libraries were there already: libsodium 1.0.22, BLAKE3 1.8.9 and liboqs
+0.17.0, so the native engines are the same; the WebAssembly was rebuilt
+with Emscripten 7.0.5 and is 247,773 bytes. NDK 31 is a beta, so Android
+stays on 30.0.16248370.
+
+Run with the new versions: CTest 11 of 11 in release and under ASan and
+UBSan, 8 of 8 without liboqs; Java and Kotlin; the 59 instrumented tests
+of the AAR on a Wear OS emulator (API 37); C# 57 on .NET 8 and 10, in
+containers; Go with the race detector; JavaScript 28; the Python wheel, 85
+passed and 1 skipped; the vector checker, 1130 passed; Dart 32 on the VM
+and 41 each under dart2js and dart2wasm in Chrome; the Flutter plugin 5
+and its example 2, with the integration test on macOS; Swift 30; the demos
+of the web playground. The fuzzers were not run again, since no C++
+source changed.
+
 ## 2026-12-16, packages that need nothing else
 
 Every package now brings its engine: libcb2_c, or the JNI library of the

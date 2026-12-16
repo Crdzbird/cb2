@@ -172,23 +172,23 @@ claims.
 
 ## Speed
 
-Apple M3 Max, macOS 27.2.1, .NET 8.0, BenchmarkDotNet 0.15.8 (short job),
-2026-12-16, with other work running on the machine (load average about 7).
-Each library issues the same seven claims, and verifying checks the key,
-the expiry, the issuer and the audience. Microseconds and memory
-allocated per token, lower is better:
+Apple M3 Max, macOS 27.2.1, .NET 8.0.7, BenchmarkDotNet 0.15.8,
+2026-12-16, with other work running on the machine (load average about 19
+on 14 cores). Each library issues the same seven claims, and verifying
+checks the key, the expiry, the issuer and the audience. Microseconds and
+memory allocated per token, lower is better:
 
 | key | token | issue | verify | allocated, issue / verify | token bytes |
 |---|---|--:|--:|--:|--:|
-| shared | cb2.local | 4.5 | 4.5 | 1.9 / 2.2 KB | 430 |
-| shared | cb3.local, compact | 4.0 | 3.3 | 1.5 / 2.2 KB | 224 |
-| shared | cb3.local, claim table | 4.0 | 3.3 | 1.4 / 2.2 KB | 191 |
-| shared | JWT HS256 (Microsoft.IdentityModel 8.25.0) | 1.4 | 2.5 | 2.2 / 3.9 KB | 285 |
-| shared | PASETO v4.local (Paseto.Core 1.6.2) | 12.0 | 13.0 | 11.5 / 14.3 KB | 349 |
-| pair | cb2.public | 104 | 73 | 10.5 / 2.2 KB | 4843 |
-| pair | cb3.public, compact | 104 | 72 | 10.1 / 2.2 KB | 4637 |
-| pair | JWT ES256 (Microsoft.IdentityModel 8.25.0) | 104 | 98 | 2.5 / 5.1 KB | 328 |
-| pair | PASETO v4.public (Paseto.Core 1.6.2) | 32 | 81 | 7.9 / 11.2 KB | 350 |
+| shared | cb2.local | 4.6 | 4.6 | 1.9 / 2.2 KB | 430 |
+| shared | cb3.local, compact | 4.1 | 3.3 | 1.5 / 2.2 KB | 224 |
+| shared | cb3.local, claim table | 4.1 | 3.3 | 1.4 / 2.2 KB | 191 |
+| shared | JWT HS256 (Microsoft.IdentityModel 8.25.0) | 1.4 | 2.4 | 2.2 / 3.9 KB | 285 |
+| shared | PASETO v4.local (Paseto.Core 1.6.2) | 11.3 | 12.7 | 11.5 / 14.3 KB | 349 |
+| pair | cb2.public | 110 | 78 | 10.5 / 2.2 KB | 4843 |
+| pair | cb3.public, compact | 106 | 74 | 10.1 / 2.2 KB | 4637 |
+| pair | JWT ES256 (Microsoft.IdentityModel 8.25.0) | 110 | 104 | 2.5 / 5.1 KB | 328 |
+| pair | PASETO v4.public (Paseto.Core 1.6.2) | 32 | 81 | 7.2 / 11.9 KB | 350 |
 
 - HS256 is the fastest with a shared key. It signs and does not encrypt:
   anyone can read its claims. Against PASETO v4.local, which also
@@ -197,7 +197,8 @@ allocated per token, lower is better:
   signatures instead of one. The price is the size: the ML-DSA-65
   signature, which holds against quantum computers, is 3,309 bytes.
 
-To run it: `dotnet run -c Release --project bindings/dotnet/benchmarks/Cb2.Benchmarks`.
+To run it: `dotnet run -c Release` in `bindings/dotnet/benchmarks/Cb2.Benchmarks`.
+From the root of the repository it searches every engine build first.
 
 ## Building the package
 

@@ -18,8 +18,14 @@ opens, and every committed test vector is unchanged.
 - The package is all there is to install. Each one brings its engine, the
   C library with libsodium, BLAKE3 and liboqs inside; before, the Java,
   Go, Python and Dart packages needed those libraries on the machine.
-- The engines are smaller. Measurements are in
+- The engines are smaller, and tokens with claims take less time: against
+  0.1.0, opening is 14 percent faster for `cb2.local` and 30 for
+  `cb3.local`, signing 18 and verifying 16. Measurements are in
   [docs/VERIFICATION.md](docs/VERIFICATION.md).
+- Large raw messages are slower on ARM processors in the packages that
+  used to link OpenSSL: by about 10 percent at 1 KiB and 55 at 64 KiB. The
+  engine has no OpenSSL inside and uses libsodium's ChaCha20. C++ programs
+  that build with OpenSSL are not affected.
 - libsodium 1.0.22, BLAKE3 1.8.9 and liboqs 0.17.0, from sources pinned by
   checksum in `scripts/engine/pins.sh`.
 

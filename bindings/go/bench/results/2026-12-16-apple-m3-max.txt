@@ -1,0 +1,244 @@
+date: 2026-12-16
+machine: Apple M3 Max, macOS 27.2.1
+go: go1.27.4 darwin/arm64
+cb2: 0.5.0, the engine in the module
+golang-jwt: v5.4.0
+go-paseto: v1.6.0
+command: go test -run '^$' -bench . -benchmem -benchtime 1s -count 10
+loadavg-at-start: 23.01 25.03 26.15
+goos: darwin
+goarch: arm64
+pkg: github.com/Crdzbird/cb2/bindings/go/bench
+cpu: Apple M3 Max
+BenchmarkIssue/cb2.local-14         	  254584	      4694 ns/op	       403.0 token-bytes	     857 B/op	      21 allocs/op
+BenchmarkIssue/cb2.local-14         	  258828	      4665 ns/op	       403.0 token-bytes	     857 B/op	      21 allocs/op
+BenchmarkIssue/cb2.local-14         	  224012	      4556 ns/op	       403.0 token-bytes	     857 B/op	      21 allocs/op
+BenchmarkIssue/cb2.local-14         	  263846	      4496 ns/op	       403.0 token-bytes	     857 B/op	      21 allocs/op
+BenchmarkIssue/cb2.local-14         	  275152	      4699 ns/op	       403.0 token-bytes	     857 B/op	      21 allocs/op
+BenchmarkIssue/cb2.local-14         	  236006	      4713 ns/op	       403.0 token-bytes	     857 B/op	      21 allocs/op
+BenchmarkIssue/cb2.local-14         	  226166	      4666 ns/op	       403.0 token-bytes	     857 B/op	      21 allocs/op
+BenchmarkIssue/cb2.local-14         	  273696	      4705 ns/op	       403.0 token-bytes	     857 B/op	      21 allocs/op
+BenchmarkIssue/cb2.local-14         	  258394	      4751 ns/op	       403.0 token-bytes	     857 B/op	      21 allocs/op
+BenchmarkIssue/cb2.local-14         	  265800	      4676 ns/op	       403.0 token-bytes	     857 B/op	      21 allocs/op
+BenchmarkIssue/compact.local-14     	  294064	      4253 ns/op	       224.0 token-bytes	     664 B/op	      21 allocs/op
+BenchmarkIssue/compact.local-14     	  281131	      4281 ns/op	       224.0 token-bytes	     664 B/op	      21 allocs/op
+BenchmarkIssue/compact.local-14     	  295254	      4268 ns/op	       224.0 token-bytes	     664 B/op	      21 allocs/op
+BenchmarkIssue/compact.local-14     	  301628	      4345 ns/op	       224.0 token-bytes	     664 B/op	      21 allocs/op
+BenchmarkIssue/compact.local-14     	  293650	      4211 ns/op	       224.0 token-bytes	     664 B/op	      21 allocs/op
+BenchmarkIssue/compact.local-14     	  298998	      4222 ns/op	       224.0 token-bytes	     664 B/op	      21 allocs/op
+BenchmarkIssue/compact.local-14     	  274580	      4299 ns/op	       224.0 token-bytes	     664 B/op	      21 allocs/op
+BenchmarkIssue/compact.local-14     	  276288	      4266 ns/op	       224.0 token-bytes	     664 B/op	      21 allocs/op
+BenchmarkIssue/compact.local-14     	  279912	      4305 ns/op	       224.0 token-bytes	     664 B/op	      21 allocs/op
+BenchmarkIssue/compact.local-14     	  289905	      4133 ns/op	       224.0 token-bytes	     664 B/op	      21 allocs/op
+BenchmarkIssue/compact.local.table-14         	  295431	      4196 ns/op	       191.0 token-bytes	     632 B/op	      21 allocs/op
+BenchmarkIssue/compact.local.table-14         	  287716	      4324 ns/op	       191.0 token-bytes	     632 B/op	      21 allocs/op
+BenchmarkIssue/compact.local.table-14         	  251110	      4408 ns/op	       191.0 token-bytes	     632 B/op	      21 allocs/op
+BenchmarkIssue/compact.local.table-14         	  282601	      4351 ns/op	       191.0 token-bytes	     632 B/op	      21 allocs/op
+BenchmarkIssue/compact.local.table-14         	  289203	      4424 ns/op	       191.0 token-bytes	     632 B/op	      21 allocs/op
+BenchmarkIssue/compact.local.table-14         	  243084	      4481 ns/op	       191.0 token-bytes	     632 B/op	      21 allocs/op
+BenchmarkIssue/compact.local.table-14         	  273800	      4447 ns/op	       191.0 token-bytes	     632 B/op	      21 allocs/op
+BenchmarkIssue/compact.local.table-14         	  277309	      4401 ns/op	       191.0 token-bytes	     632 B/op	      21 allocs/op
+BenchmarkIssue/compact.local.table-14         	  282655	      4516 ns/op	       191.0 token-bytes	     632 B/op	      21 allocs/op
+BenchmarkIssue/compact.local.table-14         	  274993	      4383 ns/op	       191.0 token-bytes	     632 B/op	      21 allocs/op
+BenchmarkIssue/cb2.public-14                  	   10000	    107767 ns/op	      4816 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/cb2.public-14                  	   10000	    106861 ns/op	      4816 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/cb2.public-14                  	   10000	    107118 ns/op	      4816 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/cb2.public-14                  	    9572	    105927 ns/op	      4816 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/cb2.public-14                  	   10000	    105406 ns/op	      4816 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/cb2.public-14                  	   10000	    106028 ns/op	      4816 token-bytes	    5311 B/op	      21 allocs/op
+BenchmarkIssue/cb2.public-14                  	   10000	    102309 ns/op	      4816 token-bytes	    5311 B/op	      21 allocs/op
+BenchmarkIssue/cb2.public-14                  	    9529	    108088 ns/op	      4816 token-bytes	    5311 B/op	      21 allocs/op
+BenchmarkIssue/cb2.public-14                  	   10000	    108125 ns/op	      4816 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/cb2.public-14                  	   10000	    107554 ns/op	      4816 token-bytes	    5311 B/op	      21 allocs/op
+BenchmarkIssue/compact.public-14              	    9864	    107927 ns/op	      4637 token-bytes	    5311 B/op	      21 allocs/op
+BenchmarkIssue/compact.public-14              	    9452	    107166 ns/op	      4637 token-bytes	    5311 B/op	      21 allocs/op
+BenchmarkIssue/compact.public-14              	   10000	    106798 ns/op	      4637 token-bytes	    5311 B/op	      21 allocs/op
+BenchmarkIssue/compact.public-14              	   10000	    108161 ns/op	      4637 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/compact.public-14              	   10000	    106780 ns/op	      4637 token-bytes	    5311 B/op	      21 allocs/op
+BenchmarkIssue/compact.public-14              	   10000	    107315 ns/op	      4637 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/compact.public-14              	   10000	    107154 ns/op	      4637 token-bytes	    5311 B/op	      21 allocs/op
+BenchmarkIssue/compact.public-14              	   10000	    107929 ns/op	      4637 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/compact.public-14              	   10000	    107242 ns/op	      4637 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/compact.public-14              	   10000	    107954 ns/op	      4637 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/compact.public.table-14        	   10000	    108737 ns/op	      4604 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/compact.public.table-14        	   10000	    107589 ns/op	      4604 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/compact.public.table-14        	   10000	    107316 ns/op	      4604 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/compact.public.table-14        	   10000	    108712 ns/op	      4604 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/compact.public.table-14        	   10000	    103163 ns/op	      4604 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/compact.public.table-14        	   10000	    106625 ns/op	      4604 token-bytes	    5311 B/op	      21 allocs/op
+BenchmarkIssue/compact.public.table-14        	   10000	    108922 ns/op	      4604 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/compact.public.table-14        	   11000	    109057 ns/op	      4604 token-bytes	    5311 B/op	      21 allocs/op
+BenchmarkIssue/compact.public.table-14        	   10000	    109151 ns/op	      4604 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/compact.public.table-14        	   10000	    108792 ns/op	      4604 token-bytes	    5312 B/op	      21 allocs/op
+BenchmarkIssue/jwt.HS256-14                   	  468673	      2592 ns/op	       259.0 token-bytes	    2723 B/op	      46 allocs/op
+BenchmarkIssue/jwt.HS256-14                   	  455241	      2569 ns/op	       259.0 token-bytes	    2723 B/op	      46 allocs/op
+BenchmarkIssue/jwt.HS256-14                   	  531991	      2539 ns/op	       259.0 token-bytes	    2723 B/op	      46 allocs/op
+BenchmarkIssue/jwt.HS256-14                   	  430665	      2578 ns/op	       259.0 token-bytes	    2723 B/op	      46 allocs/op
+BenchmarkIssue/jwt.HS256-14                   	  486126	      2582 ns/op	       259.0 token-bytes	    2723 B/op	      46 allocs/op
+BenchmarkIssue/jwt.HS256-14                   	  484287	      2562 ns/op	       259.0 token-bytes	    2723 B/op	      46 allocs/op
+BenchmarkIssue/jwt.HS256-14                   	  479500	      2558 ns/op	       259.0 token-bytes	    2723 B/op	      46 allocs/op
+BenchmarkIssue/jwt.HS256-14                   	  482389	      2569 ns/op	       259.0 token-bytes	    2723 B/op	      46 allocs/op
+BenchmarkIssue/jwt.HS256-14                   	  489424	      2568 ns/op	       259.0 token-bytes	    2723 B/op	      46 allocs/op
+BenchmarkIssue/jwt.HS256-14                   	  480406	      2587 ns/op	       259.0 token-bytes	    2723 B/op	      46 allocs/op
+BenchmarkIssue/jwt.EdDSA-14                   	   63206	     18698 ns/op	       302.0 token-bytes	    2459 B/op	      43 allocs/op
+BenchmarkIssue/jwt.EdDSA-14                   	   67666	     18614 ns/op	       302.0 token-bytes	    2459 B/op	      43 allocs/op
+BenchmarkIssue/jwt.EdDSA-14                   	   66576	     19284 ns/op	       302.0 token-bytes	    2459 B/op	      43 allocs/op
+BenchmarkIssue/jwt.EdDSA-14                   	   63219	     19168 ns/op	       302.0 token-bytes	    2459 B/op	      43 allocs/op
+BenchmarkIssue/jwt.EdDSA-14                   	   60831	     19447 ns/op	       302.0 token-bytes	    2459 B/op	      43 allocs/op
+BenchmarkIssue/jwt.EdDSA-14                   	   60180	     19434 ns/op	       302.0 token-bytes	    2459 B/op	      43 allocs/op
+BenchmarkIssue/jwt.EdDSA-14                   	   63916	     19466 ns/op	       302.0 token-bytes	    2459 B/op	      43 allocs/op
+BenchmarkIssue/jwt.EdDSA-14                   	   61910	     19464 ns/op	       302.0 token-bytes	    2459 B/op	      43 allocs/op
+BenchmarkIssue/jwt.EdDSA-14                   	   62628	     19159 ns/op	       302.0 token-bytes	    2459 B/op	      43 allocs/op
+BenchmarkIssue/jwt.EdDSA-14                   	   59719	     19574 ns/op	       302.0 token-bytes	    2459 B/op	      43 allocs/op
+BenchmarkIssue/jwt.ES256-14                   	   49339	     24192 ns/op	       302.0 token-bytes	    8822 B/op	     105 allocs/op
+BenchmarkIssue/jwt.ES256-14                   	   48324	     24464 ns/op	       302.0 token-bytes	    8821 B/op	     105 allocs/op
+BenchmarkIssue/jwt.ES256-14                   	   49530	     24515 ns/op	       302.0 token-bytes	    8821 B/op	     105 allocs/op
+BenchmarkIssue/jwt.ES256-14                   	   49196	     24647 ns/op	       302.0 token-bytes	    8821 B/op	     105 allocs/op
+BenchmarkIssue/jwt.ES256-14                   	   50212	     24540 ns/op	       302.0 token-bytes	    8821 B/op	     105 allocs/op
+BenchmarkIssue/jwt.ES256-14                   	   49872	     22700 ns/op	       302.0 token-bytes	    8821 B/op	     105 allocs/op
+BenchmarkIssue/jwt.ES256-14                   	   54009	     24184 ns/op	       302.0 token-bytes	    8821 B/op	     105 allocs/op
+BenchmarkIssue/jwt.ES256-14                   	   48187	     24437 ns/op	       302.0 token-bytes	    8821 B/op	     105 allocs/op
+BenchmarkIssue/jwt.ES256-14                   	   48488	     24454 ns/op	       302.0 token-bytes	    8821 B/op	     105 allocs/op
+BenchmarkIssue/jwt.ES256-14                   	   48435	     24400 ns/op	       302.0 token-bytes	    8821 B/op	     105 allocs/op
+BenchmarkIssue/paseto.v4.local-14             	  310165	      3747 ns/op	       304.0 token-bytes	    4385 B/op	      45 allocs/op
+BenchmarkIssue/paseto.v4.local-14             	  313936	      3730 ns/op	       304.0 token-bytes	    4385 B/op	      45 allocs/op
+BenchmarkIssue/paseto.v4.local-14             	  311698	      3606 ns/op	       304.0 token-bytes	    4385 B/op	      45 allocs/op
+BenchmarkIssue/paseto.v4.local-14             	  319900	      3621 ns/op	       304.0 token-bytes	    4385 B/op	      45 allocs/op
+BenchmarkIssue/paseto.v4.local-14             	  319429	      3693 ns/op	       304.0 token-bytes	    4385 B/op	      45 allocs/op
+BenchmarkIssue/paseto.v4.local-14             	  337068	      3699 ns/op	       304.0 token-bytes	    4385 B/op	      45 allocs/op
+BenchmarkIssue/paseto.v4.local-14             	  313473	      3717 ns/op	       304.0 token-bytes	    4385 B/op	      45 allocs/op
+BenchmarkIssue/paseto.v4.local-14             	  324906	      3683 ns/op	       304.0 token-bytes	    4385 B/op	      45 allocs/op
+BenchmarkIssue/paseto.v4.local-14             	  319276	      3711 ns/op	       304.0 token-bytes	    4385 B/op	      45 allocs/op
+BenchmarkIssue/paseto.v4.local-14             	  298341	      3710 ns/op	       304.0 token-bytes	    4385 B/op	      45 allocs/op
+BenchmarkIssue/paseto.v4.public-14            	   61600	     18842 ns/op	       305.0 token-bytes	    2613 B/op	      32 allocs/op
+BenchmarkIssue/paseto.v4.public-14            	   67395	     17991 ns/op	       305.0 token-bytes	    2613 B/op	      32 allocs/op
+BenchmarkIssue/paseto.v4.public-14            	   64816	     18386 ns/op	       305.0 token-bytes	    2613 B/op	      32 allocs/op
+BenchmarkIssue/paseto.v4.public-14            	   66774	     18290 ns/op	       305.0 token-bytes	    2613 B/op	      32 allocs/op
+BenchmarkIssue/paseto.v4.public-14            	   65935	     18514 ns/op	       305.0 token-bytes	    2613 B/op	      32 allocs/op
+BenchmarkIssue/paseto.v4.public-14            	   64620	     18302 ns/op	       305.0 token-bytes	    2613 B/op	      32 allocs/op
+BenchmarkIssue/paseto.v4.public-14            	   66806	     18338 ns/op	       305.0 token-bytes	    2613 B/op	      32 allocs/op
+BenchmarkIssue/paseto.v4.public-14            	   65953	     18246 ns/op	       305.0 token-bytes	    2613 B/op	      32 allocs/op
+BenchmarkIssue/paseto.v4.public-14            	   68044	     18027 ns/op	       305.0 token-bytes	    2613 B/op	      32 allocs/op
+BenchmarkIssue/paseto.v4.public-14            	   64051	     18353 ns/op	       305.0 token-bytes	    2613 B/op	      32 allocs/op
+BenchmarkCheck/cb2.local-14                   	  242122	      5136 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/cb2.local-14                   	  238861	      5091 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/cb2.local-14                   	  231520	      5104 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/cb2.local-14                   	  216393	      5138 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/cb2.local-14                   	  234272	      5085 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/cb2.local-14                   	  220058	      5101 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/cb2.local-14                   	  230890	      5001 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/cb2.local-14                   	  246477	      4975 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/cb2.local-14                   	  242413	      5073 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/cb2.local-14                   	  229221	      5047 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local-14               	  308102	      4064 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local-14               	  267759	      4064 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local-14               	  271572	      4129 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local-14               	  312301	      4084 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local-14               	  293449	      4026 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local-14               	  268309	      4035 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local-14               	  305124	      4042 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local-14               	  315086	      3992 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local-14               	  263032	      4006 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local-14               	  318710	      3972 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local.table-14         	  272925	      3974 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local.table-14         	  281028	      4073 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local.table-14         	  295322	      3938 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local.table-14         	  272433	      3980 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local.table-14         	  301770	      3950 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local.table-14         	  296006	      3964 ns/op	    1708 B/op	      42 allocs/op
+BenchmarkCheck/compact.local.table-14         	  323540	      3916 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local.table-14         	  300038	      3967 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local.table-14         	  283016	      3974 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/compact.local.table-14         	  305011	      3946 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/cb2.public-14                  	   16180	     74810 ns/op	    1709 B/op	      42 allocs/op
+BenchmarkCheck/cb2.public-14                  	   16318	     74149 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/cb2.public-14                  	   16226	     73867 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/cb2.public-14                  	   16471	     73566 ns/op	    1710 B/op	      42 allocs/op
+BenchmarkCheck/cb2.public-14                  	   16191	     74570 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/cb2.public-14                  	   16186	     74504 ns/op	    1710 B/op	      42 allocs/op
+BenchmarkCheck/cb2.public-14                  	   16280	     74813 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/cb2.public-14                  	   16044	     74750 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/cb2.public-14                  	   16041	     74740 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/cb2.public-14                  	   14695	     79305 ns/op	    1712 B/op	      42 allocs/op
+BenchmarkCheck/compact.public-14              	   16220	     73296 ns/op	    1710 B/op	      42 allocs/op
+BenchmarkCheck/compact.public-14              	   16599	     73258 ns/op	    1710 B/op	      42 allocs/op
+BenchmarkCheck/compact.public-14              	   15986	     74803 ns/op	    1710 B/op	      42 allocs/op
+BenchmarkCheck/compact.public-14              	   16182	     73923 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/compact.public-14              	   16406	     73401 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/compact.public-14              	   16579	     72686 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/compact.public-14              	   16315	     73561 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/compact.public-14              	   15938	     74876 ns/op	    1710 B/op	      42 allocs/op
+BenchmarkCheck/compact.public-14              	   16185	     78280 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/compact.public-14              	   15980	     74742 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/compact.public.table-14        	   15994	     74584 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/compact.public.table-14        	   15963	     74734 ns/op	    1710 B/op	      42 allocs/op
+BenchmarkCheck/compact.public.table-14        	   16059	     74898 ns/op	    1710 B/op	      42 allocs/op
+BenchmarkCheck/compact.public.table-14        	   15777	     75613 ns/op	    1708 B/op	      42 allocs/op
+BenchmarkCheck/compact.public.table-14        	   15736	     75620 ns/op	    1710 B/op	      42 allocs/op
+BenchmarkCheck/compact.public.table-14        	   15726	     76328 ns/op	    1710 B/op	      42 allocs/op
+BenchmarkCheck/compact.public.table-14        	   15841	     75550 ns/op	    1711 B/op	      42 allocs/op
+BenchmarkCheck/compact.public.table-14        	   15795	     76050 ns/op	    1710 B/op	      42 allocs/op
+BenchmarkCheck/compact.public.table-14        	   16044	     73679 ns/op	    1710 B/op	      42 allocs/op
+BenchmarkCheck/compact.public.table-14        	   16668	     71810 ns/op	    1710 B/op	      42 allocs/op
+BenchmarkCheck/jwt.HS256-14                   	  372088	      3097 ns/op	    2573 B/op	      49 allocs/op
+BenchmarkCheck/jwt.HS256-14                   	  407566	      3100 ns/op	    2573 B/op	      49 allocs/op
+BenchmarkCheck/jwt.HS256-14                   	  393963	      2996 ns/op	    2573 B/op	      49 allocs/op
+BenchmarkCheck/jwt.HS256-14                   	  399790	      2973 ns/op	    2573 B/op	      49 allocs/op
+BenchmarkCheck/jwt.HS256-14                   	  388274	      2991 ns/op	    2573 B/op	      49 allocs/op
+BenchmarkCheck/jwt.HS256-14                   	  390727	      3020 ns/op	    2573 B/op	      49 allocs/op
+BenchmarkCheck/jwt.HS256-14                   	  406810	      3054 ns/op	    2573 B/op	      49 allocs/op
+BenchmarkCheck/jwt.HS256-14                   	  387204	      2988 ns/op	    2573 B/op	      49 allocs/op
+BenchmarkCheck/jwt.HS256-14                   	  376876	      3010 ns/op	    2573 B/op	      49 allocs/op
+BenchmarkCheck/jwt.HS256-14                   	  408567	      3010 ns/op	    2573 B/op	      49 allocs/op
+BenchmarkCheck/jwt.EdDSA-14                   	   34062	     35116 ns/op	    2110 B/op	      45 allocs/op
+BenchmarkCheck/jwt.EdDSA-14                   	   33570	     35635 ns/op	    2110 B/op	      45 allocs/op
+BenchmarkCheck/jwt.EdDSA-14                   	   33679	     35552 ns/op	    2110 B/op	      45 allocs/op
+BenchmarkCheck/jwt.EdDSA-14                   	   33949	     35337 ns/op	    2109 B/op	      45 allocs/op
+BenchmarkCheck/jwt.EdDSA-14                   	   33042	     35418 ns/op	    2110 B/op	      45 allocs/op
+BenchmarkCheck/jwt.EdDSA-14                   	   32697	     35600 ns/op	    2110 B/op	      45 allocs/op
+BenchmarkCheck/jwt.EdDSA-14                   	   34014	     35105 ns/op	    2110 B/op	      45 allocs/op
+BenchmarkCheck/jwt.EdDSA-14                   	   34173	     35007 ns/op	    2110 B/op	      45 allocs/op
+BenchmarkCheck/jwt.EdDSA-14                   	   33974	     34861 ns/op	    2110 B/op	      45 allocs/op
+BenchmarkCheck/jwt.EdDSA-14                   	   33919	     35226 ns/op	    2109 B/op	      45 allocs/op
+BenchmarkCheck/jwt.ES256-14                   	   25312	     47008 ns/op	    3440 B/op	      65 allocs/op
+BenchmarkCheck/jwt.ES256-14                   	   24962	     47290 ns/op	    3441 B/op	      65 allocs/op
+BenchmarkCheck/jwt.ES256-14                   	   25413	     47617 ns/op	    3442 B/op	      65 allocs/op
+BenchmarkCheck/jwt.ES256-14                   	   25036	     47816 ns/op	    3441 B/op	      65 allocs/op
+BenchmarkCheck/jwt.ES256-14                   	   25032	     47425 ns/op	    3441 B/op	      65 allocs/op
+BenchmarkCheck/jwt.ES256-14                   	   25370	     47522 ns/op	    3442 B/op	      65 allocs/op
+BenchmarkCheck/jwt.ES256-14                   	   24915	     47855 ns/op	    3442 B/op	      65 allocs/op
+BenchmarkCheck/jwt.ES256-14                   	   25348	     47273 ns/op	    3442 B/op	      65 allocs/op
+BenchmarkCheck/jwt.ES256-14                   	   25315	     47273 ns/op	    3443 B/op	      65 allocs/op
+BenchmarkCheck/jwt.ES256-14                   	   25597	     47643 ns/op	    3442 B/op	      65 allocs/op
+BenchmarkCheck/paseto.v4.local-14             	  241766	      5043 ns/op	    4764 B/op	      84 allocs/op
+BenchmarkCheck/paseto.v4.local-14             	  246948	      5122 ns/op	    4764 B/op	      84 allocs/op
+BenchmarkCheck/paseto.v4.local-14             	  241908	      5275 ns/op	    4764 B/op	      84 allocs/op
+BenchmarkCheck/paseto.v4.local-14             	  244563	      5122 ns/op	    4763 B/op	      84 allocs/op
+BenchmarkCheck/paseto.v4.local-14             	  211482	      5154 ns/op	    4764 B/op	      84 allocs/op
+BenchmarkCheck/paseto.v4.local-14             	  238806	      5142 ns/op	    4764 B/op	      84 allocs/op
+BenchmarkCheck/paseto.v4.local-14             	  230035	      5096 ns/op	    4764 B/op	      84 allocs/op
+BenchmarkCheck/paseto.v4.local-14             	  244944	      5067 ns/op	    4764 B/op	      84 allocs/op
+BenchmarkCheck/paseto.v4.local-14             	  242840	      5086 ns/op	    4764 B/op	      84 allocs/op
+BenchmarkCheck/paseto.v4.local-14             	  219861	      5179 ns/op	    4764 B/op	      84 allocs/op
+BenchmarkCheck/paseto.v4.public-14            	   31556	     37484 ns/op	    3379 B/op	      74 allocs/op
+BenchmarkCheck/paseto.v4.public-14            	   31522	     37342 ns/op	    3378 B/op	      74 allocs/op
+BenchmarkCheck/paseto.v4.public-14            	   32754	     36659 ns/op	    3378 B/op	      74 allocs/op
+BenchmarkCheck/paseto.v4.public-14            	   32696	     36913 ns/op	    3377 B/op	      74 allocs/op
+BenchmarkCheck/paseto.v4.public-14            	   33111	     36315 ns/op	    3377 B/op	      74 allocs/op
+BenchmarkCheck/paseto.v4.public-14            	   32847	     36400 ns/op	    3379 B/op	      74 allocs/op
+BenchmarkCheck/paseto.v4.public-14            	   32203	     36758 ns/op	    3378 B/op	      74 allocs/op
+BenchmarkCheck/paseto.v4.public-14            	   32518	     36357 ns/op	    3378 B/op	      74 allocs/op
+BenchmarkCheck/paseto.v4.public-14            	   32728	     36716 ns/op	    3378 B/op	      74 allocs/op
+BenchmarkCheck/paseto.v4.public-14            	   33152	     37117 ns/op	    3379 B/op	      74 allocs/op
+BenchmarkCgoCall-14                           	62076727	        17.75 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCgoCall-14                           	70336195	        17.53 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCgoCall-14                           	70609521	        17.52 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCgoCall-14                           	70551577	        17.32 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCgoCall-14                           	66653706	        17.45 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCgoCall-14                           	61591628	        17.41 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCgoCall-14                           	70508568	        17.53 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCgoCall-14                           	65995710	        17.49 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCgoCall-14                           	66490897	        17.92 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCgoCall-14                           	65144955	        17.36 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/Crdzbird/cb2/bindings/go/bench	271.949s

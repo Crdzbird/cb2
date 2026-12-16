@@ -387,37 +387,34 @@ release builds, 1000 operations per sample after 3 warmup samples, up to
 wall-clock time of one operation. `token-sizes` checks that every format
 verifies its own token and refuses a tampered copy, and prints the sizes.
 
-Measured on 2026-11-07 on an Apple M3 Max (14 cores, 36 GB), macOS
-26.6.2, Swift 6.4 (Xcode 27.0), with jwt-kit 5.7.1 (swift-crypto 4.5.2),
-swift-paseto 1.2.0 (swift-sodium at eeb18f6, CryptoSwift 1.10.0) and
-package-benchmark 1.37.0. cb2 0.1.0 linked `libcb2_c` from the CMake
-release build of this repository against Homebrew libsodium 1.0.22,
-BLAKE3 1.8.7, liboqs 0.16.0 and OpenSSL 3.6.4:
+Measured on 2026-12-16 on an Apple M3 Max (14 cores, 36 GB), macOS
+27.2.1, Swift 6.4.2 (Xcode 27.2), with jwt-kit 5.9.2 (swift-crypto
+5.3.0), swift-paseto 1.2.0 (swift-sodium at eeb18f6, CryptoSwift 1.10.0)
+and package-benchmark 1.44.0. cb2 0.5.0 is the XCFramework an app ships.
+Other work was running on the machine (load average about 30 on 14
+cores):
 
 | format | issue (us) | verify (us) | token bytes |
 |---|---:|---:|---:|
-| cb2.local | 8 | 12 | 430 |
-| cb3.local (compact) | 6 | 11 | 224 |
-| cb3.local (compact, claim table) | 7 | 11 | 191 |
-| JWT HS256 (jwt-kit) | 21 | 14 | 288 |
-| PASETO v4.local (swift-paseto) | 14 | 147 | 333 |
-| cb2.public (Ed25519 + ML-DSA-65) | 180 | 127 | 4,843 |
-| cb3.public (compact) | 175 | 125 | 4,637 |
-| JWT EdDSA (jwt-kit) | 125 | 61 | 331 |
-| JWT ES256 (jwt-kit) | 152 | 145 | 331 |
-| JWT ML-DSA-65 (jwt-kit) | 1,283 | 111 | 4,663 |
-| PASETO v4.public (swift-paseto) | 24 | 200 | 334 |
-
-On the XCFramework instead (static, liboqs in portable C, the build an
-app ships), cb2.local took 7 us to issue and 11 us to verify, and
-cb2.public 421 us to sign and 153 us to verify.
+| cb2.local | 5 | 8 | 430 |
+| cb3.local (compact) | 5 | 7 | 224 |
+| cb3.local (compact, claim table) | 4 | 7 | 191 |
+| JWT HS256 (jwt-kit) | 7 | 7 | 288 |
+| PASETO v4.local (swift-paseto) | 10 | 166 | 333 |
+| cb2.public (Ed25519 + ML-DSA-65) | 107 | 81 | 4,843 |
+| cb3.public (compact) | 106 | 80 | 4,637 |
+| JWT EdDSA (jwt-kit) | 83 | 39 | 331 |
+| JWT ES256 (jwt-kit) | 106 | 96 | 331 |
+| JWT ML-DSA-65 (jwt-kit) | 964 | 64 | 4,663 |
+| PASETO v4.public (swift-paseto) | 17 | 208 | 334 |
 
 What the numbers say, plainly:
 
 - cb2.public carries a post-quantum ML-DSA-65 signature next to the
   Ed25519 one, and a verifier checks both. It is expected to be larger
-  and slower than the classical-only formats, and it is: about 4.8 KB
-  against about 330 bytes, and 180 us to sign against 24 to 152 us. The
+  and slower than the classical-only formats. It is larger, about 4.8 KB
+  against about 330 bytes; it signs as fast as ES256 and slower than
+  Ed25519, and verifies faster than ES256. The
   closest comparison is jwt-kit's ML-DSA-65 (CryptoKit, macOS 26 only),
   which carries a post-quantum signature alone: cb2.public signed faster
   here and verified slightly slower.
@@ -425,12 +422,12 @@ What the numbers say, plainly:
   the footer binds the key id (85 bytes here); a key with
   `withoutKeyId()` writes none.
 - The compact cb3.local token is the smallest symmetric token here,
-  224 bytes against 288 for JWT HS256, and slightly faster than
-  cb2.local, since CBOR is shorter to write and read than JSON. The
+  224 bytes against 288 for JWT HS256, and verifies slightly faster
+  than cb2.local, since CBOR is shorter to write and read than JSON. The
   compact cb3.public saves about 200 bytes; the signatures dominate it.
   A claim table of the issuer and the audience takes 33 more bytes off
   cb3.local at no measurable cost.
-- About 9 of the 12 us of a cb2.local verify are the Swift layer (the
+- About 5 of the 8 us of a cb2.local verify are the Swift layer (the
   rules and claims as JSON, and the copies across the C boundary); the
   C++ library opens a typical token in about 3 us (docs/VERIFICATION.md).
 - jwt-kit's calls go through its `JWTKeyCollection` actor, which is how
@@ -438,19 +435,16 @@ What the numbers say, plainly:
 - These are one machine's numbers on one day. Run them on yours:
 
 ```sh
-cmake -S . -B build -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
-cmake --build build --target cb2_c
+bindings/swift/scripts/build-xcframework.sh
 cd bindings/swift/Benchmarks
-export BENCHMARK_DISABLE_JEMALLOC=true CB2_SWIFT_SYSTEM_LIBRARY=1
-LIB="$PWD/../../../build/bindings/c"
-swift package --disable-sandbox -Xlinker -L"$LIB" -Xlinker -rpath -Xlinker "$LIB" benchmark
-swift run -c release -Xlinker -L"$LIB" -Xlinker -rpath -Xlinker "$LIB" token-sizes
+export BENCHMARK_DISABLE_JEMALLOC=true
+swift package --disable-sandbox benchmark
+swift run -c release token-sizes
 ```
 
 `BENCHMARK_DISABLE_JEMALLOC` lets package-benchmark run without jemalloc
-installed; the benchmarks then report time and throughput only. Leave
-out `CB2_SWIFT_SYSTEM_LIBRARY` and the linker flags to measure the
-XCFramework instead. swift-paseto 1.2.0 tracks a branch of swift-sodium,
+installed; the benchmarks then report time and throughput only.
+swift-paseto 1.2.0 tracks a branch of swift-sodium,
 so the package pins it by the commit of its 1.2.0 tag, and
 `Package.resolved` is committed.
 

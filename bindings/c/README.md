@@ -344,34 +344,34 @@ Each figure is the median of 101 timed rounds after 0.3 seconds of
 warm-up, a round being as many calls as fill about 2 ms, in a release
 build. The token size is in bytes.
 
-Measured on 2026-11-07 on an Apple M3 Max (14 cores, 36 GB) under
-macOS 26.6.2, Apple clang 21.0.0, with libsodium 1.0.22, BLAKE3 1.8.7,
-liboqs 0.16.0, libcrypto 4.0.3, libjwt 3.6.1, jansson 2.15.1 and
+Measured on 2026-12-16 on an Apple M3 Max (14 cores, 36 GB) under
+macOS 27.2.1, Apple clang 21.0.0, with libsodium 1.0.22, BLAKE3 1.8.9,
+liboqs 0.17.0, libcrypto 4.1.0, libjwt 3.8.0, jansson 2.15.1 and
 libpaseto at commit 15540dc. Other work was running on the machine (load
-average about 5); a second run differed by up to 15% on the shared-key
-rows and by under 10% on the public-key rows.
+average about 25 on 14 cores).
 
 Shared key:
 
 | format | issue | check | issue (us) | check (us) | token (bytes) |
 |---|---|---|--:|--:|--:|
-| cb2.local | seal | open | 5.61 | 4.51 | 430 |
-| JWT HS256 | generate | verify | 5.53 | 7.13 | 285 |
-| PASETO v4.local | encrypt | decrypt | 5.55 | 8.49 | 344 |
+| cb2.local | seal | open | 3.50 | 2.68 | 430 |
+| JWT HS256 | generate | verify | 3.60 | 4.95 | 285 |
+| PASETO v4.local | encrypt | decrypt | 3.14 | 4.92 | 344 |
 
 Public key:
 
 | format | issue | check | issue (us) | check (us) | token (bytes) |
 |---|---|---|--:|--:|--:|
-| cb2.public (Ed25519 and ML-DSA-65) | sign | verify | 169.06 | 116.06 | 4,843 |
-| JWT EdDSA (Ed25519) | generate | verify | 42.56 | 111.41 | 328 |
-| JWT ES256 | generate | verify | 26.05 | 64.28 | 328 |
+| cb2.public (Ed25519 and ML-DSA-65) | sign | verify | 101.03 | 69.50 | 4,843 |
+| JWT EdDSA (Ed25519) | generate | verify | 29.94 | 83.91 | 328 |
+| JWT ES256 | generate | verify | 19.18 | 44.16 | 328 |
 | JWT ML-DSA-65 | not measured, see below | | | | |
-| PASETO v4.public (Ed25519) | sign | verify | 18.49 | 51.98 | 345 |
+| PASETO v4.public (Ed25519) | sign | verify | 13.18 | 37.19 | 345 |
 
-With a shared key the three issue at the same speed within the noise, and
-cb2 checks fastest, its rules included. With a key pair cb2 is the
-slowest to sign and about as fast to verify as libjwt's Ed25519, and its
+With a shared key the three issue within half a microsecond of each
+other, and cb2 checks in little more than half the time of the other
+two, its rules included. With a key pair cb2 is the
+slowest to sign but verifies faster than libjwt's Ed25519, and its
 token is the largest by far.
 
 Read these with three things in mind.
@@ -380,8 +380,8 @@ Read these with three things in mind.
   ML-DSA-65 signature next to the Ed25519 one, and both must verify, so
   that a token stays unforgeable if either scheme falls, including to a
   future quantum computer. ML-DSA-65 signatures are 3,309 bytes, which is
-  most of the 4.8 KB token. The classical formats here are faster and
-  about 14 times smaller, and none of them survives a quantum attack on
+  most of the 4.8 KB token. The classical formats here are faster to issue
+  and about 14 times smaller, and none of them survives a quantum attack on
   its signature.
 - **The formats do different work.** `cb2.local` and PASETO `v4.local`
   encrypt the claims; JWT HS256 only authenticates them, and anyone who
@@ -391,11 +391,11 @@ Read these with three things in mind.
 - **These are these libraries, not the formats in general.** libjwt's
   check parses the token with jansson and runs the signature through
   OpenSSL's generic interface on every call. A tighter JWS
-  implementation verifies Ed25519 in about 47 us on this machine; the
+  implementation verifies Ed25519 in about 33 us on this machine; the
   [root README](../../README.md#benchmark-in-detail) compares the formats
   on equal footing.
 
-`JWT ML-DSA-65` is listed but not measured: libjwt 3.6.1 from Homebrew,
+`JWT ML-DSA-65` is listed but not measured: libjwt 3.8.0 from Homebrew,
 where post-quantum JWS is marked experimental, refuses to generate the
 key. No figure is given rather than a guess.
 
@@ -412,6 +412,10 @@ jansson come from pkg-config (`brew install libjwt` on macOS). A
 competitor that is missing is reported as not measured. The benchmark is
 a separate target, off by default; JWT and PASETO are never dependencies
 of `libcb2_c`.
+
+`bench/compare.sh <git revision>` times this version against an older one
+in the same process, in alternating rounds. The result for 0.1.0 is in
+the [root README](../../README.md#speed-and-size).
 
 ## Build and development notes
 

@@ -84,35 +84,75 @@ Shared-key tokens, a 64-byte payload:
 
 | | open (verify) | create | token size | opens per second per core |
 |---|---:|---:|---:|---:|
-| cb2.local | 1.3 us | 2.7 us | 246 | about 750,000 |
-| PASETO v4.local | 2.4 us | 3.8 us | 245 | about 420,000 |
-| JWE dir A256GCM | 0.8 us | 2.7 us | 167 | about 1,300,000 |
-| JWS HS256 (readable, not encrypted) | 1.1 us | 1.2 us | 167 | about 870,000 |
+| cb2.local | 0.9 us | 2.0 us | 246 | about 1,130,000 |
+| PASETO v4.local | 1.4 us | 2.5 us | 245 | about 720,000 |
+| JWE dir A256GCM | 0.5 us | 2.0 us | 167 | about 1,950,000 |
+| JWS HS256 (readable, not encrypted) | 0.8 us | 0.8 us | 167 | about 1,320,000 |
 
 Through the claims layer, opening a typical cb2.local token and checking
-every rule takes about 2.8 us, about 350,000 tokens per second per core.
+every rule takes about 1.7 us, about 570,000 tokens per second per core.
 
 Key-pair tokens, a 64-byte payload:
 
 | | verify | sign | token size | verifications per second per core |
 |---|---:|---:|---:|---:|
-| cb2.public (Ed25519 + ML-DSA-65) | 113 us | 167 us | 4,659 | about 8,900 |
-| PASETO v4.public (Ed25519) | 50 us | 17 us | 246 | about 20,000 |
-| JWS EdDSA (Ed25519) | 47 us | 17 us | 210 | about 21,000 |
-| JWS ES256 (ECDSA P-256) | 58 us | 22 us | 210 | about 17,000 |
-| JWS RS256 (RSA-2048) | 17 us | 593 us | 466 | about 58,000 |
+| cb2.public (Ed25519 + ML-DSA-65) | 72 us | 102 us | 4,659 | about 14,000 |
+| PASETO v4.public (Ed25519) | 32 us | 12 us | 246 | about 31,000 |
+| JWS EdDSA (Ed25519) | 33 us | 12 us | 210 | about 31,000 |
+| JWS ES256 (ECDSA P-256) | 44 us | 16 us | 210 | about 23,000 |
+| JWS RS256 (RSA-2048) | 13 us | 438 us | 466 | about 79,000 |
 
 One request with a token tied to its client (the client makes a proof
 for `GET https://api.example/v1/me`, the server checks token and proof):
 
 | | bytes on the wire | client: make proof | server: check | checks per second per core |
 |---|---:|---:|---:|---:|
-| cb2.local bearer token, no proof | 321 | - | 2.7 us | about 370,000 |
-| cb2.local + local proof | 762 | 5.8 us | 7.3 us | about 137,000 |
-| JWT RS256 + DPoP ES256 | 1,061 | 25.9 us | 79 us | about 12,600 |
-| JWT ES256 + DPoP ES256 | 805 | 23.1 us | 120 us | about 8,400 |
-| cb2.local + public proof | 8,647 | 215 us | 167 us | about 6,000 |
-| cb2.public + public proof | 13,060 | 244 us | 313 us | about 3,200 |
+| cb2.local bearer token, no proof | 321 | - | 1.7 us | about 570,000 |
+| cb2.local + local proof | 762 | 3.4 us | 5.1 us | about 198,000 |
+| JWT RS256 + DPoP ES256 | 1,061 | 18.4 us | 61 us | about 16,400 |
+| JWT ES256 + DPoP ES256 | 805 | 18.0 us | 93 us | about 10,700 |
+| cb2.local + public proof | 8,647 | 125 us | 104 us | about 9,700 |
+| cb2.public + public proof | 13,060 | 143 us | 199 us | about 5,000 |
+
+The packages for other languages, each against the JWT and PASETO
+libraries of its language. Microseconds to issue and to check one token
+with the same claims, 2026-12-16, on a machine with other work running:
+
+| language | cb2.local | JWT HS256 | PASETO v4.local | cb2.public |
+|---|---:|---:|---:|---:|
+| [C](bindings/c/README.md#benchmarks) | 3.5 / 2.7 | 3.6 / 5.0 | 3.1 / 4.9 | 101 / 70 |
+| [Java](bindings/java/README.md#benchmarks) | 4.0 / 3.5 | 1.8 / 3.6 (Nimbus) | 6.7 / 6.0 | 102 / 75 |
+| [C#](bindings/dotnet/README.md#speed) | 4.6 / 4.6 | 1.4 / 2.4 | 11.3 / 12.7 | 110 / 78 |
+| [Go](bindings/go/README.md#benchmarks) | 4.7 / 5.1 | 2.6 / 3.0 | 3.7 / 5.1 | 107 / 75 |
+| [Swift](bindings/swift/README.md#benchmarks) | 5 / 8 | 7 / 7 | 10 / 166 | 107 / 81 |
+| [Node](bindings/js/README.md#benchmarks) | 5.5 / 6.0 | 16.6 / 15.5 | 33.7 / 29.0 | 329 / 160 |
+| [Dart](bindings/dart/README.md#benchmarks) | 6.0 / 6.6 | 23.0 / 21.6 | 92.7 / 82.2 | 109 / 101 |
+| [Python](bindings/python/README.md#benchmarks) | 7.2 / 9.4 | 9.0 / 22.2 | 13.3 / 19.2 | 114 / 84 |
+
+HS256 signs and does not encrypt, so anyone can read its claims. The
+linked pages have the other formats, the library versions and the sizes.
+
+Version 0.5.0 against 0.1.0, the same calls through the C library in
+alternating rounds (`bindings/c/bench/compare.sh d6411f5`). The old
+library is the build its README described, on Homebrew's libraries; the
+new one is the engine inside the packages:
+
+| call | 0.1.0 | 0.5.0 | change in time |
+|---|---:|---:|---:|
+| cb2.local seal | 4.32 us | 3.80 us | -12% |
+| cb2.local open | 3.48 us | 2.97 us | -14% |
+| cb3.local seal | 3.57 us | 3.55 us | the same |
+| cb3.local open | 2.67 us | 1.89 us | -30% |
+| cb2.public sign | 136 us | 109 us | -18% |
+| cb2.public verify | 90 us | 76 us | -16% |
+| local holder proof | 4.16 us | 3.50 us | -17% |
+| raw message of 1 KiB, seal / open | 4.14 / 2.89 us | 4.41 / 3.19 us | +7% / +10% |
+| raw message of 64 KiB, seal / open | 87 / 92 us | 136 / 142 us | +56% / +54% |
+
+Large raw messages are slower because the engine in the packages has no
+OpenSSL inside, whose ChaCha20 is faster than libsodium's on ARM
+processors. Tokens with claims are far below the 512 bytes where that
+starts to matter, and a C++ program with OpenSSL keeps the faster one.
 
 ### Where cb2 is ahead
 
@@ -132,11 +172,11 @@ for `GET https://api.example/v1/me`, the server checks token and proof):
   are read, the JSON reader is strict, and identifiers that hide
   invisible or right-to-left characters are refused on both ends.
 - **Faster shared-key tokens than PASETO.** `cb2.local` opens a small
-  token in 1.3 us against 2.4 us for `v4.local` written the same way,
-  and at 64 KiB it is twice as fast.
+  token in 0.9 us against 1.4 us for `v4.local` written the same way,
+  and at 64 KiB, in a build with OpenSSL, it is almost twice as fast.
 - **Stolen tokens can be made worthless, cheaply.** In the local holder
   mode a request carries a 762-byte token and proof, smaller than JWT
-  with DPoP, and the server checks both in 7.3 us, 11 to 16 times
+  with DPoP, and the server checks both in 5.1 us, 12 to 18 times
   faster than the DPoP rows.
 - **Encrypted by default.** A `cb2.local` token hides its claims; a JWT
   signed with HS256 shows them to anyone who sees the token.
@@ -154,14 +194,14 @@ for `GET https://api.example/v1/me`, the server checks token and proof):
   JWT and PASETO libraries have years of use and review behind them.
 - **Post-quantum tokens are big and slower.** A `cb2.public` token is
   about 4,700 characters against 210 to 250 for an Ed25519 JWT or
-  PASETO, and verifying it takes 113 us against about 50 us. A
+  PASETO, and verifying it takes 72 us against about 32 us. A
   `cb2.public` token tied to a client key is 8,290 characters, more
   than the 8 KB nginx allows for one header line by default.
 - **Some JWT forms are faster on small tokens.** JWE with AES-GCM and
-  HS256 open a 64-byte token in 0.8 and 1.1 us against 1.3 us for
+  HS256 open a 64-byte token in 0.5 and 0.8 us against 0.9 us for
   `cb2.local`, because they do less (no key split, and HS256 does not
-  encrypt). RSA verifies in 17 us, much faster than any other signature
-  here, though it signs 35 times slower than Ed25519.
+  encrypt). RSA verifies in 13 us, much faster than any other signature
+  here, though it signs 37 times slower than Ed25519.
 - **More dependencies in C++.** The headers need libsodium, BLAKE3,
   OpenSSL's libcrypto and, for the post-quantum parts, liboqs. The C
   library and the packages for other languages have what they need inside.
@@ -478,12 +518,12 @@ Tokens
 Nonce source
 
 - Every seal takes 32 fresh bytes from `randombytes_buf`, which by
-  default is the kernel (getentropy or getrandom), about 1.6 us per call
-  on this Mac and the larger part of a 64 B seal. An application that
+  default is the kernel (getentropy or getrandom), more than half the
+  time of a 64 B seal on this Mac. An application that
   wants that time back calls, once and before any cb2 function,
   `randombytes_set_implementation(&randombytes_internal_implementation)`:
   libsodium's own ChaCha20-based generator, seeded from the kernel,
-  reseeded on a schedule and after a fork, about 0.3 us per call. cb2
+  reseeded on a schedule and after a fork, which saves 1.2 us per token. cb2
   itself keeps no nonce state and makes no such choice; the trade, a
   generator state in process memory maintained by libsodium instead of a
   kernel call per token, belongs to the application. `cb2_playground
@@ -621,15 +661,17 @@ docs/VERIFICATION.md               the dated record of every verification run
 ## Benchmark in detail
 
 `cb2_bench` (`-DCB2_BUILD_BENCH=ON`), Release build, Apple clang 21,
-this Mac (Apple silicon), macOS 26.6, idle machine, 2026-11-04, after
-the ChaCha20 backend and the footer cache described below. Each
+an Apple M3 Max, macOS 27.2.1, 2026-12-16, with other work running on
+the machine (load average about 25 on 14 cores). Each
 cell is the median of seven repeats of at least 200 ms of back-to-back
 calls, in time per operation, of the allocating functions of every
 implementation: a payload of 64 B, 1 KiB or 64 KiB, a 44-byte footer
 where the format has one, an empty implicit assertion. libsodium 1.0.22,
-libblake3 1.8.7, liboqs 0.16.0 and OpenSSL 4.0.3 under every row. A
-second run agreed with this one within 13 percent in the worst cell and
-within 8 percent in most, with no row changing place; this is the first.
+BLAKE3 1.8.9, liboqs 0.17.0 and OpenSSL 4.1.0 are under every row. Every
+row is about a third faster than in the table of November 2026,
+cb2's and the others' alike, so that difference is the system and its
+libraries, not cb2; what changed in cb2 is the comparison of versions
+above.
 
 The PASETO v1 to v4, JWS and JWE rows are `bench/reference.hpp`: each
 construction written from its specification on libsodium and OpenSSL,
@@ -646,88 +688,86 @@ must, which favours JWT, not cb2.
 
 | implementation | token at 64 B | seal 64 B | seal 1 KiB | seal 64 KiB | open 64 B | open 1 KiB | open 64 KiB |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| cb2.local | 246 | 2713 ns | 5261 ns | 121.2 us | 1328 ns | 4280 ns | 128.0 us |
-| PASETO v4.local | 245 | 3779 ns | 7758 ns | 266.9 us | 2386 ns | 6364 ns | 266.8 us |
-| PASETO v3.local | 266 | 8995 ns | 10.6 us | 113.1 us | 7499 ns | 9095 ns | 114.2 us |
-| PASETO v2.local | 213 | 2926 ns | 7016 ns | 300.3 us | 972 ns | 3972 ns | 214.5 us |
-| PASETO v1.local | 266 | 10.2 us | 12.5 us | 172.2 us | 7559 ns | 9002 ns | 118.3 us |
-| JWE dir A256GCM | 167 | 2656 ns | 3339 ns | 45.4 us | 751 ns | 1463 ns | 44.6 us |
-| cb2.public (Ed25519 + ML-DSA-65) | 4659 | 166.7 us | 174.2 us | 623.3 us | 112.6 us | 116.2 us | 441.3 us |
-| PASETO v4.public (Ed25519) | 246 | 17.3 us | 23.2 us | 334.6 us | 50.3 us | 51.3 us | 230.3 us |
-| PASETO v3.public (ECDSA P-384) | 289 | 195.8 us | 196.3 us | 296.7 us | 396.6 us | 394.0 us | 503.7 us |
-| PASETO v2.public (Ed25519) | 246 | 18.5 us | 23.5 us | 333.1 us | 50.3 us | 53.1 us | 235.8 us |
-| PASETO v1.public (RSA-2048 PSS) | 502 | 639.6 us | 640.7 us | 739.8 us | 21.8 us | 23.0 us | 124.4 us |
-| JWS EdDSA (Ed25519) | 210 | 17.4 us | 23.0 us | 399.3 us | 47.1 us | 50.5 us | 252.8 us |
-| JWS ES256 (ECDSA P-256) | 210 | 21.5 us | 22.5 us | 97.8 us | 58.1 us | 59.8 us | 135.5 us |
-| JWS RS256 (RSA-2048) | 466 | 593.2 us | 595.6 us | 710.6 us | 17.3 us | 18.6 us | 98.8 us |
-| JWS HS256 (HMAC-SHA256) | 167 | 1191 ns | 2348 ns | 81.8 us | 1145 ns | 2324 ns | 81.4 us |
-| cipherbird v4.local | 245 | 2015 ns | 5849 ns | 259.6 us | 2020 ns | 6034 ns | 265.9 us |
-| cipherbird cb1.local | 246 | 1299 ns | 5365 ns | 213.2 us | 1272 ns | 5435 ns | 227.7 us |
+| cb2.local | 246 | 2004 ns | 3620 ns | 86.0 us | 887 ns | 2718 ns | 88.5 us |
+| PASETO v4.local | 245 | 2538 ns | 4831 ns | 157.4 us | 1392 ns | 3768 ns | 161.0 us |
+| PASETO v3.local | 266 | 6146 ns | 7104 ns | 78.0 us | 4882 ns | 6134 ns | 81.2 us |
+| PASETO v2.local | 213 | 1990 ns | 4594 ns | 176.7 us | 631 ns | 2535 ns | 128.8 us |
+| PASETO v1.local | 266 | 6699 ns | 8362 ns | 121.1 us | 4844 ns | 5975 ns | 81.8 us |
+| JWE dir A256GCM | 167 | 1955 ns | 2403 ns | 34.6 us | 514 ns | 999 ns | 34.0 us |
+| cb2.public (Ed25519 + ML-DSA-65) | 4659 | 102.4 us | 105.2 us | 403.5 us | 71.5 us | 74.6 us | 276.0 us |
+| PASETO v4.public (Ed25519) | 246 | 11.5 us | 15.0 us | 235.6 us | 32.2 us | 34.2 us | 159.9 us |
+| PASETO v3.public (ECDSA P-384) | 289 | 136.4 us | 136.4 us | 206.0 us | 277.9 us | 279.5 us | 344.8 us |
+| PASETO v2.public (Ed25519) | 246 | 11.6 us | 15.1 us | 229.1 us | 32.5 us | 34.3 us | 163.0 us |
+| PASETO v1.public (RSA-2048 PSS) | 502 | 449.1 us | 451.0 us | 525.4 us | 14.5 us | 16.0 us | 88.5 us |
+| JWS EdDSA (Ed25519) | 210 | 11.7 us | 16.2 us | 296.8 us | 32.5 us | 35.1 us | 185.7 us |
+| JWS ES256 (ECDSA P-256) | 210 | 15.7 us | 16.6 us | 70.0 us | 43.9 us | 43.8 us | 98.0 us |
+| JWS RS256 (RSA-2048) | 466 | 437.8 us | 442.4 us | 487.3 us | 12.6 us | 13.6 us | 69.0 us |
+| JWS HS256 (HMAC-SHA256) | 167 | 757 ns | 1542 ns | 57.1 us | 755 ns | 1562 ns | 56.5 us |
+| cipherbird v4.local | 245 | 1153 ns | 3357 ns | 149.4 us | 1087 ns | 3356 ns | 155.4 us |
+| cipherbird cb1.local | 246 | 809 ns | 3230 ns | 134.3 us | 758 ns | 3244 ns | 139.4 us |
 
 64 KiB throughput, seal / open, in MB/s:
 
 | implementation | seal | open |
 |---|---:|---:|
-| cb2.local | 516 | 488 |
-| PASETO v4.local | 234 | 234 |
-| PASETO v3.local | 553 | 547 |
-| PASETO v2.local | 208 | 291 |
-| PASETO v1.local | 363 | 528 |
-| JWE dir A256GCM | 1377 | 1401 |
-| cb2.public | 100 | 142 |
-| PASETO v4.public | 187 | 271 |
-| PASETO v3.public | 211 | 124 |
-| PASETO v2.public | 188 | 265 |
-| PASETO v1.public | 84 | 502 |
-| JWS EdDSA | 157 | 247 |
-| JWS ES256 | 639 | 461 |
-| JWS RS256 | 88 | 632 |
-| JWS HS256 | 764 | 768 |
-| cipherbird v4.local | 241 | 235 |
-| cipherbird cb1.local | 293 | 274 |
+| cb2.local | 727 | 706 |
+| PASETO v4.local | 397 | 388 |
+| PASETO v3.local | 802 | 770 |
+| PASETO v2.local | 354 | 485 |
+| PASETO v1.local | 516 | 764 |
+| JWE dir A256GCM | 1809 | 1839 |
+| cb2.public | 155 | 226 |
+| PASETO v4.public | 265 | 391 |
+| PASETO v3.public | 303 | 181 |
+| PASETO v2.public | 273 | 383 |
+| PASETO v1.public | 119 | 706 |
+| JWS EdDSA | 211 | 337 |
+| JWS ES256 | 892 | 638 |
+| JWS RS256 | 128 | 906 |
+| JWS HS256 | 1094 | 1106 |
+| cipherbird v4.local | 418 | 402 |
+| cipherbird cb1.local | 465 | 448 |
 
 Reading, local tokens. At the sizes tokens actually have, cb2.local
-sits with the fastest of the family: opening a 64 B token costs 1.3 us,
-against 2.4 us for v4.local written the same plain way, 2.0 us for the
-tuned v4.local, 1.0 us for v2.local (one AEAD call, no key split, and no
-key commitment) and about 7.5 us for v1.local and v3.local, whose
+sits with the fastest of the family: opening a 64 B token costs 0.9 us,
+against 1.4 us for v4.local written the same plain way, 1.1 us for the
+tuned v4.local, 0.6 us for v2.local (one AEAD call, no key split, and no
+key commitment) and about 4.9 us for v1.local and v3.local, whose
 HKDF-SHA384 split and HMAC-SHA384 tag cost more than the cipher at that
 size. HS256 and JWE A256GCM are cheaper still at 64 B because they do
-less: no key split, and for HS256 no encryption. Of the 1.3 us, the
-three primitive calls (the keyed BLAKE3 split, the keyed BLAKE3 tag over
-the 198-byte encoding, XChaCha20) are 1.0 us; the decoder, the footer
-compare and the buffers are the rest. At 64 KiB cb2 is the fastest of
+less: no key split, and for HS256 no encryption. Most of the 0.9 us is
+the three primitive calls (the keyed BLAKE3 split, the keyed BLAKE3 tag
+over the 198-byte encoding, XChaCha20); the decoder, the footer compare
+and the buffers are the rest. At 64 KiB cb2 is the fastest of
 the XChaCha20 family: a message of 512 bytes or more goes through
 OpenSSL's vectorised ChaCha20 under libsodium's HChaCha20 subkey, the
-same keystream, which halves the bulk cost against libsodium's plain C
-ChaCha20 on this CPU (v2 and v4 in the table still use it). AES-CTR in
-v1 and v3 and AES-GCM in JWE stay ahead because this CPU has AES in
+same keystream, which nearly halves the bulk cost against libsodium's
+plain C ChaCha20 on this CPU (v2 and v4 in the table still use it). The
+engines inside the packages have no OpenSSL and use libsodium's. AES-CTR
+in v1 and v3 and AES-GCM in JWE stay ahead because this CPU has AES in
 hardware; that is a choice of cipher, not of construction, and a 64 KiB
-token is not what the format is for. Seal costs 1.4 us more than open at
+token is not what the format is for. Seal costs 1.1 us more than open at
 64 B on the cb2 row, which is the per-token `randombytes_buf` call
 the design requires in place of a nonce batch (docs/SPEC.md section
 12, question 5); cb1.local shows the same construction with the batch.
 Through the claims layer, `Token::open` of a typical token costs
-about 2.8 us, of which the strict JSON parse is 0.8; the footer the key
-id is bound into is kept with the key, which took 0.3 us off that path,
+about 1.7 us; the footer the key id is bound into is kept with the key,
 and the JSON reader and the text checks copy and skip runs of plain
-ASCII in one step, which took 0.5 us off it and 17 us off a bound
-request whose cnf carries a 2.6 KB key.
+ASCII in one step.
 With `cb2_bench --fast-random`, the application opt-in for libsodium's
-own generator described under API reference, the same cb2.local row seals a 64 B
-token in 1489 ns and a 1 KiB one in 4136 ns, against 2736 and 5332 with
-the kernel source in the same session; open does not change.
+own generator described under API reference, the same cb2.local row seals
+a 64 B token in 873 ns and a 1 KiB one in 2529 ns, against 2023 and 3681
+with the kernel source right before; open does not change.
 
 Reading, public tokens. The post-quantum half is the whole difference:
-cb2.public signs in 167 us and verifies in 113 us where Ed25519 alone
-signs in 17 us and verifies in 50 us, and the token is 4659 bytes
+cb2.public signs in 102 us and verifies in 72 us where Ed25519 alone
+signs in 12 us and verifies in 32 us, and the token is 4659 bytes
 against 246. Against the rest of the field the hybrid is ordinary:
-signing is about 3.6 times cheaper than RSA-2048 (v1.public and RS256,
-around 600 us) and a little cheaper than ECDSA P-384 (v3.public, 196
-us), and verifying is 3.5 times cheaper than ECDSA P-384 and about five
+signing is about 4.3 times cheaper than RSA-2048 (v1.public and RS256,
+around 440 us) and a quarter cheaper than ECDSA P-384 (v3.public, 136
+us), and verifying is 3.9 times cheaper than ECDSA P-384 and about five
 times slower than RSA, which verifies fast and signs slowly. A
-cb2.public verification costs about what two ECDSA P-256 verifications
-cost. The size is the price that
+cb2.public verification costs less than two ECDSA P-256 verifications. The size is the price that
 matters: it is paid once per token in a service to service call, and
 it is why the local purpose is the one for sessions.
 
@@ -746,28 +786,25 @@ ES256, on the same reference code as the JWS rows: the server does the
 two signature checks, the `ath` hash and the `jkt` thumbprint, no JSON
 claim checks, and takes the client key as known instead of reading it
 from the proof header. They are a lower bound for JWT, as the JWS rows
-are. Same machine and libraries, 2026-11-06, after the ASCII fast path
-of the claims layer; in the same run the first table agreed with the
-one above within 8 percent in 101 of its 102 cells and within 9 percent
-in all.
+are. Same machine, libraries and run as the first table.
 
 | request | token | proof | on the wire | client: make proof | server: check token and proof |
 |---|---:|---:|---:|---:|---:|
-| cb2.local bearer, no proof | 321 | 0 | 321 | - | 2670 ns |
-| cb2.local bound + local proof | 405 | 357 | 762 | 5812 ns | 7325 ns |
-| cb2.local bound + holder proof | 3877 | 4770 | 8647 | 215.2 us | 166.7 us |
-| cb2.public bound + holder proof | 8290 | 4770 | 13060 | 244.3 us | 313.0 us |
-| JWT RS256 + DPoP ES256 | 582 | 479 | 1061 | 25.9 us | 79.2 us |
-| JWT ES256 + DPoP ES256 | 326 | 479 | 805 | 23.1 us | 119.6 us |
+| cb2.local bearer, no proof | 321 | 0 | 321 | - | 1744 ns |
+| cb2.local bound + local proof | 405 | 357 | 762 | 3434 ns | 5060 ns |
+| cb2.local bound + holder proof | 3877 | 4770 | 8647 | 125.1 us | 103.5 us |
+| cb2.public bound + holder proof | 8290 | 4770 | 13060 | 143.3 us | 198.6 us |
+| JWT RS256 + DPoP ES256 | 582 | 479 | 1061 | 18.4 us | 61.0 us |
+| JWT ES256 + DPoP ES256 | 326 | 479 | 805 | 18.0 us | 93.4 us |
 
 Reading, the local mode. A cb2.local token bound to a proof key is 84
 characters longer than the bearer token (the cnf claim, inside the
 encryption) and its proof is 357: 762 on the wire, less than either
-DPoP row. The client makes a proof in 5.8 us, a quarter of a DPoP
-proof; the server checks token and proof in 7.3 us, 4.7 us more than
-the bearer token and 11 to 16 times less than the DPoP rows. One core
-checks about 137,000 such requests a second, and a million cost about
-7 core-seconds and 0.8 GB of headers. The proof is a keyed BLAKE3
+DPoP row. The client makes a proof in 3.4 us, a fifth of a DPoP
+proof; the server checks token and proof in 5.1 us, 3.3 us more than
+the bearer token and 12 to 18 times less than the DPoP rows. One core
+checks about 198,000 such requests a second, and a million cost about
+5 core-seconds and 0.8 GB of headers. The proof is a keyed BLAKE3
 derivation and tag over the request claims and the access token text,
 with no signature, and the price is the one the local mode states: the
 proof key is shared by the issuer, the client and every verifier that
@@ -780,13 +817,13 @@ Reading, tokens bound to a client key pair. The binding costs what the
 client's hybrid key costs. The cnf claim carries the whole kcb2.public
 key, which takes the local token from 321 to 3877 characters, and the
 proof is a hybrid signature over the request, 4770 more. On the server
-a bound request costs 167 us against 2.7 us for the bearer token, 1.4
-times the ES256 + DPoP row and 2.1 times the RS256 + DPoP row; on the
-client the proof costs 215 us against 23 to 26 us for a DPoP proof; on
+a bound request costs 104 us against 1.7 us for the bearer token, 1.1
+times the ES256 + DPoP row and 1.7 times the RS256 + DPoP row; on the
+client the proof costs 125 us against 18 us for a DPoP proof; on
 the wire it is 8 to 11 times the bytes. At scale, one core checks about
-6,000 such requests a second against 8,400 to 12,600 for DPoP, and a
-million requests cost about 2.8 core-minutes of checking against 1.3 to
-2.0, and 8.6 GB of headers against about 1 GB. The proof changes on every
+9,700 such requests a second against 10,700 to 16,400 for DPoP, and a
+million requests cost about 1.7 core-minutes of checking against 1.0 to
+1.6, and 8.6 GB of headers against about 1 GB. The proof changes on every
 request, so HTTP/2 header compression cannot shrink it, and on a slow
 uplink the bytes cost more time than the checks. A bound cb2.public
 token is 8290 characters, more than the 8 KB nginx allows for one header
