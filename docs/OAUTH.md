@@ -12,7 +12,10 @@ alone, and they also work together:
 
 The packages `cb2-oauth` do this for servers. They use the established JWT
 library of each language, so the cb2 engine has no JWT code in it, and they
-all decide the cases of `oauth/vectors/cases.json` the same way.
+all decide the cases of `oauth/vectors/cases.json` the same way. There is one
+for [JavaScript](../oauth/js/README.md), [Python](../oauth/python/README.md),
+[Java and Kotlin](../oauth/java/README.md), [.NET](../oauth/dotnet/README.md)
+and [Go](../oauth/go/README.md).
 
 A client, such as an app or a browser, needs none of this. To a client an
 access token is a string to send along.
@@ -212,6 +215,10 @@ always. Without one it is refused.
 | Auth0 | the access token for an API you registered; without an API it is not a JWT | issuer `https://<tenant>/` with the slash, audience the identifier of the API, RS256, keys `https://<tenant>/.well-known/jwks.json`, type `JWT`, or `at+jwt` with the RFC 9068 profile |
 | Microsoft Entra | the access token for an API you registered, never one for Microsoft Graph | issuer `https://login.microsoftonline.com/<tenant id>/v2.0`, audience the client id of the API, RS256, keys `https://login.microsoftonline.com/<tenant id>/discovery/v2.0/keys`, type `JWT`. Name every tenant you let in |
 | Keycloak | the access token, with an audience mapper for your service | issuer the address of the realm, audience what the mapper adds, RS256, keys `<realm>/protocol/openid-connect/certs`, type `JWT`, or `at+jwt` when the client is set to RFC 9068 |
+
+`node oauth/providers.mjs try` in a clone of the repository exchanges a token
+of your own provider, given on standard input, and says what became of it.
+Only Keycloak has been tried with real tokens by this project.
 
 The `sub` of Entra is different for each app. To know the same person in
 two apps, make the subject from `tid` and `oid`.

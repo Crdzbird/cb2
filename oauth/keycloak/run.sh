@@ -6,19 +6,21 @@
 # usage: run.sh <command>...
 #
 # The command gets TOKENS, a JSON file with the access and ID tokens of each
-# client, and ISSUER, the address of the realm.
+# client, ISSUER, the address of the realm, and KEYCLOAK_CONTAINER, whose
+# network another container can join to reach it under the same address.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IMAGE=quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
 PORT="${KEYCLOAK_PORT:-18080}"
 NAME="cb2-oauth-keycloak-$$"
+export KEYCLOAK_CONTAINER="$NAME"
 export ISSUER="http://localhost:$PORT/realms/main"
 TOKENS="$(mktemp)"
 export TOKENS
 trap 'docker rm -f "$NAME" > /dev/null 2>&1 || true; rm -f "$TOKENS"' EXIT
 
-docker run -d --name "$NAME" -p "127.0.0.1:$PORT:8080" -v "$HERE/realm.json:/opt/keycloak/data/import/realm.json:ro" \
-    "$IMAGE" start-dev --import-realm > /dev/null
+docker run -d --name "$NAME" -p "127.0.0.1:$PORT:$PORT" -v "$HERE/realm.json:/opt/keycloak/data/import/realm.json:ro" \
+    "$IMAGE" start-dev --http-port="$PORT" --import-realm > /dev/null
 for _ in $(seq 90); do
     ! curl -fs "$ISSUER" > /dev/null 2>&1 || break
     sleep 2

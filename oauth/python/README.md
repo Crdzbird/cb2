@@ -61,6 +61,25 @@ claims = tokens.verify(issued.token, audience="orders", scope="read")
 With two providers each needs `subject`, so that a user of one cannot become
 a user of the other: `subject=lambda claims: "google|" + claims["sub"]`.
 
+### Signing in with Google
+
+Google's access tokens are not JWTs. Its ID token is, and it names your
+client:
+
+```python
+google = JwtIssuer(
+    issuer="https://accounts.google.com",
+    accepts="id_token",
+    audience="1234.apps.googleusercontent.com",
+    algorithms=["RS256"],
+    jwks_uri="https://www.googleapis.com/oauth2/v3/certs",
+    scopes=["read"],
+)
+session = Exchange(jwts=JwtVerifier([google]), tokens=tokens, audiences=["orders"]).exchange(
+    id_token, audience="orders", nonce=nonce_of_this_login
+)
+```
+
 ## Way 2: issue cb2 from your login server
 
 ```python

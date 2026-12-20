@@ -4,22 +4,42 @@ What was built, run and measured, and when, newest first. The README
 summarises it; this file keeps the detail. Everything ran on one Apple
 silicon Mac (M3 Max) unless an entry says otherwise.
 
-## 2026-12-20, cb2-oauth for JavaScript and Python
+## 2026-12-20, cb2-oauth in five languages
 
-oauth/vectors/cases.json has 37 JWTs of two made-up providers, 7 exchanges
+oauth/vectors/cases.json has 58 JWTs of five made-up providers, 9 exchanges
 and 6 access tokens, each with the answer docs/OAUTH.md asks for. Among the
 JWTs are alg none, the public key used as an HS256 secret, a key sent along
 in the header, another key under a known name, a claim changed after
-signing, ID tokens, and wrong issuers, audiences, types and times. Both
-packages give every answer: 60 tests in JavaScript with jose 6.3.1 (Node
-26), 69 in Python with PyJWT 2.15.1 (Python 3.12), with types checked by tsc
-and mypy --strict.
+signing, access tokens and ID tokens in place of each other, wrong nonces,
+and wrong issuers, audiences, types and times. All five packages give every
+answer. Only EdDSA is left out in .NET, whose JWT library does not have it.
 
-oauth/keycloak/run.sh started Keycloak 26.8.3 in Docker. Both packages
-exchanged its access tokens, in its usual form and in that of RFC 9068, and
-refused its ID tokens, a token without the audience of the service and one
-of the wrong type. An access token of 1,021 characters became a cb2 token of
-691. No other provider was tried.
+| language | JWT library | tests |
+|---|---|---|
+| JavaScript, Node 26 | jose 6.3.1 | 83, types with tsc |
+| Python 3.12 | PyJWT 2.15.1 | 94, ruff, mypy --strict |
+| Java 24, built for 17 | Nimbus JOSE+JWT 10.11.1 | 81 |
+| .NET 8 and 10, in Linux containers | Microsoft.IdentityModel 8.25.0 | 82 on each |
+| Go 1.27 | golang-jwt 5.4.0 | the same cases, with the race detector, staticcheck |
+
+The shared cases found one difference between the libraries: Nimbus reads a
+JSON list of pairs as an object. The Java package refuses it.
+
+**Keycloak.** oauth/keycloak/run.sh started Keycloak 26.8.3 in Docker. All
+five exchanged its access tokens, in its usual form and in that of RFC 9068,
+and refused its ID tokens and a token without the audience of the service.
+An access token of 1,021 characters became a cb2 token of 691.
+
+**Google, Auth0 and Microsoft Entra.** No account of these was used, so no
+real token of theirs was exchanged. What they put in their tokens was taken
+from their documentation on this day, and shared cases have the same shape.
+`node oauth/providers.mjs keys` read their live key lists (2, 2 and 6 keys)
+and got a token forged under the name of each key refused. That was done
+with the JavaScript package.
+
+Microsoft.IdentityModel 8.25.0 brings Microsoft.Bcl.Cryptography 10.0.2,
+which has CVE-2026-128145; the .NET package names 10.0.16, where it is
+fixed.
 
 ## 2026-12-16, benchmarks of 0.5.0
 

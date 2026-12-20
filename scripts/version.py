@@ -57,6 +57,11 @@ PLACES: list[tuple[str, str]] = [
     ("oauth/python/pyproject.toml", rf'(?m)^version = "{FOUND}"'),
     ("oauth/python/pyproject.toml", rf'"cb2>={FOUND}"'),
     ("oauth/python/README.md", rf"It is version {FOUND}, "),
+    ("oauth/java/README.md", rf"It is version {FOUND}, "),
+    ("oauth/java/README.md", rf"io\.github\.crdzbird:cb2-oauth:{FOUND}"),
+    ("oauth/dotnet/src/Cb2.OAuth/Cb2.OAuth.csproj", rf"<Version>{FOUND}</Version>"),
+    ("oauth/dotnet/README.md", rf"It is version {FOUND}, "),
+    ("oauth/go/go.mod", rf"cb2/bindings/go v{FOUND}"),
     ("Package.swift", rf"releases/download/v{FOUND}/"),
     ("bindings/swift/README.md", rf'from: "{FOUND}"'),
 ]

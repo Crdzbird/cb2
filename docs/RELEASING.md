@@ -23,6 +23,11 @@ with [the setup](#setup-before-the-first-release) at the end.
 | C | archives of the GitHub release | the release |
 | C++ | the tag `v<version>` | the tag |
 
+The packages of `cb2-oauth` in [oauth/](../oauth) belong to a release too.
+How to publish them is not written yet, and has to be before the first
+release. `oauth/go` needs a tag of its own, `oauth/go/v<version>`, made after
+that of `bindings/go`.
+
 ## 1. Prepare the version
 
 1. Write the version into `VERSION` and run `python3 scripts/version.py`.

@@ -676,7 +676,7 @@ site/                              the site: its pages, the sandbox and the buil
 docs/GUIDE.md                      what a token is and how to use one well, in plain words
 docs/FROM_JWT.md                   moving from JWT to cb2
 docs/OAUTH.md                      cb2 with OAuth and JWT: the three ways and their checks
-oauth/                             cb2-oauth, the package for that: js, python, the cases both answer, a Keycloak test
+oauth/                             cb2-oauth, the package for that in five languages, the cases all of them answer, a Keycloak test
 docs/MIGRATION.md                  moving a cb1 or PASETO v4 deployment to cb2
 docs/RELEASING.md                  how to make a release
 CHANGELOG.md                       what changed in each version

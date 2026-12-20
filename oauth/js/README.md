@@ -62,6 +62,26 @@ const claims = await tokens.verify(token, { audience: "orders", scope: "read" })
 With two providers each needs `subject`, so that a user of one cannot become
 a user of the other: `subject: ({ sub }) => "google|" + sub`.
 
+### Signing in with Google
+
+Google's access tokens are not JWTs. Its ID token is, and it names your
+client:
+
+```js
+const jwts = new JwtVerifier({
+    issuers: [{
+        issuer: "https://accounts.google.com",
+        accepts: "id_token",
+        audience: "1234.apps.googleusercontent.com",
+        algorithms: ["RS256"],
+        jwksUri: "https://www.googleapis.com/oauth2/v3/certs",
+        scopes: ["read"],
+    }],
+});
+const session = await new Exchange({ jwts, tokens, audiences: ["orders"] })
+    .exchange(idToken, { audience: "orders", nonce: nonceOfThisLogin });
+```
+
 ## Way 2: issue cb2 from your login server
 
 ```js

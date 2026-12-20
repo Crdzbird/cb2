@@ -430,6 +430,10 @@ jobs:
         with:
           path: .engine-cache
           key: engine-native-oauth-${{ hashFiles('scripts/engine/*.sh') }}
+      - name: The engines the packages load
+        run: |
+          bash scripts/engine/build_engines.sh linux-x86_64
+          bash scripts/engine/build_engines.sh --jni linux-x86_64
       - name: JavaScript
         working-directory: oauth/js
         run: |
@@ -445,9 +449,45 @@ jobs:
           "$RUNNER_TEMP/oauth/bin/ruff" format --check .
           "$RUNNER_TEMP/oauth/bin/mypy"
           "$RUNNER_TEMP/oauth/bin/pytest" -q
-      - name: Real tokens of a Keycloak server
-        working-directory: oauth/js
-        run: bash ../keycloak/run.sh bash -c 'node test/keycloak.mjs && cd ../python && "$RUNNER_TEMP/oauth/bin/python" tests/keycloak.py'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Java
+        working-directory: bindings/java
+        run: ./gradlew --no-daemon :cb2-oauth:build
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: .NET
+        run: dotnet test oauth/dotnet/tests/Cb2.OAuth.Tests -c Release
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: stable
+          cache-dependency-path: oauth/go/go.sum
+      - name: Go
+        working-directory: oauth/go
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -race ./...
+      - name: Real tokens of a Keycloak server, in every language
+        run: |
+          cat > "$RUNNER_TEMP/real.sh" << 'EOF'
+          set -euo pipefail
+          (cd oauth/js && node test/keycloak.mjs)
+          (cd oauth/python && "$RUNNER_TEMP/oauth/bin/python" tests/keycloak.py)
+          (cd oauth/go && go test -count=1 -run Keycloak -v .)
+          (cd bindings/java && ./gradlew --no-daemon :cb2-oauth:test --tests '*KeycloakTest')
+          dotnet test oauth/dotnet/tests/Cb2.OAuth.Tests -c Release --filter RealTokensOfKeycloak
+          EOF
+          bash oauth/keycloak/run.sh bash "$RUNNER_TEMP/real.sh"
+      - name: The key lists of Google, Auth0 and Entra
+        continue-on-error: true
+        run: node oauth/providers.mjs keys
 
   # The site as Pages publishes it: every page built, every link followed,
   # and the programs of its sandboxes run.

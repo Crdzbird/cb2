@@ -40,6 +40,9 @@ export const GROUPS = [
             { slug: "oauth", file: "docs/OAUTH.md", title: "The three ways" },
             { slug: "oauth-javascript", file: "oauth/js/README.md", title: "cb2-oauth for JavaScript" },
             { slug: "oauth-python", file: "oauth/python/README.md", title: "cb2-oauth for Python" },
+            { slug: "oauth-java", file: "oauth/java/README.md", title: "cb2-oauth for Java and Kotlin" },
+            { slug: "oauth-dotnet", file: "oauth/dotnet/README.md", title: "Cb2.OAuth for .NET" },
+            { slug: "oauth-go", file: "oauth/go/README.md", title: "cb2oauth for Go" },
         ],
     },
     {

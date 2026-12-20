@@ -31,9 +31,10 @@ opens, and every committed test vector is unchanged.
 
 ### With OAuth and JWT
 
-- `cb2-oauth`, a new package for servers in JavaScript and Python. It
-  exchanges the JWT of a login provider for a cb2 token, answers
-  introspection for cb2 access tokens, and hands out a JWT for a cb2 token.
+- `cb2-oauth`, a new package for servers in JavaScript, Python, Java and
+  Kotlin, C# and Go. It exchanges the JWT of a login provider for a cb2
+  token, answers introspection for cb2 access tokens, and hands out a JWT
+  for a cb2 token.
   [docs/OAUTH.md](docs/OAUTH.md) is its specification. The engine has no
   JWT code in it.
 
