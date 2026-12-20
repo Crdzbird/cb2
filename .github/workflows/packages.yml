@@ -214,7 +214,7 @@ jobs:
           - { php: 8.6-zts, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
     env:
-      IMAGE: php:${{ matrix.php }}
+      PHP_IMAGE: php:${{ matrix.php }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -223,18 +223,18 @@ jobs:
           path: packages
       - name: Build from the package, and the tests
         run: |
-          docker run --rm -v "$PWD:/cb2:ro" "$IMAGE" bash -c \
+          docker run --rm -v "$PWD:/cb2:ro" "$PHP_IMAGE" bash -c \
             'bash /cb2/bindings/php/scripts/check.sh /cb2/packages/php_cb2-*-src.tgz'
       - name: Install with PIE
         if: matrix.oauth
-        run: docker run --rm -v "$PWD:/cb2:ro" "$IMAGE" bash /cb2/bindings/php/scripts/check_pie.sh
+        run: docker run --rm -v "$PWD:/cb2:ro" "$PHP_IMAGE" bash /cb2/bindings/php/scripts/check_pie.sh
       - name: cb2-oauth, with the real tokens of a Keycloak server
         if: matrix.oauth
         run: |
           cat > "$RUNNER_TEMP/real.sh" << 'EOF'
           cp "$TOKENS" "$PWD/packages/tokens.json"
           docker run --rm --network "container:$KEYCLOAK_CONTAINER" -v "$PWD:/cb2:ro" -e COMPOSER_ALLOW_SUPERUSER=1 \
-            -e TOKENS=/cb2/packages/tokens.json -e ISSUER "$IMAGE" bash -c \
+            -e TOKENS=/cb2/packages/tokens.json -e ISSUER "$PHP_IMAGE" bash -c \
             'bash /cb2/oauth/php/scripts/check.sh /cb2/packages/php_cb2-*-src.tgz'
           EOF
           bash oauth/keycloak/run.sh bash "$RUNNER_TEMP/real.sh"
