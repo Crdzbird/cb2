@@ -108,6 +108,8 @@ jobs:
           docker run --rm -v "$PWD:/r:ro" python:3.12-alpine sh -c \
             "apk add -q bash cmake make g++ curl linux-headers perl binutils && \
              bash /r/bindings/python/scripts/check_sdist.sh /r/packages/cb2-*.tar.gz"
+      - name: The PHP extension for PIE
+        run: bash bindings/php/scripts/pack.sh packages
       - name: What was packed
         run: ls -l packages
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -177,12 +179,65 @@ jobs:
             *) wheel=win_amd64 ;;
           esac
           PYTHON=python bash bindings/python/scripts/check_wheel.sh packages/cb2-*"$wheel".whl
+      - name: The crate, packed and used from an empty project, and its tests
+        if: always()
+        run: |
+          bash bindings/rust/scripts/bundle_engines.sh
+          bash bindings/rust/scripts/check_crate.sh
+          cd bindings/rust && cargo test
+      - name: The PHP extension with the PHP of Homebrew
+        if: always() && runner.os == 'macOS'
+        run: |
+          brew install php
+          bash bindings/php/scripts/check.sh packages/php_cb2-*-src.tgz
       - name: The Go module as it is in git, then with the engines of this run
         if: always()
         run: |
           bash bindings/go/scripts/check_module.sh
           bash bindings/go/scripts/sync_engines.sh
           bash bindings/go/scripts/check_module.sh
+
+  # The PHP extension compiled against each PHP it supports, from the
+  # package PIE downloads, installed by PIE itself, and cb2-oauth over it.
+  php:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: 8.2-cli, runner: ubuntu-24.04 }
+          - { php: 8.3-cli, runner: ubuntu-24.04 }
+          - { php: 8.4-cli, runner: ubuntu-24.04, oauth: true }
+          - { php: 8.4-zts, runner: ubuntu-24.04-arm }
+          - { php: 8.5-cli, runner: ubuntu-24.04 }
+          - { php: 8.6-cli, runner: ubuntu-24.04 }
+          - { php: 8.6-zts, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    env:
+      PHP_IMAGE: php:${{ matrix.php }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: packages
+          path: packages
+      - name: Build from the package, and the tests
+        run: |
+          docker run --rm -v "$PWD:/cb2:ro" "$PHP_IMAGE" bash -c \
+            'bash /cb2/bindings/php/scripts/check.sh /cb2/packages/php_cb2-*-src.tgz'
+      - name: Install with PIE
+        if: matrix.oauth
+        run: docker run --rm -v "$PWD:/cb2:ro" "$PHP_IMAGE" bash /cb2/bindings/php/scripts/check_pie.sh
+      - name: cb2-oauth, with the real tokens of a Keycloak server
+        if: matrix.oauth
+        run: |
+          cat > "$RUNNER_TEMP/real.sh" << 'EOF'
+          cp "$TOKENS" "$PWD/packages/tokens.json"
+          docker run --rm --network "container:$KEYCLOAK_CONTAINER" -v "$PWD:/cb2:ro" -e COMPOSER_ALLOW_SUPERUSER=1 \
+            -e TOKENS=/cb2/packages/tokens.json -e ISSUER "$PHP_IMAGE" bash -c \
+            'bash /cb2/oauth/php/scripts/check.sh /cb2/packages/php_cb2-*-src.tgz'
+          EOF
+          bash oauth/keycloak/run.sh bash "$RUNNER_TEMP/real.sh"
 
   windows-c:
     needs: engines

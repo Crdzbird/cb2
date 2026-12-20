@@ -56,9 +56,11 @@ type JWTIssuer struct {
 	Accepts Kind
 	// Type is the typ of its tokens: at+jwt when empty, and JWT for ID tokens.
 	Type string
-	// Subject makes the subject of your token out of the claims. Required
-	// with more than one issuer, so that no user of one is taken for a user
-	// of another.
+	// Name goes before its users, as in google|123, so that no user of one
+	// provider is taken for a user of another.
+	Name string
+	// Subject makes the subject of your token itself, out of the claims. With
+	// more than one issuer each needs this or a Name of its own.
 	Subject func(claims map[string]any) string
 	// Clients are, for ID tokens, other clients of yours that may stand in
 	// azp, such as a phone app.
@@ -105,10 +107,12 @@ type JWTVerifier struct {
 // NewJWTVerifier makes a verifier for the providers you name.
 func NewJWTVerifier(issuers ...JWTIssuer) (*JWTVerifier, error) {
 	all := make(map[string]*provider, len(issuers))
+	names := map[string]bool{}
 	for _, given := range issuers {
-		if len(issuers) > 1 && given.Subject == nil {
-			return nil, errors.New("cb2oauth: with more than one issuer each needs Subject, so that no user of one is taken for a user of another")
+		if names[given.Name] || (len(issuers) > 1 && given.Subject == nil && given.Name == "") {
+			return nil, errors.New("cb2oauth: with more than one issuer each needs a Name of its own or Subject, so that no user of one is taken for a user of another")
 		}
+		names[given.Name] = given.Name != ""
 		prepared, err := prepare(given)
 		if err != nil {
 			return nil, err
@@ -190,6 +194,9 @@ func (v *JWTVerifier) Verify(ctx context.Context, token string, checks JWTChecks
 		return nil, refuse(reason)
 	}
 	subject := text(claims["sub"])
+	if issuer.Name != "" {
+		subject = issuer.Name + "|" + subject
+	}
 	if issuer.Subject != nil {
 		subject = issuer.Subject(claims)
 	}

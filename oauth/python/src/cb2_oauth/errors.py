@@ -16,3 +16,10 @@ class OAuthError(Exception):
         super().__init__(f"{code}: {reason}")
         self.code = code
         self.reason = reason
+
+    @property
+    def status(self) -> int:
+        """The HTTP status that goes with the code when a service refuses a request."""
+        return {"invalid_token": 401, "insufficient_scope": 403, "temporarily_unavailable": 503}.get(
+            self.code, 400
+        )

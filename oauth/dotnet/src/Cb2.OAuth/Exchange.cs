@@ -34,23 +34,30 @@ public sealed class Exchange
     /// <param name="cancellation">Stops fetching keys.</param>
     /// <returns>The new token.</returns>
     /// <exception cref="OAuthException">It is refused.</exception>
-    public async Task<Issued> ExchangeAsync(
-        string jwt, string? audience, string? scope = null, JwtChecks? checks = null, CancellationToken cancellation = default)
+    public Task<Issued> ExchangeAsync(
+        string jwt, string? audience, string? scope = null, JwtChecks? checks = null, CancellationToken cancellation = default) =>
+        SwapAsync(jwt, audience, new CallOptions { Scope = scope, Checks = checks }, cancellation);
+
+    /// <summary>Alters every token before it is made.</summary>
+    internal Func<Draft, JsonObject, Task>? Alter { get; init; }
+
+    internal async Task<Issued> SwapAsync(
+        string jwt, string? audience, CallOptions options, CancellationToken cancellation)
     {
         var service = Service.In(_services, audience);
-        var old = await _jwts.VerifyAsync(jwt, checks, cancellation).ConfigureAwait(false);
-        var claims = new JsonObject();
-        foreach (var name in _copy.Where(old.Claims.ContainsKey)) claims[name] = old.Claims[name]?.DeepClone();
+        var old = await _jwts.VerifyAsync(jwt, options.Checks, cancellation).ConfigureAwait(false);
+        var draft = new Draft(false, audience!, old.Subject, old.ClientId)
+        {
+            Scope = ScopeNames.Of(ScopeNames.Narrow(old.Scope, options.Scope, service.Scopes)),
+            Lifetime = service.Lifetime,
+        };
+        foreach (var name in _copy.Where(old.Claims.ContainsKey)) draft.Claims[name] = old.Claims[name]?.DeepClone();
+        await draft.ChangedAsync(old.Claims, Alter, options.Alter).ConfigureAwait(false);
         var origin = new JsonObject { ["iss"] = old.Issuer };
         if (old.Claims.Text("jti") is { } id) origin["jti"] = id;
-        claims["origin"] = origin;
-        var grant = new Grant(old.Subject, old.ClientId, audience!)
-        {
-            Scope = ScopeNames.Narrow(old.Scope, scope, service.Scopes),
-            NotAfter = DateTimeOffset.FromUnixTimeSeconds((long)Math.Min(old.Claims.Time("exp")!.Value, Never)),
-            Claims = claims,
-        };
-        return _tokens.Issue(service.Lifetime is { } lifetime ? grant with { Lifetime = lifetime } : grant);
+        draft.Claims["origin"] = origin;
+        var end = DateTimeOffset.FromUnixTimeSeconds((long)Math.Min(old.Claims.Time("exp")!.Value, Never));
+        return _tokens.Issue(draft.ToGrant() with { NotAfter = end });
     }
 
     /// <summary>The last second a date can be.</summary>

@@ -42,8 +42,9 @@ class JwtIssuer:
     signatures accepted, such as ["RS256"]. Give its keys as jwks_uri or
     jwks. accepts says which of its tokens are taken; "id_token" is for
     signing in. type is their typ, by default at+jwt, and JWT for ID tokens.
-    subject makes the subject of your token out of the claims; it is
-    required with more than one issuer.
+    name goes before its users, as in google|123, so that no user of one
+    provider is taken for one of another. subject makes the subject of your
+    token itself. With more than one issuer each needs one of the two.
 
     For ID tokens only: clients are other clients of yours that may stand in
     azp, such as a phone app, and scopes is what a user who signed in gets.
@@ -56,6 +57,7 @@ class JwtIssuer:
     jwks: Mapping[str, Any] | None = None
     accepts: Kind = "access_token"
     type: str | None = None
+    name: str | None = None
     subject: Callable[[Mapping[str, Any]], str] | None = None
     clients: Sequence[str] = ()
     scopes: Scopes = ()
@@ -213,9 +215,11 @@ class JwtVerifier:
         self._issuers = {given.issuer: _Issuer(given) for given in issuers}
         if not issuers or len(self._issuers) != len(issuers):
             raise ValueError("name each issuer once")
-        if len(issuers) > 1 and any(given.subject is None for given in issuers):
+        names = [given.name for given in issuers if given.name]
+        unnamed = any(given.subject is None and not given.name for given in issuers)
+        if len(set(names)) != len(names) or (len(issuers) > 1 and unnamed):
             raise ValueError(
-                "with more than one issuer each needs subject, "
+                "with more than one issuer each needs a name of its own or subject, "
                 "so that no user of one is taken for a user of another"
             )
         self._skew = clock_skew
@@ -240,8 +244,8 @@ class JwtVerifier:
         if len(token) > MAX_LENGTH:
             raise _refuse("too_large")
         header, payload = _unverified(token)
-        name = payload.get("iss")
-        issuer = self._issuers.get(name) if isinstance(name, str) else None
+        iss = payload.get("iss")
+        issuer = self._issuers.get(iss) if isinstance(iss, str) else None
         if issuer is None:
             raise _refuse("unknown_issuer")
         self._signed(token, header, issuer, kind)
@@ -250,11 +254,12 @@ class JwtVerifier:
         if issuer.given.audience not in (audiences if isinstance(audiences, list) else [audiences]):
             raise _refuse("audience")
         client_id = issuer.client(payload, proof_checked=proof_checked, nonce=nonce)
-        subject = issuer.given.subject
+        name, subject = issuer.given.name, issuer.given.subject
+        own = f"{name}|{payload['sub']}" if name else payload["sub"]
         return VerifiedJwt(
             claims=payload,
             issuer=issuer.given.issuer,
-            subject=subject(payload) if subject else payload["sub"],
+            subject=subject(payload) if subject else own,
             client_id=client_id,
             scope=issuer.scope(payload),
         )

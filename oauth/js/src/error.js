@@ -11,4 +11,9 @@ export class OAuthError extends Error {
         this.code = code;
         this.reason = reason;
     }
+
+    /** The HTTP status that goes with the code when a service refuses a request. */
+    get status() {
+        return { invalid_token: 401, insufficient_scope: 403, temporarily_unavailable: 503 }[this.code] ?? 400;
+    }
 }

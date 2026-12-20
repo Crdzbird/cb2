@@ -1,0 +1,23 @@
+The JWT of a login provider becomes a cb2 token of yours
+  in:  JWT from https://login.example: ana, for my-api, may read write
+  out: cb2 from https://me.example: login|ana, for orders, may read
+  billing opens it: refused, audience_mismatch
+  a forged JWT:     refused, signature
+
+The same, changed on the way
+  out: cb2 from https://me.example: user-1, for orders, may read print, role admin
+
+A cb2 token becomes a JWT for a partner, changed on the way
+  out: JWT from https://me.example: user-1, for https://partner.example, may read, role buyer
+
+A cb2 token becomes one for another service
+  out: cb2 from https://me.example: user-1, for billing, may read, role auditor
+
+Your own login makes a cb2 token
+  out: cb2 from https://me.example: ben, for orders, may read
+  orders asks about it:  active
+  billing asks about it: not active
+
+A request to your token endpoint
+  for orders:  200, Bearer cb2.local
+  for payroll: 400, invalid_target

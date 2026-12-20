@@ -5,7 +5,7 @@ person starts each step that publishes. No password, token or key is in
 this repository.
 
 A version that is published cannot be replaced on npm, PyPI, NuGet, Maven
-Central or pub.dev, and Go's proxy keeps a tag for ever. Make a new version
+Central, pub.dev or crates.io, and Go's proxy keeps a tag for ever. Make a new version
 instead of moving a tag. No version is out yet, so the first release starts
 with [the setup](#setup-before-the-first-release) at the end.
 
@@ -19,14 +19,14 @@ with [the setup](#setup-before-the-first-release) at the end.
 | Java, Kotlin, Android | Maven Central `io.github.crdzbird`: `cb2`, `cb2-kotlin`, `cb2-android` | `scripts/release/maven_central.sh` |
 | Dart, Flutter | pub.dev `cb2`, `cb2_flutter` | `dart pub publish`, `flutter pub publish` |
 | Go | the tag `bindings/go/v<version>` | the tag |
+| Rust | crates.io `cb2-token` | `cargo publish` |
+| PHP | Packagist `crdzbird/cb2`, for PIE | the tag `v<version>` and a file of the GitHub release |
 | Swift | the tag `v<version>` and a file of the GitHub release | the release |
 | C | archives of the GitHub release | the release |
 | C++ | the tag `v<version>` | the tag |
 
-The packages of `cb2-oauth` in [oauth/](../oauth) belong to a release too.
-How to publish them is not written yet, and has to be before the first
-release. `oauth/go` needs a tag of its own, `oauth/go/v<version>`, made after
-that of `bindings/go`.
+The packages of `cb2-oauth` in [oauth/](../oauth) belong to a release too,
+and go out [after the packages they build on](#5-publish-cb2-oauth).
 
 ## 1. Prepare the version
 
@@ -90,12 +90,14 @@ step 4 publish the files of that run, and GitHub keeps them for 90 days.
 
 ## 3. Tag and create the GitHub release
 
-Two tags on the same commit: `v<version>`, and `bindings/go/v<version>`,
-which is the one Go looks for. Attach to the release of `v<version>`:
+Three tags on the same commit: `v<version>`, and `bindings/go/v<version>` and
+`oauth/go/v<version>`, which are the ones Go looks for. Attach to the release of `v<version>`:
 
 - `Cb2C.xcframework.zip` from step 1. Until it is there, the Swift package
   does not resolve;
-- the C archives, from the artifacts `package-c-*` of the Packages run.
+- the C archives, from the artifacts `package-c-*` of the Packages run;
+- `php_cb2-v<version>-src.tgz`, from the artifact `packages` of that run. PIE
+  looks for exactly this name, and cannot install the extension without it.
 
 ## 4. Publish
 
@@ -146,7 +148,61 @@ eleven engines in the first one. For the second, pub remarks that
 `pubspec_overrides.yaml` replaces a dependency; that file is for this
 repository only.
 
-## 5. Try it as a user
+**crates.io.** The engines go into the crate first, and the second line uses
+the packed crate from an empty project:
+
+```bash
+bash bindings/rust/scripts/bundle_engines.sh
+```
+
+```bash
+bash bindings/rust/scripts/check_crate.sh
+```
+
+```bash
+(cd bindings/rust && cargo publish --allow-dirty)
+```
+
+`--allow-dirty` is for the engines, which git ignores.
+
+**Packagist** reads the tag by itself once the repository is registered there.
+
+## 5. Publish cb2-oauth
+
+Each needs the cb2 package of its language to be on the registry already:
+they name its version. No workflow does this yet, so it is by hand.
+
+```bash
+(cd oauth/js && npm publish --access public --provenance=false)
+```
+
+```bash
+(cd oauth/python && python -m build && python -m twine upload dist/*)
+```
+
+```bash
+dotnet pack oauth/dotnet/src/Cb2.OAuth -c Release -o packages && dotnet nuget push packages/Cb2.OAuth.*.nupkg --source https://api.nuget.org/v3/index.json --api-key "$NUGET_KEY"
+```
+
+```bash
+(cd oauth/rust && cargo publish)
+```
+
+- **Maven Central:** nothing to do. `cb2-oauth` is part of the Java build of
+  step 4 and goes out with it.
+- **Go:** the tag `oauth/go/v<version>` is all. Its `go.mod` names
+  `bindings/go` with the same version, so that tag has to be out first.
+- **PHP:** Packagist takes one package from a repository, and this one gives
+  the extension. `cb2-oauth` therefore needs a repository of its own,
+  `Crdzbird/cb2-oauth-php`, which holds nothing but `oauth/php`:
+
+  ```bash
+  git push git@github.com:Crdzbird/cb2-oauth-php.git "$(git subtree split --prefix oauth/php)":refs/heads/main
+  ```
+
+  Then tag that commit `v<version>` there.
+
+## 6. Try it as a user
 
 In an empty project for each language, install the package from its
 registry and run the quick start of its README. For Swift and Go this also
@@ -184,3 +240,8 @@ were free.
   macOS Keychain, and signs with gpg's default key, whose public half has to
   be on a key server.
 - **pub.dev:** `dart pub login`.
+- **crates.io:** `cargo login`, with a token made for the two crates. The name
+  `cb2` there is another project, so the crate is `cb2-token`.
+- **Packagist:** sign in with GitHub and submit
+  `https://github.com/Crdzbird/cb2`. It reads `composer.json` at the root. For
+  `cb2-oauth`, create the second repository named above and submit it too.

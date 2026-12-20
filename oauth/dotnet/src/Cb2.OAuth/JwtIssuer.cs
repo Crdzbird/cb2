@@ -37,8 +37,13 @@ public sealed record JwtIssuer
     public string? Type { get; init; }
 
     /// <summary>
-    /// Makes the subject of your token out of the claims. Required with more than one issuer, so that no user of one is
-    /// taken for a user of another.
+    /// Goes before its users, as in google|123, so that no user of one provider is taken for a user of another.
+    /// </summary>
+    public string? Name { get; init; }
+
+    /// <summary>
+    /// Makes the subject of your token itself, out of the claims. With more than one issuer each needs this or a
+    /// <see cref="Name"/> of its own.
     /// </summary>
     public Func<JsonObject, string>? Subject { get; init; }
 

@@ -1,0 +1,20 @@
+[package]
+name = "cb2-bench"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "cb2 against the usual JWT and PASETO crates"
+
+[dependencies]
+aws-lc-rs = "1"
+cb2-token = { path = ".." }
+jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
+pasetors = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+[workspace]

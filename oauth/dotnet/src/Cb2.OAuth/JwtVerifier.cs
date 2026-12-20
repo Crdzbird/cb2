@@ -22,7 +22,7 @@ public sealed class JwtVerifier
     private readonly TimeProvider _time;
 
     /// <summary>A verifier for the providers you name.</summary>
-    /// <param name="issuers">The providers; with more than one each needs a subject.</param>
+    /// <param name="issuers">The providers; with more than one each needs a name of its own or a subject.</param>
     /// <param name="time">The clock, for tests.</param>
     public JwtVerifier(IReadOnlyCollection<JwtIssuer> issuers, TimeProvider? time = null)
     {
@@ -30,10 +30,12 @@ public sealed class JwtVerifier
         _time = time ?? TimeProvider.System;
         if (issuers.Count == 0 || issuers.Select(issuer => issuer.Issuer).Distinct().Count() != issuers.Count)
             throw new ArgumentException("Name each issuer once.", nameof(issuers));
-        if (issuers.Count > 1 && issuers.Any(issuer => issuer.Subject is null))
+        var names = issuers.Select(issuer => issuer.Name).Where(name => !string.IsNullOrEmpty(name)).ToArray();
+        var unsure = issuers.Count > 1 && issuers.Any(issuer => issuer.Subject is null && string.IsNullOrEmpty(issuer.Name));
+        if (unsure || names.Distinct().Count() != names.Length)
         {
             throw new ArgumentException(
-                "With more than one issuer each needs Subject, so that no user of one is taken for a user of another.",
+                "With more than one issuer each needs a Name of its own or Subject, so that no user of one is taken for another.",
                 nameof(issuers));
         }
         foreach (var issuer in issuers) _providers[issuer.Issuer] = Prepare(issuer, _time);
@@ -63,8 +65,15 @@ public sealed class JwtVerifier
         RequireTimes(claims);
         if (!claims.Texts("aud").Contains(provider.Given.Audience)) throw OAuthException.Token("audience");
         var client = provider.SignsIn ? IdTokenClient(claims, provider, checks) : AccessTokenClient(claims, provider, checks);
-        return new(claims, provider.Given.Issuer, provider.Given.Subject?.Invoke(claims) ?? claims.Text("sub")!, client,
+        return new(claims, provider.Given.Issuer, Subject(provider.Given, claims), client,
             provider.SignsIn ? provider.Given.Scopes?.Invoke(claims).ToArray() ?? [] : Scope(claims));
+    }
+
+    private static string Subject(JwtIssuer given, JsonObject claims)
+    {
+        if (given.Subject is { } make) return make(claims);
+        var own = claims.Text("sub")!;
+        return string.IsNullOrEmpty(given.Name) ? own : $"{given.Name}|{own}";
     }
 
     private static Provider Prepare(JwtIssuer given, TimeProvider time)

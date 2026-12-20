@@ -15,6 +15,8 @@ export declare class OAuthError extends Error {
     constructor(code: OAuthErrorCode, reason: string, options?: ErrorOptions);
     readonly code: OAuthErrorCode;
     readonly reason: string;
+    /** 401, 403 or 503 for a service that refuses a request, and 400 for the rest. */
+    readonly status: number;
 }
 
 /** Finds a key by the id a token names. */
@@ -91,7 +93,9 @@ export interface JwtIssuer {
     clients?: readonly string[];
     /** For ID tokens: the scopes a user who signed in gets. */
     scopes?: readonly string[] | ((claims: JWTPayload) => string[]);
-    /** Makes the subject of your token; required with more than one issuer. */
+    /** Goes before the user, as in google|123, so that no user of one provider is taken for one of another. */
+    name?: string;
+    /** Makes the subject of your token itself. With more than one issuer each needs this or a name. */
     subject?: (claims: JWTPayload) => string;
 }
 
@@ -130,11 +134,31 @@ export type Services = readonly string[] | Readonly<Record<string, Service>>;
 export interface ExchangeOptions {
     audience?: string | null;
     scope?: string;
+    /** Changes this one token. */
+    change?: Change;
 }
+
+/** A token before it is made. Change it in place. */
+export interface Draft {
+    /** What it becomes. */
+    readonly kind: "cb2" | "jwt";
+    /** The service or partner it is for. */
+    readonly audience: string;
+    subject: string;
+    clientId: string;
+    scope: string[];
+    /** Seconds; undefined for the usual. It never ends later than the old token. */
+    lifetime?: number;
+    /** Claims of your own. */
+    claims: Record<string, unknown>;
+}
+
+/** Changes a token before it is made. claims are those of the old token, and empty for a new one. Throw to refuse. */
+export type Change = (draft: Draft, claims: Record<string, any>) => void | Promise<void>;
 
 /** Way 1: the JWT of a login provider becomes a cb2 token. */
 export declare class Exchange {
-    constructor(options: { jwts: JwtVerifier; tokens: AccessTokens; audiences: Services; copy?: readonly string[] });
+    constructor(options: { jwts: JwtVerifier; tokens: AccessTokens; audiences: Services; copy?: readonly string[]; change?: Change });
     exchange(jwt: string, options: ExchangeOptions & JwtChecks): Promise<Issued>;
 }
 
@@ -153,6 +177,7 @@ export declare class HandOut {
         signing: Signing;
         audiences: Services;
         copy?: readonly string[];
+        change?: Change;
         lifetime?: number;
         clock?: () => number;
     });
@@ -203,3 +228,82 @@ export declare function tokenEndpoint(
     form: string | URLSearchParams | Record<string, string>,
     ways: { exchange?: Exchange; handOut?: HandOut; nonce?: string },
 ): Promise<EndpointAnswer>;
+
+/** What a provider's settings leave open: anything of JwtIssuer. */
+export type ProviderOptions = Partial<JwtIssuer>;
+
+/** Google: its ID tokens, for your client. scopes is what a user who signed in gets. */
+export declare function google(clientId: string, options?: ProviderOptions): JwtIssuer;
+/** Auth0: the domain of your tenant and the identifier of your API. */
+export declare function auth0(domain: string, audience: string, options?: ProviderOptions): JwtIssuer;
+/** Microsoft Entra: one tenant you let in and the client id of your API. */
+export declare function entra(tenantId: string, audience: string, options?: ProviderOptions): JwtIssuer;
+/** Keycloak: the address of the realm and the audience its mapper adds. */
+export declare function keycloak(realm: string, audience: string, options?: ProviderOptions): JwtIssuer;
+
+interface BridgeCommon {
+    /** Your own name in the tokens. */
+    issuer: string;
+    /** The login providers whose JWTs you take. */
+    trust?: readonly JwtIssuer[];
+    /** What tokens may be for. */
+    services: Services;
+    /** Sees every token before it is made. */
+    change?: Change;
+    /** Seconds a new cb2 token lives, default 900. */
+    lifetime?: number;
+    /** Unix seconds, for tests. */
+    clock?: () => number;
+}
+
+export type BridgeOptions = BridgeCommon
+    & (
+        | {
+            /** The kcb2.local or kcb2.secret text of your key, or a list of which the first makes tokens. */
+            key: string | readonly string[];
+            keysAt?: undefined;
+        }
+        | {
+            /** For a service that only checks: the address of the issuer's publicKeys(). */
+            keysAt: string;
+            key?: undefined;
+        }
+    )
+    & (
+        | { partners?: undefined; signing?: undefined }
+        | {
+            /** The outside services that get a JWT. */
+            partners: Services;
+            /** A key pair made for this alone: a PKCS#8 text, a JWK or a key jose takes. */
+            signing: { key: string | Signing["key"]; keyId: string; algorithm: string };
+        }
+    );
+
+type BridgeRules = { rules?: VerifyOptions["rules"] };
+
+/** Everything behind one object: JWTs become cb2 tokens, cb2 tokens become JWTs, and either can be changed on the way. */
+export declare class Bridge {
+    constructor(cb2: Cb2, options: BridgeOptions);
+    /** A provider's JWT becomes a cb2 token for a service. */
+    fromJwt(jwt: string, service: string, options?: { scope?: string; change?: Change } & JwtChecks): Promise<string>;
+    /** A cb2 token becomes a JWT for a partner. */
+    toJwt(token: string, partner: string, options?: { scope?: string; change?: Change } & BridgeRules): Promise<string>;
+    /** A cb2 token becomes another one. It ends when the old one does. */
+    change(token: string, service: string, change?: Change, options?: { scope?: string } & BridgeRules): Promise<string>;
+    /** A new cb2 token for a user you signed in yourself. */
+    issue(
+        user: string,
+        service: string,
+        options?: { clientId?: string; scope?: string; lifetime?: number; cnf?: string; claims?: Record<string, unknown> },
+    ): Promise<string>;
+    /** The claims of a cb2 token or of an Authorization header with one. */
+    open(token: string | null | undefined, service: string, options?: { scope?: string } & BridgeRules): Promise<Claims>;
+    /** What to tell a service that asks whether a token is good. */
+    introspect(token: string, service: string): Promise<Introspection>;
+    /** Answers a request to a token endpoint in both directions. */
+    answer(form: string | URLSearchParams | Record<string, string>, options?: { nonce?: string }): Promise<EndpointAnswer>;
+    /** The public half of your signing key, for your partners. */
+    jwks(): Promise<JSONWebKeySet>;
+    /** Your public cb2 keys, for services that use keysAt. */
+    publicKeys(): KeyList;
+}

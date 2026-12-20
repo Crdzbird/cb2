@@ -1,0 +1,28 @@
+{
+    "name": "crdzbird/cb2",
+    "type": "php-ext",
+    "description": "cb2 tokens for PHP: shared-key and post-quantum signed tokens with the claim checks built in, with the engine inside",
+    "keywords": ["token", "jwt", "paseto", "post-quantum", "authentication"],
+    "homepage": "https://crdzbird.github.io/cb2/",
+    "license": "MIT",
+    "support": {
+        "issues": "https://github.com/Crdzbird/cb2/issues",
+        "source": "https://github.com/Crdzbird/cb2/tree/main/bindings/php"
+    },
+    "require": {
+        "php": ">=8.2"
+    },
+    "php-ext": {
+        "extension-name": "cb2",
+        "build-path": "bindings/php",
+        "download-url-method": ["pre-packaged-source", "composer-default"],
+        "os-families": ["linux", "darwin"],
+        "configure-options": [
+            {
+                "name": "with-cb2-library",
+                "description": "A folder with a libcb2_c of your own, for a platform the package has no engine for",
+                "needs-value": true
+            }
+        ]
+    }
+}

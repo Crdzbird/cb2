@@ -25,6 +25,7 @@ public final class HandOut {
     private final Map<String, Service> services;
     private final Clock clock;
     private final List<String> copy;
+    private Change change;
 
     /**
      * A hand-out. Its JWTs live five minutes unless the service says otherwise.
@@ -52,6 +53,17 @@ public final class HandOut {
     }
 
     /**
+     * Sets what sees every JWT before it is made, and may alter it. Set it before the first use.
+     *
+     * @param every the change
+     * @return this
+     */
+    public HandOut change(Change every) {
+        this.change = every;
+        return this;
+    }
+
+    /**
      * Swaps a cb2 access token.
      *
      * @param token the token
@@ -62,22 +74,32 @@ public final class HandOut {
      * @throws OAuthException when it is refused
      */
     public Issued exchange(String token, String audience, String scope, Rules rules) {
+        return swap(token, audience, scope, rules, null);
+    }
+
+    Issued swap(String token, String audience, String scope, Rules rules, Change only) {
         Service service = Service.in(services, audience);
         Map<String, Object> old = tokens.verifyAny(token, accepts, rules);
+        Draft draft = new Draft(true, audience, (String) old.get("sub"), (String) old.get("client_id"))
+                .scope(Scopes.narrow(AccessTokens.scopes(old), scope, service.scopes()))
+                .lifetime(service.lifetime() == null ? LIFETIME : service.lifetime());
+        copy.stream().filter(old::containsKey).forEach(name -> draft.claim(name, old.get(name)));
+        draft.changed(old, change, only);
         long now = clock.instant().getEpochSecond();
-        long lifetime = service.lifetime() == null ? LIFETIME : service.lifetime();
+        long lifetime = draft.lifetime() == null ? LIFETIME : draft.lifetime();
         long end = Math.min(now + lifetime, Introspection.seconds(old.get("exp")));
-        String names = String.join(" ", Scopes.narrow(AccessTokens.scopes(old), scope, service.scopes()));
-        Map<String, Object> claims = new LinkedHashMap<>();
-        copy.stream().filter(old::containsKey).forEach(name -> claims.put(name, old.get(name)));
+        if (end <= now) {
+            throw OAuthException.token("expired");
+        }
+        String names = draft.scopeText();
+        Map<String, Object> claims = new LinkedHashMap<>(draft.claims());
         claims.put("iss", signing.issuer());
-        claims.put("sub", old.get("sub"));
+        claims.put("sub", draft.subject());
         claims.put("aud", audience);
         claims.put("exp", end);
         claims.put("iat", now);
         claims.put("jti", UUID.randomUUID().toString());
-        claims.put("client_id", old.get("client_id"));
-        claims.remove("scope");
+        claims.put("client_id", draft.clientId());
         if (!names.isEmpty()) {
             claims.put("scope", names);
         }

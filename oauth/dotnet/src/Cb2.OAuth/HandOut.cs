@@ -59,25 +59,39 @@ public sealed class HandOut
     /// <param name="cancellation">Stops fetching keys.</param>
     /// <returns>The JWT.</returns>
     /// <exception cref="OAuthException">It is refused.</exception>
-    public async Task<Issued> ExchangeAsync(
-        string token, string? audience, string? scope = null, Rules? rules = null, CancellationToken cancellation = default)
+    public Task<Issued> ExchangeAsync(
+        string token, string? audience, string? scope = null, Rules? rules = null, CancellationToken cancellation = default) =>
+        SwapAsync(token, audience, new CallOptions { Scope = scope, Rules = rules }, cancellation);
+
+    /// <summary>Alters every JWT before it is made.</summary>
+    internal Func<Draft, JsonObject, Task>? Alter { get; init; }
+
+    internal async Task<Issued> SwapAsync(
+        string token, string? audience, CallOptions options, CancellationToken cancellation)
     {
         var service = Service.In(_services, audience);
-        var old = await _tokens.VerifyAnyAsync(token, _accepts, rules, cancellation).ConfigureAwait(false);
+        var old = await _tokens.VerifyAnyAsync(token, _accepts, options.Rules, cancellation).ConfigureAwait(false);
+        var has = ScopeNames.Of(old.Fields.Text("scope"));
+        var draft = new Draft(true, audience!, old.Subject!, old.Fields.Text("client_id")!)
+        {
+            Scope = ScopeNames.Of(ScopeNames.Narrow(has, options.Scope, service.Scopes)),
+            Lifetime = service.Lifetime,
+        };
+        foreach (var name in _copy.Where(old.Fields.ContainsKey)) draft.Claims[name] = old[name]?.DeepClone();
+        await draft.ChangedAsync(old.Fields, Alter, options.Alter).ConfigureAwait(false);
         var now = DateTimeOffset.FromUnixTimeSeconds(_time.GetUtcNow().ToUnixTimeSeconds());
-        var end = now + (service.Lifetime ?? Usual);
+        var end = now + (draft.Lifetime ?? Usual);
         if (old.ExpiresAt < end) end = old.ExpiresAt.Value;
-        var names = ScopeNames.Narrow(ScopeNames.Of(old.Fields.Text("scope")), scope, service.Scopes);
-        var claims = new JsonObject();
-        foreach (var name in _copy.Where(old.Fields.ContainsKey)) claims[name] = old[name]?.DeepClone();
+        if (end <= now) throw OAuthException.Token("expired");
+        var names = draft.ScopeText;
+        var claims = draft.Claims;
         claims["iss"] = _issuer;
-        claims["sub"] = old.Subject;
+        claims["sub"] = draft.Subject;
         claims["aud"] = audience;
         claims["exp"] = end.ToUnixTimeSeconds();
         claims["iat"] = now.ToUnixTimeSeconds();
         claims["jti"] = Guid.NewGuid().ToString();
-        claims["client_id"] = old["client_id"]?.DeepClone();
-        claims.Remove("scope");
+        claims["client_id"] = draft.ClientId;
         if (names.Length > 0) claims["scope"] = names;
         var header = new Dictionary<string, object> { ["typ"] = "at+jwt" };
         return new(Handler.CreateToken(claims.ToJsonString(), _signing, header), end - now, names);

@@ -4,10 +4,12 @@ import com.nimbusds.jose.util.Base64URL;
 import java.text.ParseException;
 import java.time.Clock;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -30,7 +32,7 @@ public final class JwtVerifier {
     /**
      * A verifier for the providers you name.
      *
-     * @param issuers the providers; with more than one each needs a subject
+     * @param issuers the providers; with more than one each needs a name of its own or a subject
      */
     public JwtVerifier(JwtIssuer... issuers) {
         this(Clock.systemUTC(), issuers);
@@ -40,16 +42,18 @@ public final class JwtVerifier {
      * A verifier with a clock of your own.
      *
      * @param clock the clock
-     * @param issuers the providers; with more than one each needs a subject
+     * @param issuers the providers; with more than one each needs a name of its own or a subject
      */
     public JwtVerifier(Clock clock, JwtIssuer... issuers) {
         this.clock = clock;
+        Set<String> names = new HashSet<>();
         for (JwtIssuer issuer : issuers) {
             if (issuer.algorithms.isEmpty() || issuer.keys == null) {
                 throw new IllegalArgumentException(issuer.name + " needs algorithms and keys");
             }
-            if (issuers.length > 1 && issuer.subject == null) {
-                throw new IllegalArgumentException("with more than one issuer each needs subject, "
+            boolean sure = issuer.prefix == null ? issuer.subject != null || issuers.length == 1 : names.add(issuer.prefix);
+            if (!sure) {
+                throw new IllegalArgumentException("with more than one issuer each needs a name of its own or subject, "
                         + "so that no user of one is taken for a user of another");
             }
             this.issuers.put(issuer.name, issuer);
@@ -82,7 +86,7 @@ public final class JwtVerifier {
             throw OAuthException.token("audience");
         }
         String client = issuer.signIn ? idTokenClient(jwt.claims, issuer, checks) : accessTokenClient(jwt.claims, issuer, checks);
-        String subject = issuer.subject == null ? (String) jwt.claims.get("sub") : issuer.subject.apply(jwt.claims);
+        String subject = issuer.subjectOf(jwt.claims);
         List<String> scope = issuer.signIn ? issuer.scopes.apply(jwt.claims) : scope(jwt.claims);
         return new VerifiedJwt(jwt.claims, issuer.name, subject, client, scope);
     }

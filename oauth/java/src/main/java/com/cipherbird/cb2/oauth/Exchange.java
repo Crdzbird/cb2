@@ -10,6 +10,7 @@ public final class Exchange {
     private final AccessTokens tokens;
     private final Map<String, Service> services;
     private final List<String> copy;
+    private Change change;
 
     /**
      * An exchange.
@@ -24,6 +25,17 @@ public final class Exchange {
         this.tokens = tokens;
         this.services = Service.required(services);
         this.copy = List.of(copy);
+    }
+
+    /**
+     * Sets what sees every token before it is made, and may alter it. Set it before the first use.
+     *
+     * @param every the change
+     * @return this
+     */
+    public Exchange change(Change every) {
+        this.change = every;
+        return this;
     }
 
     /**
@@ -49,16 +61,19 @@ public final class Exchange {
      * @throws OAuthException when it is refused
      */
     public Issued exchange(String jwt, String audience, String scope, JwtChecks checks) {
+        return swap(jwt, audience, scope, checks, null);
+    }
+
+    Issued swap(String jwt, String audience, String scope, JwtChecks checks, Change only) {
         Service service = Service.in(services, audience);
         VerifiedJwt old = jwts.verify(jwt, checks);
-        Grant grant = new Grant(old.subject(), old.clientId(), audience)
-                .scope(String.join(" ", Scopes.narrow(old.scope(), scope, service.scopes())))
-                .notAfter((long) Math.floor(((Number) old.claims().get("exp")).doubleValue()));
-        if (service.lifetime() != null) {
-            grant.lifetime(service.lifetime());
-        }
-        copy.stream().filter(old.claims()::containsKey).forEach(name -> grant.claim(name, old.claims().get(name)));
-        return tokens.issue(grant.claim("origin", origin(old)));
+        Draft draft = new Draft(false, audience, old.subject(), old.clientId())
+                .scope(Scopes.narrow(old.scope(), scope, service.scopes()))
+                .lifetime(service.lifetime());
+        copy.stream().filter(old.claims()::containsKey).forEach(name -> draft.claim(name, old.claims().get(name)));
+        return tokens.issue(draft.changed(old.claims(), change, only).grant()
+                .notAfter((long) Math.floor(((Number) old.claims().get("exp")).doubleValue()))
+                .claim("origin", origin(old)));
     }
 
     private static Map<String, Object> origin(VerifiedJwt old) {

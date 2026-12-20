@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{csp}}
+  <title>cb2 with OAuth and JWT, step by step</title>
+  <meta name="description" content="Follow a token between JWT and cb2, in both directions, and change it on the way. The tokens are real, and you can try to cheat.">
+  <link rel="canonical" href="https://crdzbird.github.io/cb2/oauth.html">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/oauth.css">
+  <script src="js/ready.js"></script>
+</head>
+<body>
+<a class="skip" href="#stage">Skip to the steps</a>
+{{header}}
+<main class="wrap ways">
+  <header>
+    <h1 class="head">cb2 with OAuth and JWT, step by step</h1>
+    <p>Choose your situation and follow the token. Click a step to see what is sent and what is inside. Then change the token on the way, or make something go wrong. The libraries run in this page, the tokens are real, and nothing leaves your browser.</p>
+  </header>
+  <div class="tool">
+    <div class="kinds" role="radiogroup" aria-label="Your situation">
+      <label><input type="radio" name="way" value="exchange" checked><span><b>Someone else signs your users in</b> Google, Auth0, Entra, Keycloak: their JWT becomes your cb2 token.</span></label>
+      <label><input type="radio" name="way" value="issue"><span><b>You run the login server</b> It hands out cb2 tokens from the start.</span></label>
+      <label><input type="radio" name="way" value="handOut"><span><b>An outside service wants a JWT</b> Your cb2 token becomes one.</span></label>
+    </div>
+    <div class="way-grid">
+      <section class="stage" id="stage" data-actors="4" aria-label="Who sends what to whom">
+        <ol class="actors" id="actors"><li>The app</li><li>Login provider</li><li>Your server</li><li>Orders</li></ol>
+        <ol class="steps" id="steps"></ol>
+        <p class="legend"><span class="jwt">JWT</span><span class="cb2">cb2 token</span><span class="plain">no token</span></p>
+      </section>
+      <section class="detail" id="detail" aria-live="polite" aria-labelledby="detail-name">
+        <p id="detail-who"></p>
+        <h2 id="detail-name">The libraries are loading</h2>
+        <p id="detail-why"></p>
+        <div id="detail-parts"></div>
+      </section>
+    </div>
+    <div class="attacks">
+      <p id="twists-title">Now try this</p>
+      <div class="twists" id="twists" role="group" aria-labelledby="twists-title"></div>
+    </div>
+  </div>
+  <p class="bench-more">The same in seven languages, to copy or to run: <a class="link-plain" href="docs/oauth.html">cb2 with OAuth and JWT</a>.</p>
+</main>
+{{footer}}
+<script type="module" src="js/oauth.js"></script>
+</body>
+</html>

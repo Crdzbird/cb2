@@ -1,0 +1,39 @@
+{
+    "name": "crdzbird/cb2-oauth",
+    "type": "library",
+    "description": "cb2 access tokens for OAuth: exchange the JWT of a login provider, issue cb2 from your own login server, or hand out a JWT",
+    "keywords": ["oauth", "jwt", "token", "token-exchange", "authentication", "post-quantum"],
+    "homepage": "https://crdzbird.github.io/cb2/docs/oauth.html",
+    "license": "MIT",
+    "support": {
+        "issues": "https://github.com/Crdzbird/cb2/issues",
+        "source": "https://github.com/Crdzbird/cb2/tree/main/oauth/php"
+    },
+    "require": {
+        "php": ">=8.2",
+        "ext-cb2": "^0.5",
+        "ext-json": "*",
+        "ext-openssl": "*",
+        "firebase/php-jwt": "^7.3",
+        "psr/simple-cache": "^1.0 || ^2.0 || ^3.0"
+    },
+    "require-dev": {
+        "phpseclib/phpseclib": "^3.0 || ^4.0.1",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5 || ^12.0 || ^13.0"
+    },
+    "suggest": {
+        "ext-sodium": "For providers that sign with EdDSA",
+        "phpseclib/phpseclib": "For providers that sign with PS256"
+    },
+    "autoload": {
+        "psr-4": { "Cb2\\OAuth\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "Cb2\\OAuth\\Tests\\": "tests/" }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse"
+    }
+}

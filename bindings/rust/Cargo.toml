@@ -1,0 +1,44 @@
+[package]
+name = "cb2-token"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.88"
+description = "cb2 tokens for Rust: shared-key and post-quantum signed tokens with the claim checks built in, with the engine inside"
+license = "MIT"
+repository = "https://github.com/Crdzbird/cb2"
+homepage = "https://crdzbird.github.io/cb2/"
+documentation = "https://docs.rs/cb2-token"
+readme = "README.md"
+keywords = ["token", "jwt", "paseto", "post-quantum", "authentication"]
+categories = ["authentication", "cryptography", "web-programming"]
+links = "cb2_c"
+build = "build.rs"
+include = [
+    "src/**",
+    "examples/**",
+    "engines/**",
+    "build.rs",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.txt",
+]
+
+[lib]
+name = "cb2"
+
+[dependencies]
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.145"
+zeroize = "1.8.2"
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_op_in_unsafe_fn = "deny"
+unreachable_pub = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu"]

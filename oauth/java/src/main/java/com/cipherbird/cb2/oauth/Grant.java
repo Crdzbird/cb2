@@ -6,7 +6,7 @@ import java.util.Set;
 
 /** What a new access token is to say. */
 public final class Grant {
-    private static final Set<String> OWN =
+    static final Set<String> OWN =
             Set.of("iss", "sub", "aud", "exp", "nbf", "iat", "jti", "cnf", "client_id", "scope");
 
     final String subject;

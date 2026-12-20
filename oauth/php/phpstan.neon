@@ -1,0 +1,4 @@
+parameters:
+    level: max
+    paths: [src]
+    scanFiles: [../../bindings/php/cb2.stub.php]
