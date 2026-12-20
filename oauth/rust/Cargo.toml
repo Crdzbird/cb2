@@ -1,0 +1,43 @@
+[package]
+name = "cb2-oauth"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.88"
+description = "cb2 access tokens for OAuth: exchange the JWT of a login provider, issue cb2 from your own login server, or hand out a JWT"
+license = "MIT"
+repository = "https://github.com/Crdzbird/cb2"
+homepage = "https://crdzbird.github.io/cb2/docs/oauth.html"
+readme = "README.md"
+keywords = ["oauth", "jwt", "token", "authentication", "token-exchange"]
+categories = ["authentication", "web-programming"]
+include = ["src/**", "examples/**", "README.md", "CHANGELOG.md", "LICENSE"]
+
+[features]
+default = ["aws_lc_rs"]
+# How jsonwebtoken does its cryptography. Choose one, the same as in the rest
+# of your program.
+aws_lc_rs = ["jsonwebtoken/aws_lc_rs"]
+rust_crypto = ["jsonwebtoken/rust_crypto"]
+
+[dependencies]
+base64 = "0.23"
+cb2-token = { version = "0.5.0", path = "../../bindings/rust" }
+jiff = { version = "1", default-features = false, features = ["std"] }
+jsonwebtoken = "12"
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["sync"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+aws-lc-rs = "1"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread"] }
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+unreachable_pub = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
