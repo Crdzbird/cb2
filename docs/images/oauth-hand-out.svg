@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 358" role="img" aria-label="Way 3. The orders service swaps its cb2 token at your server for a JWT and calls the partner with that.">
+<style>text{font-family:system-ui,sans-serif;font-size:16px;fill:#232323;text-anchor:middle}.a{font-weight:600}</style>
+<rect width="820" height="358" fill="#fff"/>
+<path d="M137 60V344" stroke="#b9b9b9" stroke-width="2"/>
+<rect x="59" y="16" width="156" height="44" fill="#232323"/>
+<text class="a" x="137" y="44" style="fill:#fff">Orders service</text>
+<path d="M410 60V344" stroke="#b9b9b9" stroke-width="2"/>
+<rect x="332" y="16" width="156" height="44" fill="#232323"/>
+<text class="a" x="410" y="44" style="fill:#fff">Your server</text>
+<path d="M683 60V344" stroke="#b9b9b9" stroke-width="2"/>
+<rect x="605" y="16" width="156" height="44" fill="#232323"/>
+<text class="a" x="683" y="44" style="fill:#fff">The partner</text>
+<path d="M143 96H388L404 116L388 136H143Z" fill="#a1ffcb"/>
+<text x="273" y="122">cb2 token, to swap</text>
+<path d="M404 158H159L143 178L159 198H404Z" fill="#ffd48a"/>
+<text x="273" y="184">JWT for the partner</text>
+<path d="M143 220H661L677 240L661 260H143Z" fill="#ffd48a"/>
+<text x="410" y="246">ship this, with the JWT</text>
+<path d="M677 282H159L143 302L159 322H677Z" fill="#e7e7e7"/>
+<text x="410" y="308">done</text>
+</svg>

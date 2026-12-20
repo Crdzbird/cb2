@@ -16,6 +16,11 @@ What is checked, and in which order, is written in
 This is a library for servers; a browser or an app only carries the token.
 It is version 0.5.0, and nobody but its author has reviewed it.
 
+New to this? [Follow a token step by step](https://crdzbird.github.io/cb2/oauth.html)
+in your browser, or read
+[one program that shows all three ways](https://github.com/Crdzbird/cb2/blob/main/oauth/java/src/example/java/ThreeWays.java).
+It runs without an account anywhere.
+
 ## Install
 
     implementation("io.github.crdzbird:cb2-oauth:0.5.0")

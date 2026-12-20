@@ -16,6 +16,11 @@ is checked, and in which order, is written in
 This is a package for servers; a browser or an app only carries the token.
 Nobody but its author has reviewed it.
 
+New to this? [Follow a token step by step](https://crdzbird.github.io/cb2/oauth.html)
+in your browser, or read
+[one program that shows all three ways](https://github.com/Crdzbird/cb2/blob/main/oauth/go/examples/threeways/main.go).
+It runs without an account anywhere.
+
 ## Install
 
     go get github.com/Crdzbird/cb2/oauth/go

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 482" role="img" aria-label="Way 2. The app signs in at your login server, gets a cb2 token and calls the orders service, which asks your login server whether the token is good.">
+<style>text{font-family:system-ui,sans-serif;font-size:16px;fill:#232323;text-anchor:middle}.a{font-weight:600}</style>
+<rect width="820" height="482" fill="#fff"/>
+<path d="M137 60V468" stroke="#b9b9b9" stroke-width="2"/>
+<rect x="59" y="16" width="156" height="44" fill="#232323"/>
+<text class="a" x="137" y="44" style="fill:#fff">The app</text>
+<path d="M410 60V468" stroke="#b9b9b9" stroke-width="2"/>
+<rect x="332" y="16" width="156" height="44" fill="#232323"/>
+<text class="a" x="410" y="44" style="fill:#fff">Your login server</text>
+<path d="M683 60V468" stroke="#b9b9b9" stroke-width="2"/>
+<rect x="605" y="16" width="156" height="44" fill="#232323"/>
+<text class="a" x="683" y="44" style="fill:#fff">Orders service</text>
+<path d="M143 96H388L404 116L388 136H143Z" fill="#e7e7e7"/>
+<text x="273" y="122">ben signs in</text>
+<path d="M404 158H159L143 178L159 198H404Z" fill="#a1ffcb"/>
+<text x="273" y="184">cb2 token for orders</text>
+<path d="M143 220H661L677 240L661 260H143Z" fill="#a1ffcb"/>
+<text x="410" y="246">show my orders, with the cb2 token</text>
+<path d="M677 282H432L416 302L432 322H677Z" fill="#a1ffcb"/>
+<text x="546" y="308">is this token good?</text>
+<path d="M416 344H661L677 364L661 384H416Z" fill="#e7e7e7"/>
+<text x="546" y="370">yes: ben may read</text>
+<path d="M677 406H159L143 426L159 446H677Z" fill="#e7e7e7"/>
+<text x="410" y="432">the orders of ben</text>
+</svg>

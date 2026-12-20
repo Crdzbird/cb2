@@ -1,24 +1,282 @@
 # cb2 with OAuth and JWT
 
-How to use cb2 where OAuth 2.0 is in play, without giving up the login
-provider or the JWT library you have. There are three ways. Each stands
-alone, and they also work together:
+Your users sign in with Google, Auth0, Entra or Keycloak, and those speak
+JWT. You can still use cb2 tokens for your own services. This page shows how,
+first with examples and then with every rule.
 
-| way | use it when | what changes |
+Each example is about the same small company. Its users have an **app**. Its
+**orders** service shows them their orders. A **partner** ships the goods.
+
+## Which way do you need
+
+| your situation | way | in one sentence |
 |---|---|---|
-| [Exchange](#way-1-exchange-a-jwt-for-a-cb2-token) | someone else signs your users in (Google, Auth0, Keycloak, Entra) | a server of yours swaps their JWT for a cb2 token; your services see only cb2 |
-| [Issue](#way-2-issue-cb2-from-your-own-login-server) | you run the login server | access tokens are cb2 from the start; services and gateways that do not know cb2 ask the login server |
-| [Hand out](#way-3-hand-out-a-jwt) | an outside service wants a JWT | a server of yours swaps a cb2 token for a short JWT made for that service |
+| someone else signs your users in | [1, exchange](#way-1-exchange-a-jwt-for-a-cb2-token) | their JWT goes in, your cb2 token comes out |
+| you run the login server yourself | [2, issue](#way-2-issue-cb2-from-your-own-login-server) | it hands out cb2 tokens from the start |
+| an outside service wants a JWT from you | [3, hand out](#way-3-hand-out-a-jwt) | your cb2 token goes in, a short JWT comes out |
 
-The packages `cb2-oauth` do this for servers. They use the established JWT
-library of each language, so the cb2 engine has no JWT code in it, and they
-all decide the cases of `oauth/vectors/cases.json` the same way. There is one
-for [JavaScript](../oauth/js/README.md), [Python](../oauth/python/README.md),
-[Java and Kotlin](../oauth/java/README.md), [.NET](../oauth/dotnet/README.md)
-and [Go](../oauth/go/README.md).
+Each works without the others. You can also
+[click through all three in your browser](https://crdzbird.github.io/cb2/oauth.html),
+with real tokens, and try to cheat.
 
-A client, such as an app or a browser, needs none of this. To a client an
-access token is a string to send along.
+## Way 1: exchange a JWT for a cb2 token
+
+![Way 1: the app signs in at the login provider and gets a JWT, swaps it at your server for a cb2 token, and calls the orders service with that.](images/oauth-exchange.svg)
+
+Ana signs in, and the provider gives the app this JWT. Read it as: ana may
+read and write in `my-api`, says login.example.
+
+```json
+{
+  "iss": "https://login.example",
+  "aud": "my-api",
+  "sub": "ana",
+  "client_id": "web",
+  "scope": "read write",
+  "exp": 1797770569
+}
+```
+
+Once, when your server starts, you say whose JWTs you trust and which of your
+services tokens may be for:
+
+```js
+const tokens = new AccessTokens(cb2, {
+    issuer: "https://me.example",
+    keys: [cb2.LocalKey.fromPaserk(process.env.CB2_KEY)],
+});
+const exchange = new Exchange({
+    jwts: new JwtVerifier({
+        issuers: [{
+            issuer: "https://login.example",
+            audience: "my-api",
+            algorithms: ["ES256"],
+            jwksUri: "https://login.example/keys",
+        }],
+    }),
+    tokens,
+    audiences: ["orders", "billing"],
+});
+```
+
+Then, for each sign-in, one call:
+
+```js
+const ana = await exchange.exchange(jwt, { audience: "orders", scope: "read" });
+```
+
+`ana.token` is `cb2.local.ScGa5oxSdzPDm14w...`, and this is inside. It is for
+one service, may only read, and ends when the JWT does:
+
+```json
+{
+  "iss": "https://me.example",
+  "aud": "orders",
+  "sub": "ana",
+  "client_id": "web",
+  "scope": "read",
+  "exp": "2026-12-20T12:42:49+00:00",
+  "iat": "2026-12-20T12:32:49+00:00",
+  "jti": "0b4b8957-76f8-4307-9485-f1072f832617",
+  "origin": { "iss": "https://login.example" }
+}
+```
+
+The orders service opens it, and that is all it has to know about logins:
+
+```js
+const claims = await tokens.verify(token, { audience: "orders", scope: "read" });
+console.log(`welcome ${claims.sub}`);
+```
+
+What happens when something is wrong:
+
+| someone tries | answer |
+|---|---|
+| a JWT signed with another key | refused, `signature` |
+| the ID token in place of the access token | refused, `type` or `id_token` |
+| a JWT that has ended | refused, `expired` |
+| more scopes than the JWT has | refused, `scope` |
+| the token for orders at the billing service | refused, `audience_mismatch` |
+
+### The same as an HTTP request
+
+If other programs of yours should swap tokens too, offer it as a token
+endpoint. They send:
+
+```http
+POST /token HTTP/1.1
+Host: me.example
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+&subject_token=eyJhbGciOiJFUzI1NiIs...
+&subject_token_type=urn:ietf:params:oauth:token-type:access_token
+&audience=orders
+&scope=read
+```
+
+Your handler authenticates the program that asks, then passes the body on:
+
+```js
+const { status, body } = await tokenEndpoint(form, { exchange });
+```
+
+and `body` is the JSON to answer with:
+
+```json
+{
+  "access_token": "cb2.local.HhiuCXUY88Xu5k0q...",
+  "issued_token_type": "urn:ietf:params:oauth:token-type:access_token",
+  "token_type": "Bearer",
+  "expires_in": 600,
+  "scope": "read"
+}
+```
+
+For a service you did not name it is status 400 and
+`{ "error": "invalid_target" }`.
+
+### With Google
+
+Google gives your server an ID token and no JWT to call services with. Say
+so, and give the nonce of the login:
+
+```js
+const google = {
+    issuer: "https://accounts.google.com",
+    accepts: "id_token",
+    audience: "1234.apps.googleusercontent.com",
+    algorithms: ["RS256"],
+    jwksUri: "https://www.googleapis.com/oauth2/v3/certs",
+    scopes: ["read"],
+};
+const signIn = new Exchange({ jwts: new JwtVerifier({ issuers: [google] }), tokens, audiences: ["orders"] });
+const session = await signIn.exchange(idToken, { audience: "orders", nonce });
+```
+
+The settings for Auth0, Entra and Keycloak are under [Providers](#providers).
+
+## Way 2: issue cb2 from your own login server
+
+![Way 2: the app signs in at your login server, gets a cb2 token and calls the orders service, which asks your login server whether the token is good.](images/oauth-issue.svg)
+
+Ben signed in, and your login server checked the password. It makes the
+token:
+
+```js
+const ben = tokens.issue({ subject: "ben", clientId: "web", audience: "orders", scope: "read" });
+```
+
+A service has two ways to check it. With the key it opens the token itself,
+as in way 1. Without the key, or without knowing cb2 at all, it asks your
+login server:
+
+```js
+const answer = await introspect(tokens, token, { audience: "orders" });
+```
+
+```json
+{
+  "active": true,
+  "token_type": "Bearer",
+  "iss": "https://me.example",
+  "sub": "ben",
+  "aud": "orders",
+  "client_id": "web",
+  "scope": "read",
+  "exp": 1797770569,
+  "iat": 1797769969,
+  "jti": "0b4b8957-76f8-4307-9485-f1072f832617"
+}
+```
+
+For a token that ended, is forged, or is for another service the answer is
+`{ "active": false }` and nothing more.
+
+## Way 3: hand out a JWT
+
+![Way 3: the orders service swaps its cb2 token at your server for a JWT and calls the partner with that.](images/oauth-hand-out.svg)
+
+The partner knows JWT and not cb2. You sign with a key pair made for this
+alone, and the partner gets its public half from you:
+
+```js
+const handOut = new HandOut({
+    tokens,
+    accepts: ["orders"],
+    signing: { issuer: "https://me.example", key: privateKey, keyId: "me-1", algorithm: "ES256" },
+    audiences: ["https://partner.example"],
+});
+const out = await handOut.exchange(ana.token, { audience: "https://partner.example" });
+```
+
+`out.token` is an ordinary JWT, good for five minutes:
+
+```json
+{
+  "iss": "https://me.example",
+  "aud": "https://partner.example",
+  "sub": "ana",
+  "client_id": "web",
+  "scope": "read",
+  "exp": 1797770269,
+  "iat": 1797769969,
+  "jti": "0bfd3837-3729-4c19-89bb-a039f4f9fdd9"
+}
+```
+
+## Run it yourself
+
+This is one program in seven languages. It has a made-up login provider
+inside, so it needs no account, and it goes through everything above. From a
+clone of the repository:
+
+| language | program | run it |
+|---|---|---|
+| JavaScript | [three-ways.mjs](../oauth/js/examples/three-ways.mjs) | `node examples/three-ways.mjs` in `oauth/js` |
+| Python | [three_ways.py](../oauth/python/examples/three_ways.py) | `python examples/three_ways.py` in `oauth/python` |
+| Java | [ThreeWays.java](../oauth/java/src/example/java/ThreeWays.java) | `./gradlew -q :cb2-oauth:threeWays` in `bindings/java` |
+| C# | [Program.cs](../oauth/dotnet/examples/ThreeWays/Program.cs) | `dotnet run --project examples/ThreeWays` in `oauth/dotnet` |
+| Go | [main.go](../oauth/go/examples/threeways/main.go) | `go run ./examples/threeways` in `oauth/go` |
+| Rust | [main.rs](../oauth/rust/examples/three_ways/main.rs) | `cargo run --example three_ways` in `oauth/rust` |
+| PHP | [three_ways.php](../oauth/php/examples/three_ways.php) | `php examples/three_ways.php` in `oauth/php` |
+
+All of them print this:
+
+```text
+Way 1: the JWT of a login provider becomes a cb2 token of yours
+  in:  JWT from https://login.example: ana, for my-api, may read write
+  out: cb2 from https://me.example: ana, for orders, may read
+  orders opens it:  welcome ana
+  billing opens it: refused, audience_mismatch
+  a forged JWT:     refused, signature
+
+Way 2: your own login server issues cb2
+  out: cb2 from https://me.example: ben, for orders, may read
+  orders asks about it:  active, ben may read
+  billing asks about it: not active
+
+Way 3: a cb2 token becomes a JWT for an outside service
+  in:  cb2 from https://me.example: ana, for orders, may read
+  out: JWT from https://me.example: ana, for https://partner.example, may read
+
+Way 1 as a request to a token endpoint
+  for orders:  200, Bearer cb2.local
+  for payroll: 400, invalid_target
+```
+
+Each package has its own page with how to install it:
+[JavaScript](../oauth/js/README.md), [Python](../oauth/python/README.md),
+[Java and Kotlin](../oauth/java/README.md), [.NET](../oauth/dotnet/README.md),
+[Go](../oauth/go/README.md), [Rust](../oauth/rust/README.md) and
+[PHP](../oauth/php/README.md). They use the established JWT library of each
+language, so the cb2 engine has no JWT code in it, and they all decide the
+cases of `oauth/vectors/cases.json` the same way. They are for servers: to an
+app or a browser a token is a string to send along.
+
+From here on this page is the reference: what is checked, in which order, and
+why.
 
 ## What stays JWT
 
@@ -64,7 +322,7 @@ as the other.
 services asks for two tokens, naming the service with `resource` (RFC 8707)
 or `audience` (RFC 8693).
 
-## Way 1: exchange a JWT for a cb2 token
+## What way 1 checks
 
 The JWT is checked in this order, and the first failure is the answer.
 Every implementation has to give the reason in the second column.
@@ -169,7 +427,7 @@ An exchange with an actor token (delegation) is not supported and refused
 as `invalid_request`. Your server has to authenticate the client before it
 calls the exchange.
 
-## Way 2: issue cb2 from your own login server
+## What way 2 answers
 
 Your login server makes the access token with the same function the exchange
 uses. A service checks it by itself with the key, or without knowing cb2:
@@ -192,7 +450,7 @@ until every service has fetched the list, then sign with it, and take the
 old one away when its last token has ended. This is not a JSON Web Key Set:
 no registered key type stands for the pair of Ed25519 and ML-DSA-65.
 
-## Way 3: hand out a JWT
+## What way 3 writes
 
 A cb2 token is opened, and a new JWT is made from its claims for one outside
 service, signed with a key pair of yours through your JWT library. It has

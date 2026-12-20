@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 482" role="img" aria-label="Way 1. The app signs in at the login provider and gets a JWT, swaps it at your server for a cb2 token, and calls the orders service with that.">
+<style>text{font-family:system-ui,sans-serif;font-size:16px;fill:#232323;text-anchor:middle}.a{font-weight:600}</style>
+<rect width="820" height="482" fill="#fff"/>
+<path d="M102 60V468" stroke="#b9b9b9" stroke-width="2"/>
+<rect x="24" y="16" width="156" height="44" fill="#232323"/>
+<text class="a" x="102" y="44" style="fill:#fff">The app</text>
+<path d="M308 60V468" stroke="#b9b9b9" stroke-width="2"/>
+<rect x="230" y="16" width="156" height="44" fill="#232323"/>
+<text class="a" x="308" y="44" style="fill:#fff">Login provider</text>
+<path d="M512 60V468" stroke="#b9b9b9" stroke-width="2"/>
+<rect x="434" y="16" width="156" height="44" fill="#232323"/>
+<text class="a" x="512" y="44" style="fill:#fff">Your server</text>
+<path d="M718 60V468" stroke="#b9b9b9" stroke-width="2"/>
+<rect x="640" y="16" width="156" height="44" fill="#232323"/>
+<text class="a" x="718" y="44" style="fill:#fff">Orders service</text>
+<path d="M108 96H286L302 116L286 136H108Z" fill="#e7e7e7"/>
+<text x="205" y="122">ana signs in</text>
+<path d="M302 158H124L108 178L124 198H302Z" fill="#ffd48a"/>
+<text x="205" y="184">JWT</text>
+<path d="M108 220H490L506 240L490 260H108Z" fill="#ffd48a"/>
+<text x="307" y="246">JWT, to swap for orders</text>
+<path d="M506 282H124L108 302L124 322H506Z" fill="#a1ffcb"/>
+<text x="307" y="308">cb2 token for orders</text>
+<path d="M108 344H696L712 364L696 384H108Z" fill="#a1ffcb"/>
+<text x="410" y="370">show my orders, with the cb2 token</text>
+<path d="M712 406H124L108 426L124 446H712Z" fill="#e7e7e7"/>
+<text x="410" y="432">the orders of ana</text>
+</svg>

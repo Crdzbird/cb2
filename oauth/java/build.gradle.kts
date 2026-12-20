@@ -42,6 +42,23 @@ tasks.jar {
     }
 }
 
+val example: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
+    runtimeClasspath += sourceSets.main.get().output + sourceSets.main.get().runtimeClasspath
+}
+
+tasks.register<JavaExec>("threeWays") {
+    description = "Runs the example with the three ways"
+    group = "application"
+    classpath = example.runtimeClasspath
+    mainClass = "ThreeWays"
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
+tasks.check {
+    dependsOn(example.compileJavaTaskName)
+}
+
 tasks.test {
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
