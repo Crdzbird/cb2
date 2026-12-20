@@ -160,6 +160,8 @@ the name in your own log, and keep the token out of it.
 | [Kotlin](../bindings/java/README.md#quick-start-in-kotlin) | `key.sealClaims(claims)` | `key.openClaims(token) { }` | `key.signClaims(claims)` | `key.verifyClaims(token) { }` |
 | [C#](../bindings/dotnet/README.md) | `Token.Seal(key, claims)` | `Token.Open(key, token, rules)` | `Token.Sign(key, claims)` | `Token.Verify(key, token, rules)` |
 | [Go](../bindings/go/README.md) | `TokenSeal(key, claims, nil)` | `TokenOpen(key, token, rules, nil)` | `TokenSign(key, claims, nil)` | `TokenVerify(key, token, rules, nil)` |
+| [Rust](../bindings/rust/README.md) | `token::seal(&key, &claims, b"")` | `token::open(&token, &key, &rules, b"")` | `token::sign(&key, &claims, b"")` | `token::verify(&token, &key, &rules, b"")` |
+| [PHP](../bindings/php/README.md) | `Token::seal($key, $claims)` | `Token::open($key, $token, $rules)` | `Token::sign($key, $claims)` | `Token::verify($key, $token, $rules)` |
 | [Swift](../bindings/swift/README.md) | `Token.seal(claims, key:)` | `Token.open(token, key:rules:)` | `Token.sign(claims, key:)` | `Token.verify(token, key:rules:)` |
 | [Dart](../bindings/dart/README.md), [Flutter](../bindings/flutter/cb2_flutter/README.md) | `Token.seal(key, claims)` | `Token.open(key, token, rules)` | `Token.sign(key, claims)` | `Token.verify(key, token, rules)` |
 | [C](../bindings/c/README.md) | `cb2_token_seal` | `cb2_token_open` | `cb2_token_sign` | `cb2_token_verify` |
@@ -171,8 +173,9 @@ Mind the order of the key and the token: it is not the same everywhere.
 
 If Google, Auth0, Keycloak or another provider signs your users in, its
 tokens are JWTs. Your server can exchange them for cb2 tokens, and the rest
-of your system sees only cb2. [cb2 with OAuth and JWT](OAUTH.md) has that
-way and two more, with a package for servers.
+of your system sees only cb2. [cb2 with OAuth and JWT](OAUTH.md) shows that
+way and two more with examples, and there is a package for servers. Or
+[follow a token step by step](https://crdzbird.github.io/cb2/oauth.html).
 
 ## Before you go live
 

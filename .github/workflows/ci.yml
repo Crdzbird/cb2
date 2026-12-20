@@ -475,6 +475,14 @@ jobs:
           test -z "$(gofmt -l .)"
           go vet ./...
           go test -race ./...
+      - name: Rust
+        working-directory: oauth/rust
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+      - name: The example, which prints the same in every language
+        run: PYTHON="$RUNNER_TEMP/oauth/bin/python" bash oauth/examples.sh js python java dotnet go rust
       - name: Real tokens of a Keycloak server, in every language
         run: |
           cat > "$RUNNER_TEMP/real.sh" << 'EOF'
@@ -482,6 +490,7 @@ jobs:
           (cd oauth/js && node test/keycloak.mjs)
           (cd oauth/python && "$RUNNER_TEMP/oauth/bin/python" tests/keycloak.py)
           (cd oauth/go && go test -count=1 -run Keycloak -v .)
+          (cd oauth/rust && cargo test keycloak -- --nocapture | grep 'real tokens of Keycloak are exchanged')
           (cd bindings/java && ./gradlew --no-daemon :cb2-oauth:test --tests '*KeycloakTest')
           dotnet test oauth/dotnet/tests/Cb2.OAuth.Tests -c Release --filter RealTokensOfKeycloak
           EOF
@@ -489,6 +498,38 @@ jobs:
       - name: The key lists of Google, Auth0 and Entra
         continue-on-error: true
         run: node oauth/providers.mjs keys
+
+  # The crate, on the oldest Rust it supports and on the current one. The
+  # packed crate on every platform is in packages.yml, and so is PHP.
+  rust:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: bindings/rust
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Cache the engine's dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .engine-cache
+          key: engine-native-oauth-${{ hashFiles('scripts/engine/*.sh') }}
+      - name: The engine
+        run: bash ../../scripts/engine/build_engines.sh linux-x86_64
+      - name: Format, lints, documentation and tests
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+          cargo test
+      - name: A quick smoke run of the benchmark against jsonwebtoken and pasetors
+        working-directory: bindings/rust/bench
+        run: |
+          cargo fmt --check
+          cargo run --release -- --smoke
+      - name: The oldest Rust it supports
+        run: |
+          rustup toolchain install 1.88 --profile minimal
+          cargo +1.88 test --target-dir "$RUNNER_TEMP/oldest"
 
   # The site as Pages publishes it: every page built, every link followed,
   # and the programs of its sandboxes run.

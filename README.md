@@ -126,6 +126,8 @@ with the same claims, 2026-12-16, on a machine with other work running:
 | [Java](bindings/java/README.md#benchmarks) | 4.0 / 3.5 | 1.8 / 3.6 (Nimbus) | 6.7 / 6.0 | 102 / 75 |
 | [C#](bindings/dotnet/README.md#speed) | 4.6 / 4.6 | 1.4 / 2.4 | 11.3 / 12.7 | 110 / 78 |
 | [Go](bindings/go/README.md#benchmarks) | 4.7 / 5.1 | 2.6 / 3.0 | 3.7 / 5.1 | 107 / 75 |
+| [Rust](bindings/rust/README.md#speed), 2026-12-20 | 3.7 / 3.6 | 0.8 / 1.2 | 3.8 / 3.4 | 100 / 72 |
+| [PHP](bindings/php/README.md#speed), 2026-12-20, in a container | 2.8 / 4.5 | 3.8 / 5.1 | 5.0 / 21.0 | 121 / 95 |
 | [Swift](bindings/swift/README.md#benchmarks) | 5 / 8 | 7 / 7 | 10 / 166 | 107 / 81 |
 | [Node](bindings/js/README.md#benchmarks) | 5.5 / 6.0 | 16.6 / 15.5 | 33.7 / 29.0 | 329 / 160 |
 | [Dart](bindings/dart/README.md#benchmarks) | 6.0 / 6.6 | 23.0 / 21.6 | 92.7 / 82.2 | 109 / 101 |
@@ -613,6 +615,8 @@ tests mirroring the C test.
 | C | `bindings/c` | the ABI itself, installable with CMake and pkg-config, with a benchmark against libjwt and libpaseto | `cb2_c_test`, and the example built against an install through both |
 | Python | `bindings/python` | a typed package over `libcb2_c` through ctypes: wheels with the engine inside for macOS, Linux and Windows, and a source distribution that compiles it elsewhere, with an http.server example and a pyperf benchmark against PyJWT and pyseto | 41 pytest cases, the example and `mypy --strict` against the wheel installed in a fresh environment; ruff; the benchmark as a one-value smoke run |
 | Go | `bindings/go` | a cgo module, `github.com/Crdzbird/cb2/bindings/go`, with a static engine for macOS, Linux and Windows inside, callbacks through exported trampolines; an HTTP service with holder proofs and a CLI as examples; a separate benchmark module against golang-jwt and go-paseto, with results in its README | `go vet`, staticcheck, `go test -race` with runnable examples, the example service driven with curl, the benchmark once |
+| Rust | `bindings/rust` | the crate `cb2-token`, used as `cb2`: safe Rust over the static engine, which is inside the crate for macOS and Linux and beside the program as a DLL on Windows; claims through serde, checks as closures; a benchmark against jsonwebtoken and pasetors | 17 tests, among them every committed vector, and the README's programs; clippy; the packed crate used from an empty project; Rust 1.88 on Linux, the Windows build under Wine |
+| PHP | `bindings/php` | a native extension, `cb2`, installed with PIE: typed classes over the static engine, for PHP 8.2 to 8.6 on Linux and macOS, with and without thread safety; `composer.json` at the root is its package; a benchmark against firebase/php-jwt and paragonie/paseto | 312 checks, among them every committed vector, on each PHP version and under Valgrind; an installation through PIE; Alpine with a library of its own |
 | JavaScript and Node | `bindings/js` | the npm package `cb2`: the C ABI compiled to WebAssembly with Emscripten, one module for Node and browsers, ES module and CommonJS entries with TypeScript declarations, callbacks through the wasm table; a Node login server and a browser page as examples, and a benchmark against jose (JWT) and PASETO v4 in Node and a browser | `node --test`, `tsc` over typed consumers, arethetypeswrong, the packed tarball from ES modules and CommonJS, the examples with curl and headless Chrome |
 | C# and .NET | `bindings/dotnet` | the NuGet package `Cb2` for .NET 8 and later: typed claims and rules over the C ABI, keys as safe handles, and the engines for macOS, Linux and Windows inside the package; trimming and native AOT; a benchmark against Microsoft.IdentityModel (JWT) and Paseto.Core | 57 xUnit cases, among them every committed vector; the finished package installed into an empty project, also compiled ahead of time |
 | Java | `bindings/java/cb2` | a Gradle library and Java module, `com.cipherbird.cb2`: one jar with the engines for macOS, Linux and Windows inside, loaded from it or from java.library.path | 35 JUnit 5 cases, run against both loading paths; the finished jar alone on clean Linux images; an HTTP token service example; JMH benchmarks against JJWT, Nimbus and paseto4j |
@@ -666,7 +670,7 @@ bench/                             bench_main.cpp; reference.hpp, PASETO v1 to v
 docs/PROTOCOL.md                   the normative format for implementers, the vector file format, worked examples
 tools/check_vectors.py             an independent Python implementation that checks tests/vectors against docs/PROTOCOL.md alone
 bindings/c                         the C ABI (cb2_c.h, and cb2_c.cpp, the one file to compile) and its test; what every bridge below uses
-bindings/python, go, js, dotnet, java, android, swift, dart, flutter   the language bridges, each with a README and tests
+bindings/python, go, js, dotnet, java, android, rust, php, swift, dart, flutter   the language bridges, each with a README and tests
 scripts/engine/                    the pinned dependencies and the engines of every target, with their size limits
 VERSION, scripts/version.py        the one version of cb2, and what writes it into every package
 docs/SPEC.md                       wire format, rationale, threat model
@@ -676,7 +680,7 @@ site/                              the site: its pages, the sandbox and the buil
 docs/GUIDE.md                      what a token is and how to use one well, in plain words
 docs/FROM_JWT.md                   moving from JWT to cb2
 docs/OAUTH.md                      cb2 with OAuth and JWT: the three ways and their checks
-oauth/                             cb2-oauth, the package for that in five languages, the cases all of them answer, a Keycloak test
+oauth/                             cb2-oauth, the package for that in seven languages with an example each, the cases all of them answer, a Keycloak test
 docs/MIGRATION.md                  moving a cb1 or PASETO v4 deployment to cb2
 docs/RELEASING.md                  how to make a release
 CHANGELOG.md                       what changed in each version

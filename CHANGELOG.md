@@ -1,11 +1,12 @@
 # Changelog
 
 What changed in cb2 itself, in its C library and in every package. The
-packages for JavaScript, Dart, Flutter and .NET also have a changelog of
+packages for JavaScript, Dart, Flutter, .NET, Rust and PHP also have a changelog of
 their own with the details of each:
 [JavaScript](bindings/js/CHANGELOG.md), [Dart](bindings/dart/CHANGELOG.md),
 [Flutter](bindings/flutter/cb2_flutter/CHANGELOG.md),
-[.NET](bindings/dotnet/CHANGELOG.md).
+[.NET](bindings/dotnet/CHANGELOG.md), [Rust](bindings/rust/CHANGELOG.md),
+[PHP](bindings/php/CHANGELOG.md).
 
 ## 0.5.0, not released yet
 
@@ -32,10 +33,11 @@ opens, and every committed test vector is unchanged.
 ### With OAuth and JWT
 
 - `cb2-oauth`, a new package for servers in JavaScript, Python, Java and
-  Kotlin, C# and Go. It exchanges the JWT of a login provider for a cb2
+  Kotlin, C#, Go, Rust and PHP. It exchanges the JWT of a login provider for a cb2
   token, answers introspection for cb2 access tokens, and hands out a JWT
   for a cb2 token.
-  [docs/OAUTH.md](docs/OAUTH.md) is its specification. The engine has no
+  [docs/OAUTH.md](docs/OAUTH.md) has the examples and the specification, and
+  one page of the site follows a token through all of it. The engine has no
   JWT code in it.
 
 ### Safety
@@ -64,6 +66,8 @@ opens, and every committed test vector is unchanged.
 ### Packages
 
 - .NET: the package `Cb2`, new.
+- Rust: the crate `cb2-token`, new.
+- PHP: the extension `cb2`, new, installed with PIE.
 - Java and Kotlin: one jar with the engines for macOS, Linux and Windows.
 - Java, Kotlin and Android: the group is `io.github.crdzbird`, which was
   `com.cipherbird` in builds made from the source. The Java packages keep

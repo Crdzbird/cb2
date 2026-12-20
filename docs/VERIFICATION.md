@@ -4,6 +4,44 @@ What was built, run and measured, and when, newest first. The README
 summarises it; this file keeps the detail. Everything ran on one Apple
 silicon Mac (M3 Max) unless an entry says otherwise.
 
+## 2026-12-20, Rust, PHP and the OAuth examples
+
+**Rust, `cb2-token`.** 12 tests of the interface and 5 over every committed
+vector, the programs of the README, clippy with the pedantic lints, on macOS
+arm64 with Rust 1.100 and in Linux containers on both architectures with
+1.88, the oldest it supports. Built for Windows with the GNU toolchain, the
+12 tests and the example ran under Wine. Visual C++ was not tried here; the
+Packages workflow does that on Windows. The packed crate is 1.9 MB and ran
+from an empty project.
+
+**PHP, the extension `cb2`.** 312 checks, among them every committed vector
+but one: PHP reads the JSON number -0 as 0, so it cannot ask about it. They
+passed on PHP 8.2, 8.3, 8.4, 8.5 and 8.6 without and with thread safety, on
+arm64, and on 8.4 on x86_64. Valgrind found no invalid access and nothing
+lost. PIE 1.6.4 installed it from the package. On Alpine it passed with a C
+library built there. On macOS it was not tried here, for lack of a PHP; the
+Packages workflow does.
+
+The tests found that PHP's JSON writer puts 0 for NAN and only notes the
+error. The extension now looks at that note and refuses such claims.
+
+**cb2-oauth for Rust and PHP.** Both give every answer of
+oauth/vectors/cases.json and exchanged the tokens of Keycloak 26.8.3:
+
+| language | JWT library | tests |
+|---|---|---|
+| Rust 1.88 and 1.100 | jsonwebtoken 12.0.0 | 16, clippy |
+| PHP 8.2, 8.4 and 8.6 | firebase/php-jwt 7.3.1 | 86, phpstan at its highest level |
+
+**The examples.** oauth/examples.sh ran the program of each of the seven
+languages, and all printed oauth/vectors/three_ways.txt. The page oauth.html
+of the site was used in Chrome at 1440 and 390 pixels, and its 14 stories
+have a test.
+
+That page showed a fault in the JavaScript package: it decoded JWTs with
+Node's Buffer, so where that is missing it refused every one as malformed.
+It uses the decoder of jose now, and a test runs without Buffer.
+
 ## 2026-12-20, cb2-oauth in five languages
 
 oauth/vectors/cases.json has 58 JWTs of five made-up providers, 9 exchanges
