@@ -4,6 +4,23 @@ What was built, run and measured, and when, newest first. The README
 summarises it; this file keeps the detail. Everything ran on one Apple
 silicon Mac (M3 Max) unless an entry says otherwise.
 
+## 2026-12-20, cb2-oauth for JavaScript and Python
+
+oauth/vectors/cases.json has 37 JWTs of two made-up providers, 7 exchanges
+and 6 access tokens, each with the answer docs/OAUTH.md asks for. Among the
+JWTs are alg none, the public key used as an HS256 secret, a key sent along
+in the header, another key under a known name, a claim changed after
+signing, ID tokens, and wrong issuers, audiences, types and times. Both
+packages give every answer: 60 tests in JavaScript with jose 6.3.1 (Node
+26), 69 in Python with PyJWT 2.15.1 (Python 3.12), with types checked by tsc
+and mypy --strict.
+
+oauth/keycloak/run.sh started Keycloak 26.8.3 in Docker. Both packages
+exchanged its access tokens, in its usual form and in that of RFC 9068, and
+refused its ID tokens, a token without the audience of the service and one
+of the wrong type. An access token of 1,021 characters became a cb2 token of
+691. No other provider was tried.
+
 ## 2026-12-16, benchmarks of 0.5.0
 
 Against 0.1.0 (commit d6411f5, main before the work on 0.5.0), with

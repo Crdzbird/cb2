@@ -56,7 +56,7 @@ function footer(base) {
 <div class="foot-mark" aria-hidden="true"><span>c</span><span>b</span><span>2</span><span>}</span></div>
 <div class="foot-cols">
 ${list("Try it", [["Sandbox", `${base}index.html#sandbox`], ["Write code", `${base}sandbox.html`], ["Playground", `${base}playground/`]])}
-${list("Learn", [["Guide", doc("guide")], ["Moving from JWT", doc("from-jwt")], ["Security", doc("security")], ["Specification", doc("spec")]])}
+${list("Learn", [["Guide", doc("guide")], ["Moving from JWT", doc("from-jwt")], ["OAuth and JWT", doc("oauth")], ["Security", doc("security")], ["Specification", doc("spec")]])}
 ${list("Use", GROUPS[1].pages.slice(0, 6).map((p) => [p.title, doc(p.slug)]))}
 ${list("Take part", [["Source code", REPOSITORY], ["Report a problem", `${REPOSITORY}/issues`], ["What changed", doc("changelog")], ["Licence", `${REPOSITORY}/blob/main/LICENSE`]])}
 </div>

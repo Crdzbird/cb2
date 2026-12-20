@@ -51,6 +51,12 @@ PLACES: list[tuple[str, str]] = [
     (f"{FLUTTER}/pubspec.yaml", rf"(?m)^version: {FOUND}"),
     (f"{FLUTTER}/pubspec.yaml", rf"(?m)^  cb2: \^{FOUND}"),
     (f"{FLUTTER}/README.md", rf"Status: version {FOUND}\."),
+    ("oauth/js/package.json", rf'(?m)^  "version": "{FOUND}"'),
+    ("oauth/js/package.json", rf'"peerDependencies": \{{ "cb2": "\^{FOUND}"'),
+    ("oauth/js/README.md", rf"It is version {FOUND}, "),
+    ("oauth/python/pyproject.toml", rf'(?m)^version = "{FOUND}"'),
+    ("oauth/python/pyproject.toml", rf'"cb2>={FOUND}"'),
+    ("oauth/python/README.md", rf"It is version {FOUND}, "),
     ("Package.swift", rf"releases/download/v{FOUND}/"),
     ("bindings/swift/README.md", rf'from: "{FOUND}"'),
 ]

@@ -167,6 +167,13 @@ the name in your own log, and keep the token out of it.
 
 Mind the order of the key and the token: it is not the same everywhere.
 
+## With a login provider
+
+If Google, Auth0, Keycloak or another provider signs your users in, its
+tokens are JWTs. Your server can exchange them for cb2 tokens, and the rest
+of your system sees only cb2. [cb2 with OAuth and JWT](OAUTH.md) has that
+way and two more, with a package for servers.
+
 ## Before you go live
 
 - Nobody but its author has reviewed cb2 yet. Read [Security](SECURITY.md)

@@ -29,6 +29,14 @@ opens, and every committed test vector is unchanged.
 - libsodium 1.0.22, BLAKE3 1.8.9 and liboqs 0.17.0, from sources pinned by
   checksum in `scripts/engine/pins.sh`.
 
+### With OAuth and JWT
+
+- `cb2-oauth`, a new package for servers in JavaScript and Python. It
+  exchanges the JWT of a login provider for a cb2 token, answers
+  introspection for cb2 access tokens, and hands out a JWT for a cb2 token.
+  [docs/OAUTH.md](docs/OAUTH.md) is its specification. The engine has no
+  JWT code in it.
+
 ### Safety
 
 - The bindings read rules strictly. An unknown name, a value of the wrong

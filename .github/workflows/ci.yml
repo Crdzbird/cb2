@@ -413,6 +413,42 @@ jobs:
           bash bindings/js/build.sh
           node --test bindings/js/test/test.mjs bindings/js/test/package.test.mjs bindings/js/test/cjs.test.cjs
 
+  # cb2-oauth in every language it exists for: the shared cases, its own
+  # tests, the types, and real tokens of a Keycloak server.
+  oauth:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Cache the engine's dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .engine-cache
+          key: engine-native-oauth-${{ hashFiles('scripts/engine/*.sh') }}
+      - name: JavaScript
+        working-directory: oauth/js
+        run: |
+          npm ci
+          npm test
+          npm run typecheck
+      - name: Python
+        working-directory: oauth/python
+        run: |
+          python -m venv "$RUNNER_TEMP/oauth"
+          "$RUNNER_TEMP/oauth/bin/pip" install -q -e ../../bindings/python -e . --group dev
+          "$RUNNER_TEMP/oauth/bin/ruff" check .
+          "$RUNNER_TEMP/oauth/bin/ruff" format --check .
+          "$RUNNER_TEMP/oauth/bin/mypy"
+          "$RUNNER_TEMP/oauth/bin/pytest" -q
+      - name: Real tokens of a Keycloak server
+        working-directory: oauth/js
+        run: bash ../keycloak/run.sh bash -c 'node test/keycloak.mjs && cd ../python && "$RUNNER_TEMP/oauth/bin/python" tests/keycloak.py'
+
   # The site as Pages publishes it: every page built, every link followed,
   # and the programs of its sandboxes run.
   site:

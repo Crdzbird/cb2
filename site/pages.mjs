@@ -35,6 +35,14 @@ export const GROUPS = [
         ],
     },
     {
+        title: "With OAuth and JWT",
+        pages: [
+            { slug: "oauth", file: "docs/OAUTH.md", title: "The three ways" },
+            { slug: "oauth-javascript", file: "oauth/js/README.md", title: "cb2-oauth for JavaScript" },
+            { slug: "oauth-python", file: "oauth/python/README.md", title: "cb2-oauth for Python" },
+        ],
+    },
+    {
         title: "How it works",
         pages: [
             { slug: "security", file: "docs/SECURITY.md", title: "Security" },

@@ -186,7 +186,8 @@ starts to matter, and a C++ program with OpenSSL keeps the faster one.
 ### Where cb2 is behind
 
 - **No ecosystem.** JWT is what OAuth, OpenID Connect, API gateways and
-  identity providers speak; none of them accept cb2. PASETO has
+  identity providers speak; none of them accept cb2. A server of yours can
+  exchange their JWT for a cb2 token ([docs/OAUTH.md](docs/OAUTH.md)). PASETO has
   libraries in many languages. cb2 has one implementation, used from
   other languages through its C interface, and there is no second
   implementation to check it against.
@@ -674,6 +675,8 @@ docs/SENDER_CONSTRAINT.md          sender-constrained tokens: the design of both
 site/                              the site: its pages, the sandbox and the builder
 docs/GUIDE.md                      what a token is and how to use one well, in plain words
 docs/FROM_JWT.md                   moving from JWT to cb2
+docs/OAUTH.md                      cb2 with OAuth and JWT: the three ways and their checks
+oauth/                             cb2-oauth, the package for that: js, python, the cases both answer, a Keycloak test
 docs/MIGRATION.md                  moving a cb1 or PASETO v4 deployment to cb2
 docs/RELEASING.md                  how to make a release
 CHANGELOG.md                       what changed in each version

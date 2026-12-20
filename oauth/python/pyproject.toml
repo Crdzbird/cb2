@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cb2-oauth"
+version = "0.5.0"
+description = "cb2 with OAuth and JWT: exchange the JWT of a login provider for a cb2 token, issue cb2 access tokens with introspection, or hand out a JWT"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Crdzbird" }]
+keywords = ["oauth", "jwt", "token-exchange", "introspection", "post-quantum", "cb2"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Security :: Cryptography",
+    "Typing :: Typed",
+]
+dependencies = ["cb2>=0.5.0", "pyjwt[crypto]>=2.15"]
+
+[project.urls]
+Homepage = "https://crdzbird.github.io/cb2/docs/oauth.html"
+Source = "https://github.com/Crdzbird/cb2/tree/main/oauth/python"
+Issues = "https://github.com/Crdzbird/cb2/issues"
+
+[dependency-groups]
+dev = ["pytest>=9.2", "mypy>=2.4", "ruff>=0.17"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cb2_oauth"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+filterwarnings = ["error"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S", "PL"]
+ignore = ["PLR0913"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "PLR2004"]

@@ -2,9 +2,9 @@
 
 How to replace JWT with cb2 between services you run, without logging
 anyone out. If the tokens come from or go to someone else, such as a login
-provider, an API gateway or OAuth clients, keep JWT there: those speak only
-JWT. You can still exchange their JWT for your own cb2 token where requests
-enter your system.
+provider, an API gateway or OAuth clients, keep JWT there and use
+[both together](OAUTH.md): your server exchanges their JWT for your own cb2
+token where requests enter your system.
 
 ## What replaces what
 
