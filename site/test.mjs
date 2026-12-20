@@ -1,9 +1,12 @@
 /** Runs the programs of the code sandbox under Node and the attacks of the front page's sandbox on every kind of token. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import * as jose from "./out/lib/jose/index.js";
 import { load } from "../bindings/js/src/cb2.js";
+import * as oauth from "./out/lib/oauth/index.js";
 import { tamper } from "./src/js/bench.js";
 import { EXAMPLES } from "./src/js/examples.js";
+import { REASONS, stories, WAYS } from "./src/js/oauth-story.js";
 import { VERDICTS } from "./src/js/verdicts.js";
 
 const AsyncFunction = (async () => {}).constructor;
@@ -39,5 +42,25 @@ test("one changed character is refused", () => {
         assert.equal(open(token).iss, "me");
         assert.throws(() => open(tamper(token).text), { name: "invalid" });
         assert.ok(VERDICTS.invalid);
+    }
+});
+
+test("each story about OAuth ends as it says, without anything of Node", async () => {
+    delete globalThis.Buffer;
+    const tell = await stories({ cb2, oauth, jose });
+    const ends = {
+        exchange: { none: undefined, forged: "signature", id_token: "type", ended: "expired", scope: "scope", billing: "audience_mismatch" },
+        issue: { none: undefined, tampered: "inactive", ended: "inactive", billing: "inactive" },
+        handOut: { none: undefined, ended: "expired", billing: "audience_mismatch", target: "audience" },
+    };
+    for (const [way, { actors, twists }] of Object.entries(WAYS)) {
+        assert.deepEqual(Object.keys(twists), Object.keys(ends[way]));
+        for (const twist of Object.keys(twists)) {
+            const steps = await tell(way, twist);
+            const last = steps.at(-1);
+            assert.equal(last.refused, ends[way][twist], `${way}, ${twist}`);
+            assert.ok(!last.refused || REASONS[last.refused]);
+            assert.ok(steps.every((step) => actors[step.from] && actors[step.to] && step.name && (step.why || step.refused)));
+        }
     }
 });

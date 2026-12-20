@@ -27,6 +27,8 @@ export const GROUPS = [
             { slug: "java", file: "bindings/java/README.md", title: "Java and Kotlin", install: "io.github.crdzbird:cb2", runs: "macOS, Linux, Windows; Java 17 or later" },
             { slug: "dotnet", file: "bindings/dotnet/README.md", title: "C#", install: "dotnet add package Cb2", runs: "macOS, Linux, Windows; .NET 8 or later" },
             { slug: "go", file: "bindings/go/README.md", title: "Go", install: "go get github.com/Crdzbird/cb2/bindings/go", runs: "macOS, Linux, Windows; needs cgo" },
+            { slug: "rust", file: "bindings/rust/README.md", title: "Rust", install: "cargo add cb2-token", runs: "macOS, Linux, Windows; Rust 1.88 or later" },
+            { slug: "php", file: "bindings/php/README.md", title: "PHP", install: "pie install crdzbird/cb2", runs: "macOS and Linux; PHP 8.2 or later" },
             { slug: "swift", file: "bindings/swift/README.md", title: "Swift", install: "github.com/Crdzbird/cb2", runs: "macOS 13, iOS 16, watchOS 10" },
             { slug: "android", file: "bindings/android/README.md", title: "Android", install: "io.github.crdzbird:cb2-android", runs: "Android 8 and Wear OS" },
             { slug: "dart", file: "bindings/dart/README.md", title: "Dart", install: "dart pub add cb2", runs: "Native programs and the web" },
@@ -37,12 +39,14 @@ export const GROUPS = [
     {
         title: "With OAuth and JWT",
         pages: [
-            { slug: "oauth", file: "docs/OAUTH.md", title: "The three ways" },
+            { slug: "oauth", file: "docs/OAUTH.md", title: "Examples and rules" },
             { slug: "oauth-javascript", file: "oauth/js/README.md", title: "cb2-oauth for JavaScript" },
             { slug: "oauth-python", file: "oauth/python/README.md", title: "cb2-oauth for Python" },
             { slug: "oauth-java", file: "oauth/java/README.md", title: "cb2-oauth for Java and Kotlin" },
             { slug: "oauth-dotnet", file: "oauth/dotnet/README.md", title: "Cb2.OAuth for .NET" },
             { slug: "oauth-go", file: "oauth/go/README.md", title: "cb2oauth for Go" },
+            { slug: "oauth-rust", file: "oauth/rust/README.md", title: "cb2-oauth for Rust" },
+            { slug: "oauth-php", file: "oauth/php/README.md", title: "cb2-oauth for PHP" },
         ],
     },
     {

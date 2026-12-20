@@ -1,9 +1,9 @@
 /**
  * Builds the site into out/: the front page, the code sandbox, the
  * documentation made from the Markdown files of the repository, the
- * JavaScript package the sandboxes run, and the playground of web/.
+ * JavaScript packages the sandboxes run, and the playground of web/.
  */
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import hljs from "highlight.js";
@@ -45,7 +45,7 @@ function header(base, current) {
     const link = (href, name, key, kind = "") =>
         `<a href="${href}"${kind ? ` class="${kind}"` : ""}${key === current ? " aria-current=\"page\"" : ""}>${name}</a>`;
     return `<header class="top"><div class="wrap"><a class="mark" href="${base || "./"}" aria-label="cb2, the front page">${brace}cb2</a>
-<nav aria-label="Main">${link(`${base}sandbox.html`, "Sandbox", "sandbox")}${link(`${base}docs/guide.html`, "Documentation", "docs")}${link(`${base}index.html#languages`, "Languages", "", "wide")}${link(REPOSITORY, "GitHub", "")}</nav></div></header>`;
+<nav aria-label="Main">${link(`${base}sandbox.html`, "Sandbox", "sandbox")}${link(`${base}oauth.html`, "OAuth", "oauth", "wide")}${link(`${base}docs/guide.html`, "Documentation", "docs")}${link(`${base}index.html#languages`, "Languages", "", "wide")}${link(REPOSITORY, "GitHub", "")}</nav></div></header>`;
 }
 
 function footer(base) {
@@ -55,7 +55,7 @@ function footer(base) {
     return `<footer class="foot"><div class="wrap">
 <div class="foot-mark" aria-hidden="true"><span>c</span><span>b</span><span>2</span><span>}</span></div>
 <div class="foot-cols">
-${list("Try it", [["Sandbox", `${base}index.html#sandbox`], ["Write code", `${base}sandbox.html`], ["Playground", `${base}playground/`]])}
+${list("Try it", [["Sandbox", `${base}index.html#sandbox`], ["Write code", `${base}sandbox.html`], ["OAuth step by step", `${base}oauth.html`], ["Playground", `${base}playground/`]])}
 ${list("Learn", [["Guide", doc("guide")], ["Moving from JWT", doc("from-jwt")], ["OAuth and JWT", doc("oauth")], ["Security", doc("security")], ["Specification", doc("spec")]])}
 ${list("Use", GROUPS[1].pages.slice(0, 6).map((p) => [p.title, doc(p.slug)]))}
 ${list("Take part", [["Source code", REPOSITORY], ["Report a problem", `${REPOSITORY}/issues`], ["What changed", doc("changelog")], ["Licence", `${REPOSITORY}/blob/main/LICENSE`]])}
@@ -92,6 +92,12 @@ function render(page) {
             },
             link({ href, tokens }) {
                 return `<a href="${escape(destination(href, page.file))}">${this.parser.parseInline(tokens)}</a>`;
+            },
+            image({ href, text }) {
+                const name = posix.basename(href);
+                mkdirSync(join(OUT, "docs/images"), { recursive: true });
+                cpSync(join(ROOT, posix.dirname(page.file), href), join(OUT, "docs/images", name));
+                return `<img src="images/${escape(name)}" alt="${escape(text)}">`;
             },
             code({ text, lang }) {
                 const known = lang && hljs.getLanguage(lang);
@@ -132,6 +138,8 @@ const STARTS = [
     ["Kotlin", "java", "kotlin", "Quick start in Kotlin"],
     ["C#", "dotnet", "csharp", "Use"],
     ["Go", "go", "go", "Quick start"],
+    ["Rust", "rust", "rust", "Quick start"],
+    ["PHP", "php", "php", "Quick start"],
     ["Swift", "swift", "swift", "Quick start"],
     ["Dart", "dart", "dart", "Quick start"],
     ["C", "c", "c", "Quick start"],
@@ -165,12 +173,20 @@ const font = join(HERE, "node_modules/@fontsource-variable/hanken-grotesk");
 cpSync(join(font, "files/hanken-grotesk-latin-wght-normal.woff2"), join(OUT, "fonts/hanken-grotesk-latin-wght-normal.woff2"));
 cpSync(join(font, "LICENSE"), join(OUT, "fonts/LICENSE.txt"));
 for (const folder of ["src", "dist"]) cpSync(join(ROOT, "bindings/js", folder), join(OUT, "lib", folder), { recursive: true });
+cpSync(join(HERE, "node_modules/jose/dist/webapi"), join(OUT, "lib/jose"), { recursive: true });
+cpSync(join(HERE, "node_modules/jose/LICENSE.md"), join(OUT, "lib/jose/LICENSE.md"));
+mkdirSync(join(OUT, "lib/oauth"), { recursive: true });
+for (const name of readdirSync(join(ROOT, "oauth/js/src"))) {
+    const source = readFileSync(join(ROOT, "oauth/js/src", name), "utf8");
+    writeFileSync(join(OUT, "lib/oauth", name), source.replace(/from "jose"/g, "from \"../jose/index.js\""));
+}
 for (const item of ["index.html", "style.css", "app.js", "load.js", "demo", "dist"])
     cpSync(join(ROOT, "web", item), join(OUT, "playground", item), { recursive: true });
 
 const shared = { csp: CSP };
 writeFileSync(join(OUT, "index.html"), template("index.html", { ...shared, header: header("", "home"), footer: footer(""), languages: languages(), startNames, starts, status: STATUS }));
 writeFileSync(join(OUT, "sandbox.html"), template("sandbox.html", { ...shared, header: header("", "sandbox"), footer: footer("") }));
+writeFileSync(join(OUT, "oauth.html"), template("oauth.html", { ...shared, header: header("", "oauth"), footer: footer("") }));
 for (const page of PAGES) {
     writeFileSync(join(OUT, "docs", `${page.slug}.html`), template("doc.html", {
         ...shared,
@@ -184,5 +200,5 @@ for (const page of PAGES) {
     }));
 }
 writeFileSync(join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
-    ["", "sandbox.html", "playground/", ...PAGES.map((p) => `docs/${p.slug}.html`)].map((p) => `<url><loc>${ADDRESS}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
-console.log(`site/out: ${PAGES.length + 3} pages`);
+    ["", "sandbox.html", "oauth.html", "playground/", ...PAGES.map((p) => `docs/${p.slug}.html`)].map((p) => `<url><loc>${ADDRESS}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
+console.log(`site/out: ${PAGES.length + 4} pages`);
