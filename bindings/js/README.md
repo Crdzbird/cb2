@@ -18,11 +18,10 @@ cb2 is version 0.5.0 and has not been reviewed by anyone but its author.
 
 ## Install
 
-The package is not on the npm registry yet. Install it from a checkout
-of the repository, or from a tarball made there with `npm pack`:
+    npm install cb2
 
-    npm install /path/to/cb2/bindings/js
-    npm install ./cb2-0.5.0.tgz
+The package is on npm from version 0.5.0 on. From a checkout of the
+repository, `npm install /path/to/cb2/bindings/js` does the same.
 
 It needs Node 22.12 or later, or any current browser.
 

@@ -163,10 +163,25 @@ publishing {
                         url = "https://opensource.org/licenses/MIT"
                     }
                 }
+                developers {
+                    developer {
+                        id = "crdzbird"
+                        name = "crdzbird"
+                        url = "https://github.com/Crdzbird"
+                    }
+                }
                 scm {
                     url = "https://github.com/Crdzbird/cb2"
+                    connection = "scm:git:https://github.com/Crdzbird/cb2.git"
+                    developerConnection = "scm:git:ssh://git@github.com/Crdzbird/cb2.git"
                 }
             }
+        }
+    }
+    repositories {
+        maven {
+            name = "local"
+            url = uri(rootProject.layout.buildDirectory.dir("maven"))
         }
     }
 }

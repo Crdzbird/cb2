@@ -5,11 +5,11 @@ after a login and later accepts as proof of who is calling. It does the
 job of JWT and PASETO with more of the checks built in, post-quantum
 signatures, and tokens that can be bound to the client they were issued
 to. This Flutter plugin re-exports the whole Dart API of package
-[`cb2`](../../dart), which brings the native cb2 library for each
+[`cb2`](https://github.com/Crdzbird/cb2/tree/main/bindings/dart), which brings the native cb2 library for each
 platform, so one import is enough. The format is described in the
-[root README](../../../README.md),
-[docs/SPEC.md](../../../docs/SPEC.md) and
-[docs/PROTOCOL.md](../../../docs/PROTOCOL.md).
+[root README](https://github.com/Crdzbird/cb2/blob/main/README.md),
+[docs/SPEC.md](https://github.com/Crdzbird/cb2/blob/main/docs/SPEC.md) and
+[docs/PROTOCOL.md](https://github.com/Crdzbird/cb2/blob/main/docs/PROTOCOL.md).
 
 Status: version 0.5.0. cb2 has not yet
 been reviewed by anyone but its author. iOS, macOS, Android and the web
@@ -17,13 +17,16 @@ are built and tested; Linux and Windows are built in CI.
 
 ## Install
 
-Nothing needs building or installing: no NDK, no CocoaPods, no CMake. The
-engine comes ready inside package cb2, and Flutter bundles the one for
-the target with the app.
+    flutter pub add cb2_flutter
 
-The plugin is not on pub.dev yet, and the engines are not in git. Until it
-is, build them in a clone of the repository for the platforms the app
-targets, and depend on the path:
+cb2_flutter is on pub.dev from version 0.5.0 on. Nothing needs building or
+installing: no NDK, no CocoaPods, no CMake. The engine comes ready inside
+package cb2, and Flutter bundles the one for the target with the app.
+
+### From the source
+
+The engines are not in git. Build them in a clone of the repository for
+the platforms the app targets, and depend on the path of both packages:
 
     bash scripts/engine/build_engines.sh iphoneos-arm64 iphonesimulator-arm64
 
@@ -31,6 +34,9 @@ targets, and depend on the path:
 dependencies:
   cb2_flutter:
     path: /path/to/cb2/bindings/flutter/cb2_flutter
+dependency_overrides:
+  cb2:
+    path: /path/to/cb2/bindings/dart
 ```
 
 `phones` names all targets of iOS and Android at once, and `computers`
@@ -101,7 +107,7 @@ Everything in package `cb2` is available through
 `PublicKey`, `Token`, `CompactToken`, `ClaimTable`, `Rules`,
 `HolderRules`, `Holder`,
 `Local`, `Public`, `KeyWrap`, `Seal`, `Cb2Exception` and the rest; see the
-[package cb2 README](../../dart/README.md) for each. The plugin adds one
+[package cb2 README](https://github.com/Crdzbird/cb2/blob/main/bindings/dart/README.md) for each. The plugin adds one
 class, `Cb2Flutter`, whose `ensureInitialized()` makes the bundled
 engine win over one named by the environment.
 
@@ -129,7 +135,7 @@ sources pinned by checksum.
 
 The example's integration test passes on macOS, on the iOS simulator and
 on an Android 7 emulator; an app with this plugin and the
-[Android library](../../android) at once has no clash, since their
+[Android library](https://github.com/Crdzbird/cb2/tree/main/bindings/android) at once has no clash, since their
 libraries have different names. When another native plugin of the app
 ships fewer Android ABIs, limit the app to the same ones with
 `flutter build apk --target-platform android-arm64,android-x64`;
@@ -153,7 +159,7 @@ closed: a missing or wrong module leaves every call refused as
 `unavailable`. Serve `.wasm` as `application/wasm` for a streaming
 compile. The example app was built with `flutter build web` and its
 demo run in Chrome; package cb2's browser suites run under dart2js and
-dart2wasm. See [In a browser](../../dart/README.md#in-a-browser) in the
+dart2wasm. See [In a browser](https://github.com/Crdzbird/cb2/blob/main/bindings/dart/README.md#in-a-browser) in the
 package cb2 README for what differs there.
 
 ## Example app
@@ -181,7 +187,7 @@ in profile mode, and writes the table to
 ## Benchmarks
 
 The timings of cb2 against dart_jsonwebtoken and paseto_dart are in the
-[package cb2 README](../../dart/README.md#benchmarks). They come from an
+[package cb2 README](https://github.com/Crdzbird/cb2/blob/main/bindings/dart/README.md#benchmarks). They come from an
 AOT-compiled Dart program on an Apple M3 Max and apply to Flutter apps
 too, since the plugin runs the same native library. In short, cb2.local
 issues and checks a token in about 9 microseconds; cb2.public in about

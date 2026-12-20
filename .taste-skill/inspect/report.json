@@ -1,0 +1,2937 @@
+{
+ "url": "http://localhost:8770/",
+ "at": "2026-12-20T09:31:11.956Z",
+ "allow": [],
+ "viewports": [
+  {
+   "width": 1440,
+   "height": 900,
+   "load": "load",
+   "screens": 11,
+   "filled": [
+    0.43,
+    0.63,
+    0.64,
+    0.7,
+    0.79,
+    0.58,
+    0.77,
+    0.71,
+    0.32,
+    0.78,
+    0.9
+   ],
+   "motion": {
+    "elements": 44,
+    "css": 5,
+    "transitions": 39,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "page": {
+     "height": 9690,
+     "screens": 10.8,
+     "words": 1111,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 2,
+     "sections": 9,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 17,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 4,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Tokens your server can trust",
+     "words": 5,
+     "chars": 28,
+     "lines": 2,
+     "size": 89.3,
+     "vw": 6.2,
+     "font": "Hanken Grotesk",
+     "weight": 500,
+     "tracking": -0.05,
+     "leading": 0.94,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "left",
+     "widthRatio": 0.41,
+     "top": 279,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Tokens your server can trust",
+     "words": 5,
+     "lines": 2,
+     "size": 89.3,
+     "font": "Hanken Grotesk"
+    },
+    "headings": [
+     {
+      "text": "cb2",
+      "words": 1,
+      "chars": 3,
+      "lines": 1,
+      "size": 28,
+      "vw": 1.9,
+      "font": "Hanken Grotesk",
+      "weight": 600,
+      "tracking": -0.05,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.04,
+      "top": 12,
+      "tag": "a",
+      "kind": "heading"
+     },
+     {
+      "text": "Tokens your server can trust",
+      "words": 5,
+      "chars": 28,
+      "lines": 2,
+      "size": 89.3,
+      "vw": 6.2,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.05,
+      "leading": 0.94,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.41,
+      "top": 279,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Make a token, then break it",
+      "words": 6,
+      "chars": 27,
+      "lines": 2,
+      "size": 64,
+      "vw": 4.4,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.45,
+      "top": 972,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Accepted",
+      "words": 1,
+      "chars": 8,
+      "lines": 1,
+      "size": 57.6,
+      "vw": 4,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "right",
+      "widthRatio": 0.27,
+      "top": 1305,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "One login, start to finish",
+      "words": 5,
+      "chars": 26,
+      "lines": 1,
+      "size": 64,
+      "vw": 4.4,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.46,
+      "top": 1986,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Log in",
+      "words": 2,
+      "chars": 6,
+      "lines": 1,
+      "size": 64,
+      "vw": 4.4,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.31,
+      "top": 2146,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "It checks what people forget",
+      "words": 5,
+      "chars": 28,
+      "lines": 2,
+      "size": 64,
+      "vw": 4.4,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.47,
+      "top": 2738,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Today, one signature holds",
+      "words": 4,
+      "chars": 26,
+      "lines": 1,
+      "size": 64,
+      "vw": 4.4,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.67,
+      "top": 3921,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "cb2 next to JWT and PASETO",
+      "words": 6,
+      "chars": 26,
+      "lines": 2,
+      "size": 64,
+      "vw": 4.4,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.46,
+      "top": 4734,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "How many requests a second?",
+      "words": 5,
+      "chars": 27,
+      "lines": 1,
+      "size": 44,
+      "vw": 3.1,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 5757,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "0.17",
+      "words": 1,
+      "chars": 4,
+      "lines": 1,
+      "size": 273.6,
+      "vw": 19,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.06,
+      "leading": 0.8,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.32,
+      "top": 6026,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "Use it from your language",
+      "words": 5,
+      "chars": 25,
+      "lines": 2,
+      "size": 64,
+      "vw": 4.4,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.46,
+      "top": 6474,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Before you use it",
+      "words": 4,
+      "chars": 17,
+      "lines": 2,
+      "size": 64,
+      "vw": 4.4,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.3,
+      "top": 8114,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "c b 2 }",
+      "words": 4,
+      "chars": 7,
+      "lines": 1,
+      "size": 171,
+      "vw": 11.9,
+      "font": "Hanken Grotesk",
+      "weight": 600,
+      "tracking": -0.05,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 8962,
+      "tag": "div",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 14,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 2,
+     "centered": 0,
+     "medianWords": 4,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Hanken Grotesk",
+       "share": 0.76,
+       "mono": false
+      },
+      {
+       "family": "ui-monospace",
+       "share": 0.24,
+       "mono": false
+      }
+     ],
+     "familyCount": 2,
+     "sizes": [
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      22,
+      23,
+      24,
+      26,
+      28,
+      44,
+      58,
+      64,
+      89,
+      171,
+      274
+     ],
+     "sizeCount": 18,
+     "notLoaded": [],
+     "body": {
+      "font": "Hanken Grotesk",
+      "size": 19,
+      "leading": 1.5,
+      "weight": 400,
+      "tracking": -0.005,
+      "contrast": 14.2
+     },
+     "measureChars": 65,
+     "max": {
+      "size": 273.6,
+      "vw": 19,
+      "font": "Hanken Grotesk",
+      "text": "0.17"
+     },
+     "monoShare": 0.24,
+     "monoProseShare": 0,
+     "monoFamilies": [
+      "ui-monospace"
+     ],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0,
+     "centerShare": 0.02,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#ffffff",
+     "bodyBgHsl": {
+      "h": 0,
+      "s": 0,
+      "l": 1
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#f3f3f3",
+       "top": 900,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 0.95
+       }
+      },
+      {
+       "color": "#ffffff",
+       "top": 1148,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      },
+      {
+       "color": "#a1ffcb",
+       "top": 3834,
+       "hsl": {
+        "h": 147,
+        "s": 1,
+        "l": 0.82
+       }
+      },
+      {
+       "color": "#232323",
+       "top": 5671,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 0.14
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#232323",
+       "share": 0.77
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.17
+      },
+      {
+       "color": "#ffe1a8",
+       "share": 0.02
+      },
+      {
+       "color": "#5f5f5f",
+       "share": 0.02
+      },
+      {
+       "color": "#a1ffcb",
+       "share": 0.01
+      }
+     ],
+     "button": {
+      "bg": "#ffffff",
+      "hsl": {
+       "h": 0,
+       "s": 0,
+       "l": 1
+      },
+      "fg": "#232323"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 9,
+     "inHero": 2,
+     "radius": 0,
+     "height": 46,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Skip to the content",
+      "Try it in your browser"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [
+     {
+      "type": "svg",
+      "ratio": 0.19
+     }
+    ],
+    "nav": {
+     "links": 5,
+     "fixed": true,
+     "height": 68,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "hanken grotesk"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "pageH": 9690,
+    "margins": {
+     "left": 43,
+     "right": 69
+    },
+    "sections": [
+     {
+      "sel": "section.hero",
+      "tag": "section",
+      "top": 68,
+      "height": 832,
+      "words": 101,
+      "media": 0,
+      "middle": 270,
+      "heading": {
+       "text": "Tokens your server can trust",
+       "size": 89,
+       "tag": "h1"
+      },
+      "left": 43,
+      "right": 53,
+      "textLeft": 43,
+      "textRight": 53,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#sandbox.section.bench",
+      "tag": "section",
+      "top": 900,
+      "height": 1014,
+      "words": 221,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Make a token, then break it",
+       "size": 64,
+       "tag": "h2"
+      },
+      "left": 43,
+      "right": 47,
+      "textLeft": 43,
+      "textRight": 47,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.section.journey",
+      "tag": "section",
+      "top": 1914,
+      "height": 752,
+      "words": 80,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "One login, start to finish",
+       "size": 64,
+       "tag": "h2"
+      },
+      "left": 43,
+      "right": 59,
+      "textLeft": 43,
+      "textRight": 59,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.section.checks",
+      "tag": "section",
+      "top": 2666,
+      "height": 1096,
+      "words": 147,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "\"alg\":",
+       "size": 78,
+       "tag": "code"
+      },
+      "left": 43,
+      "right": 77,
+      "textLeft": 43,
+      "textRight": 77,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#quantum.quantum",
+      "tag": "section",
+      "top": 3834,
+      "height": 828,
+      "words": 29,
+      "media": 0,
+      "middle": 64,
+      "heading": {
+       "text": "Today, one signature holds",
+       "size": 64,
+       "tag": "h2"
+      },
+      "left": 43,
+      "right": 411,
+      "textLeft": 43,
+      "textRight": 411,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.section.compare",
+      "tag": "section",
+      "top": 4662,
+      "height": 1009,
+      "words": 165,
+      "media": 0,
+      "middle": 54,
+      "heading": {
+       "text": "cb2 next to JWT and PASETO",
+       "size": 64,
+       "tag": "h2"
+      },
+      "left": 43,
+      "right": 66,
+      "textLeft": 43,
+      "textRight": 66,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.load",
+      "tag": "section",
+      "top": 5671,
+      "height": 731,
+      "words": 43,
+      "media": 0,
+      "middle": 309,
+      "heading": {
+       "text": "0.17",
+       "size": 274,
+       "tag": "span"
+      },
+      "left": 43,
+      "right": 44,
+      "textLeft": 43,
+      "textRight": 44,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#languages.section.langs",
+      "tag": "section",
+      "top": 6402,
+      "height": 1641,
+      "words": 275,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Use it from your language",
+       "size": 64,
+       "tag": "h2"
+      },
+      "left": 43,
+      "right": 64,
+      "textLeft": 43,
+      "textRight": 64,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.section.faq",
+      "tag": "section",
+      "top": 8042,
+      "height": 834,
+      "words": 211,
+      "media": 0,
+      "middle": 239,
+      "heading": {
+       "text": "Before you use it",
+       "size": 64,
+       "tag": "h2"
+      },
+      "left": 43,
+      "right": 351,
+      "textLeft": 43,
+      "textRight": 351,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "footer.foot",
+      "tag": "footer",
+      "top": 8876,
+      "height": 814,
+      "words": 52,
+      "media": 0,
+      "middle": 217,
+      "heading": {
+       "text": "Try it",
+       "size": 18,
+       "tag": "h2"
+      },
+      "left": 43,
+      "right": 210,
+      "textLeft": 43,
+      "textRight": 210,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Tokens your server can trust",
+      "size": 89,
+      "top": 279,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 43,
+      "n": 13
+     },
+     {
+      "x": 529,
+      "n": 6
+     },
+     {
+      "x": 971,
+      "n": 5
+     },
+     {
+      "x": 63,
+      "n": 4
+     },
+     {
+      "x": 744,
+      "n": 3
+     },
+     {
+      "x": 851,
+      "n": 3
+     },
+     {
+      "x": 75,
+      "n": 2
+     },
+     {
+      "x": 517,
+      "n": 2
+     },
+     {
+      "x": 404,
+      "n": 1
+     },
+     {
+      "x": 426,
+      "n": 1
+     },
+     {
+      "x": 1078,
+      "n": 1
+     },
+     {
+      "x": 1198,
+      "n": 1
+     }
+    ],
+    "leftBlocks": 42,
+    "bodySize": 19,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0.11,
+    "voidBox": {
+     "x": 0,
+     "y": 660,
+     "w": 600,
+     "h": 240
+    }
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "load": "load",
+   "screens": 12,
+   "filled": [
+    0.49,
+    0.63,
+    0.85,
+    0.66,
+    0.83,
+    0.9,
+    0.73,
+    0.75,
+    0.85,
+    0.54,
+    0.45,
+    0.77
+   ],
+   "motion": {
+    "elements": 44,
+    "css": 5,
+    "transitions": 39,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "page": {
+     "height": 12739,
+     "screens": 12.4,
+     "words": 1110,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 2,
+     "sections": 9,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 17,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 3,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Tokens your server can trust",
+     "words": 5,
+     "chars": 28,
+     "lines": 2,
+     "size": 88.3,
+     "vw": 11.5,
+     "font": "Hanken Grotesk",
+     "weight": 500,
+     "tracking": -0.05,
+     "leading": 0.94,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "center",
+     "widthRatio": 0.94,
+     "top": 108,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Tokens your server can trust",
+     "words": 5,
+     "lines": 2,
+     "size": 88.3,
+     "font": "Hanken Grotesk"
+    },
+    "headings": [
+     {
+      "text": "cb2",
+      "words": 1,
+      "chars": 3,
+      "lines": 1,
+      "size": 28,
+      "vw": 3.6,
+      "font": "Hanken Grotesk",
+      "weight": 600,
+      "tracking": -0.05,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.07,
+      "top": 12,
+      "tag": "a",
+      "kind": "heading"
+     },
+     {
+      "text": "Tokens your server can trust",
+      "words": 5,
+      "chars": 28,
+      "lines": 2,
+      "size": 88.3,
+      "vw": 11.5,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.05,
+      "leading": 0.94,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 108,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Make a token, then break it",
+      "words": 6,
+      "chars": 27,
+      "lines": 1,
+      "size": 45.4,
+      "vw": 5.9,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 1211,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Accepted",
+      "words": 1,
+      "chars": 8,
+      "lines": 1,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.89,
+      "top": 2143,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "One login, start to finish",
+      "words": 5,
+      "chars": 26,
+      "lines": 1,
+      "size": 45.4,
+      "vw": 5.9,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 2741,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "It checks what people forget",
+      "words": 5,
+      "chars": 28,
+      "lines": 1,
+      "size": 45.4,
+      "vw": 5.9,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 3651,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Today, one signature holds",
+      "words": 4,
+      "chars": 26,
+      "lines": 1,
+      "size": 45.4,
+      "vw": 5.9,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.89,
+      "top": 5396,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "cb2 next to JWT and PASETO",
+      "words": 6,
+      "chars": 26,
+      "lines": 1,
+      "size": 45.4,
+      "vw": 5.9,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 6269,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "How many requests a second?",
+      "words": 5,
+      "chars": 27,
+      "lines": 1,
+      "size": 28,
+      "vw": 3.6,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 8204,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "0.17",
+      "words": 1,
+      "chars": 4,
+      "lines": 1,
+      "size": 230.4,
+      "vw": 30,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.06,
+      "leading": 0.8,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.5,
+      "top": 8476,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "Use it from your language",
+      "words": 5,
+      "chars": 25,
+      "lines": 1,
+      "size": 45.4,
+      "vw": 5.9,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 8927,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Before you use it",
+      "words": 4,
+      "chars": 17,
+      "lines": 1,
+      "size": 45.4,
+      "vw": 5.9,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 11040,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "c b 2 }",
+      "words": 4,
+      "chars": 7,
+      "lines": 1,
+      "size": 115.2,
+      "vw": 15,
+      "font": "Hanken Grotesk",
+      "weight": 600,
+      "tracking": -0.05,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.94,
+      "top": 11889,
+      "tag": "div",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 13,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 2,
+     "centered": 0,
+     "medianWords": 5,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Hanken Grotesk",
+       "share": 0.76,
+       "mono": false
+      },
+      {
+       "family": "ui-monospace",
+       "share": 0.24,
+       "mono": false
+      }
+     ],
+     "familyCount": 2,
+     "sizes": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      22,
+      23,
+      28,
+      36,
+      45,
+      88,
+      115,
+      230
+     ],
+     "sizeCount": 16,
+     "notLoaded": [],
+     "body": {
+      "font": "Hanken Grotesk",
+      "size": 17.9,
+      "leading": 1.5,
+      "weight": 400,
+      "tracking": -0.005,
+      "contrast": 14.2
+     },
+     "measureChars": 65,
+     "max": {
+      "size": 230.4,
+      "vw": 30,
+      "font": "Hanken Grotesk",
+      "text": "0.17"
+     },
+     "monoShare": 0.24,
+     "monoProseShare": 0,
+     "monoFamilies": [
+      "ui-monospace"
+     ],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0,
+     "centerShare": 0.02,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#ffffff",
+     "bodyBgHsl": {
+      "h": 0,
+      "s": 0,
+      "l": 1
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#f3f3f3",
+       "top": 1171,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 0.95
+       }
+      },
+      {
+       "color": "#ffffff",
+       "top": 1422,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      },
+      {
+       "color": "#a1ffcb",
+       "top": 2076,
+       "hsl": {
+        "h": 147,
+        "s": 1,
+        "l": 0.82
+       }
+      },
+      {
+       "color": "#07331f",
+       "top": 2900,
+       "hsl": {
+        "h": 153,
+        "s": 0.76,
+        "l": 0.11
+       }
+      },
+      {
+       "color": "#232323",
+       "top": 5834,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 0.14
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#232323",
+       "share": 0.77
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.17
+      },
+      {
+       "color": "#ffe1a8",
+       "share": 0.02
+      },
+      {
+       "color": "#5f5f5f",
+       "share": 0.02
+      },
+      {
+       "color": "#a1ffcb",
+       "share": 0.01
+      }
+     ],
+     "button": {
+      "bg": "#ffffff",
+      "hsl": {
+       "h": 0,
+       "s": 0,
+       "l": 1
+      },
+      "fg": "#232323"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 9,
+     "inHero": 2,
+     "radius": 0,
+     "height": 46,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Skip to the content",
+      "Try it in your browser"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 4,
+       "iconTopped": false,
+       "rounded": false,
+       "top": 4036
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "svg",
+      "ratio": 0.17
+     }
+    ],
+    "nav": {
+     "links": 5,
+     "fixed": true,
+     "height": 68,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "hanken grotesk"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "pageH": 12739,
+    "margins": {
+     "left": 23,
+     "right": 43
+    },
+    "sections": [
+     {
+      "sel": "section.hero",
+      "tag": "section",
+      "top": 68,
+      "height": 1103,
+      "words": 101,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "Tokens your server can trust",
+       "size": 88,
+       "tag": "h1"
+      },
+      "left": 0,
+      "right": 47,
+      "textLeft": 23,
+      "textRight": 47,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#sandbox.section.bench",
+      "tag": "section",
+      "top": 1171,
+      "height": 1530,
+      "words": 221,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Make a token, then break it",
+       "size": 45,
+       "tag": "h2"
+      },
+      "left": 23,
+      "right": 25,
+      "textLeft": 23,
+      "textRight": 25,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.section.journey",
+      "tag": "section",
+      "top": 2701,
+      "height": 910,
+      "words": 80,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "One login, start to finish",
+       "size": 45,
+       "tag": "h2"
+      },
+      "left": 23,
+      "right": 38,
+      "textLeft": 23,
+      "textRight": 38,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.section.checks",
+      "tag": "section",
+      "top": 3611,
+      "height": 1697,
+      "words": 147,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "\"alg\":",
+       "size": 92,
+       "tag": "code"
+      },
+      "left": 23,
+      "right": 68,
+      "textLeft": 23,
+      "textRight": 68,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#quantum.quantum",
+      "tag": "section",
+      "top": 5348,
+      "height": 881,
+      "words": 29,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Today, one signature holds",
+       "size": 45,
+       "tag": "h2"
+      },
+      "left": 23,
+      "right": 253,
+      "textLeft": 23,
+      "textRight": 253,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.section.compare",
+      "tag": "section",
+      "top": 6229,
+      "height": 1927,
+      "words": 165,
+      "media": 0,
+      "middle": 924,
+      "heading": {
+       "text": "cb2 next to JWT and PASETO",
+       "size": 45,
+       "tag": "h2"
+      },
+      "left": 0,
+      "right": 33,
+      "textLeft": -979,
+      "textRight": 33,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.load",
+      "tag": "section",
+      "top": 8156,
+      "height": 731,
+      "words": 43,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "0.17",
+       "size": 230,
+       "tag": "span"
+      },
+      "left": 23,
+      "right": 63,
+      "textLeft": 23,
+      "textRight": 63,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#languages.section.langs",
+      "tag": "section",
+      "top": 8887,
+      "height": 2113,
+      "words": 275,
+      "media": 0,
+      "middle": 104,
+      "heading": {
+       "text": "Use it from your language",
+       "size": 45,
+       "tag": "h2"
+      },
+      "left": 23,
+      "right": 0,
+      "textLeft": 23,
+      "textRight": -140,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.section.faq",
+      "tag": "section",
+      "top": 11000,
+      "height": 841,
+      "words": 211,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Before you use it",
+       "size": 45,
+       "tag": "h2"
+      },
+      "left": 23,
+      "right": 182,
+      "textLeft": 23,
+      "textRight": 182,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "footer.foot",
+      "tag": "footer",
+      "top": 11841,
+      "height": 898,
+      "words": 52,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Try it",
+       "size": 18,
+       "tag": "h2"
+      },
+      "left": 23,
+      "right": 59,
+      "textLeft": 23,
+      "textRight": 59,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Tokens your server can trust",
+      "size": 88,
+      "top": 108,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 39,
+      "n": 21
+     },
+     {
+      "x": 23,
+      "n": 18
+     },
+     {
+      "x": 403,
+      "n": 2
+     }
+    ],
+    "leftBlocks": 41,
+    "bodySize": 18,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "load": "load",
+   "screens": 12,
+   "filled": [
+    0.49,
+    0.74,
+    0.68,
+    0.7,
+    0.73,
+    0.89,
+    0.92,
+    0.92,
+    0.85,
+    0.85,
+    0.84,
+    0.8
+   ],
+   "motion": {
+    "elements": 26,
+    "css": 5,
+    "transitions": 21,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "page": {
+     "height": 13351,
+     "screens": 15.8,
+     "words": 1109,
+     "img": 0,
+     "video": 0,
+     "canvas": 0,
+     "svg": 2,
+     "sections": 9,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 17,
+     "uiAbuse": false,
+     "realPictures": 0,
+     "videoCount": 0,
+     "uiPictures": 3,
+     "pictureSamples": [],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Tokens your server can trust",
+     "words": 5,
+     "chars": 28,
+     "lines": 2,
+     "size": 44.9,
+     "vw": 11.5,
+     "font": "Hanken Grotesk",
+     "weight": 500,
+     "tracking": -0.05,
+     "leading": 0.94,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "center",
+     "widthRatio": 0.91,
+     "top": 108,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Tokens your server can trust",
+     "words": 5,
+     "lines": 2,
+     "size": 44.9,
+     "font": "Hanken Grotesk"
+    },
+    "headings": [
+     {
+      "text": "cb2",
+      "words": 1,
+      "chars": 3,
+      "lines": 1,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Hanken Grotesk",
+      "weight": 600,
+      "tracking": -0.05,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.15,
+      "top": 12,
+      "tag": "a",
+      "kind": "heading"
+     },
+     {
+      "text": "Tokens your server can trust",
+      "words": 5,
+      "chars": 28,
+      "lines": 2,
+      "size": 44.9,
+      "vw": 11.5,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.05,
+      "leading": 0.94,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 108,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Make a token, then break it",
+      "words": 6,
+      "chars": 27,
+      "lines": 2,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 1263,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Accepted",
+      "words": 1,
+      "chars": 8,
+      "lines": 1,
+      "size": 36,
+      "vw": 9.2,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.81,
+      "top": 2440,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "One login, start to finish",
+      "words": 5,
+      "chars": 26,
+      "lines": 1,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 3333,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "It checks what people forget",
+      "words": 5,
+      "chars": 28,
+      "lines": 2,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 4254,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Today, one signature holds",
+      "words": 4,
+      "chars": 26,
+      "lines": 2,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 6022,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "cb2 next to JWT and PASETO",
+      "words": 6,
+      "chars": 26,
+      "lines": 2,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 6740,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "How many requests a second?",
+      "words": 5,
+      "chars": 27,
+      "lines": 2,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.035,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 8789,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "0.17",
+      "words": 1,
+      "chars": 4,
+      "lines": 1,
+      "size": 117,
+      "vw": 30,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.06,
+      "leading": 0.8,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.5,
+      "top": 9017,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "Use it from your language",
+      "words": 5,
+      "chars": 25,
+      "lines": 1,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 9401,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "JavaScript",
+      "words": 1,
+      "chars": 10,
+      "lines": 1,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.015,
+      "leading": 1.3,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 10347,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "Python",
+      "words": 1,
+      "chars": 6,
+      "lines": 1,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.015,
+      "leading": 1.3,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 10444,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "Java and Kotlin",
+      "words": 3,
+      "chars": 15,
+      "lines": 1,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.015,
+      "leading": 1.3,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 10541,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "C#",
+      "words": 1,
+      "chars": 2,
+      "lines": 1,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.015,
+      "leading": 1.3,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 10639,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "Go",
+      "words": 1,
+      "chars": 2,
+      "lines": 1,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.015,
+      "leading": 1.3,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 10736,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "Swift",
+      "words": 1,
+      "chars": 5,
+      "lines": 1,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.015,
+      "leading": 1.3,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 10854,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "Android",
+      "words": 1,
+      "chars": 7,
+      "lines": 1,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.015,
+      "leading": 1.3,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 10951,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "Dart",
+      "words": 1,
+      "chars": 4,
+      "lines": 1,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.015,
+      "leading": 1.3,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 11048,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "Flutter",
+      "words": 1,
+      "chars": 7,
+      "lines": 1,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.015,
+      "leading": 1.3,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 11145,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "C",
+      "words": 1,
+      "chars": 1,
+      "lines": 1,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.015,
+      "leading": 1.3,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 11242,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "C++",
+      "words": 1,
+      "chars": 3,
+      "lines": 1,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Hanken Grotesk",
+      "weight": 400,
+      "tracking": -0.015,
+      "leading": 1.3,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 11339,
+      "tag": "span",
+      "kind": "statement"
+     },
+     {
+      "text": "Before you use it",
+      "words": 4,
+      "chars": 17,
+      "lines": 1,
+      "size": 34,
+      "vw": 8.7,
+      "font": "Hanken Grotesk",
+      "weight": 500,
+      "tracking": -0.045,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 11619,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "c b 2 }",
+      "words": 4,
+      "chars": 7,
+      "lines": 1,
+      "size": 58.5,
+      "vw": 15,
+      "font": "Hanken Grotesk",
+      "weight": 600,
+      "tracking": -0.05,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.91,
+      "top": 12535,
+      "tag": "div",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 24,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 13,
+     "centered": 0,
+     "medianWords": 1,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Hanken Grotesk",
+       "share": 0.76,
+       "mono": false
+      },
+      {
+       "family": "ui-monospace",
+       "share": 0.24,
+       "mono": false
+      }
+     ],
+     "familyCount": 2,
+     "sizes": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      22,
+      28,
+      34,
+      36,
+      45,
+      59,
+      117
+     ],
+     "sizeCount": 15,
+     "notLoaded": [],
+     "body": {
+      "font": "Hanken Grotesk",
+      "size": 17,
+      "leading": 1.5,
+      "weight": 400,
+      "tracking": -0.005,
+      "contrast": 13.2
+     },
+     "measureChars": 42,
+     "max": {
+      "size": 117,
+      "vw": 30,
+      "font": "Hanken Grotesk",
+      "text": "0.17"
+     },
+     "monoShare": 0.24,
+     "monoProseShare": 0,
+     "monoFamilies": [
+      "ui-monospace"
+     ],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0,
+     "centerShare": 0.01,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#ffffff",
+     "bodyBgHsl": {
+      "h": 0,
+      "s": 0,
+      "l": 1
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#f3f3f3",
+       "top": 1223,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 0.95
+       }
+      },
+      {
+       "color": "#ffffff",
+       "top": 1513,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      },
+      {
+       "color": "#a1ffcb",
+       "top": 2373,
+       "hsl": {
+        "h": 147,
+        "s": 1,
+        "l": 0.82
+       }
+      },
+      {
+       "color": "#e7e7e7",
+       "top": 2764,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 0.91
+       }
+      },
+      {
+       "color": "#07331f",
+       "top": 3503,
+       "hsl": {
+        "h": 153,
+        "s": 0.76,
+        "l": 0.11
+       }
+      },
+      {
+       "color": "#232323",
+       "top": 4352,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 0.14
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#232323",
+       "share": 0.77
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.17
+      },
+      {
+       "color": "#ffe1a8",
+       "share": 0.02
+      },
+      {
+       "color": "#5f5f5f",
+       "share": 0.02
+      },
+      {
+       "color": "#a1ffcb",
+       "share": 0.01
+      }
+     ],
+     "button": {
+      "bg": "#ffffff",
+      "hsl": {
+       "h": 0,
+       "s": 0,
+       "l": 1
+      },
+      "fg": "#232323"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 9,
+     "inHero": 2,
+     "radius": 0,
+     "height": 46,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Skip to the content",
+      "Try it in your browser"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 0,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 4,
+       "iconTopped": false,
+       "rounded": false,
+       "top": 4662
+      }
+     ]
+    },
+    "heroMedia": [],
+    "nav": {
+     "links": 4,
+     "fixed": true,
+     "height": 68,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "hanken grotesk"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "pageH": 13351,
+    "margins": {
+     "left": 18,
+     "right": 19
+    },
+    "sections": [
+     {
+      "sel": "section.hero",
+      "tag": "section",
+      "top": 68,
+      "height": 1155,
+      "words": 101,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "Tokens your server can trust",
+       "size": 45,
+       "tag": "h1"
+      },
+      "left": 0,
+      "right": 23,
+      "textLeft": 18,
+      "textRight": 23,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#sandbox.section.bench",
+      "tag": "section",
+      "top": 1223,
+      "height": 2070,
+      "words": 221,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Make a token, then break it",
+       "size": 34,
+       "tag": "h2"
+      },
+      "left": 18,
+      "right": 21,
+      "textLeft": 18,
+      "textRight": 21,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.section.journey",
+      "tag": "section",
+      "top": 3293,
+      "height": 921,
+      "words": 80,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "One login, start to finish",
+       "size": 34,
+       "tag": "h2"
+      },
+      "left": 18,
+      "right": 35,
+      "textLeft": 18,
+      "textRight": 35,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.section.checks",
+      "tag": "section",
+      "top": 4214,
+      "height": 1720,
+      "words": 147,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "\"alg\":",
+       "size": 47,
+       "tag": "code"
+      },
+      "left": 18,
+      "right": 20,
+      "textLeft": 18,
+      "textRight": 20,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#quantum.quantum",
+      "tag": "section",
+      "top": 5974,
+      "height": 726,
+      "words": 29,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Today, one signature holds",
+       "size": 34,
+       "tag": "h2"
+      },
+      "left": 18,
+      "right": 23,
+      "textLeft": 18,
+      "textRight": 23,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.section.compare",
+      "tag": "section",
+      "top": 6700,
+      "height": 2042,
+      "words": 165,
+      "media": 0,
+      "middle": 930,
+      "heading": {
+       "text": "cb2 next to JWT and PASETO",
+       "size": 34,
+       "tag": "h2"
+      },
+      "left": 0,
+      "right": 20,
+      "textLeft": -979,
+      "textRight": 20,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.load",
+      "tag": "section",
+      "top": 8741,
+      "height": 619,
+      "words": 43,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "0.17",
+       "size": 117,
+       "tag": "span"
+      },
+      "left": 18,
+      "right": 18,
+      "textLeft": 18,
+      "textRight": 18,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section#languages.section.langs",
+      "tag": "section",
+      "top": 9361,
+      "height": 2218,
+      "words": 174,
+      "media": 0,
+      "middle": 477,
+      "heading": {
+       "text": "Use it from your language",
+       "size": 34,
+       "tag": "h2"
+      },
+      "left": 18,
+      "right": 0,
+      "textLeft": 18,
+      "textRight": -513,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "section.section.faq",
+      "tag": "section",
+      "top": 11579,
+      "height": 909,
+      "words": 4,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Before you use it",
+       "size": 34,
+       "tag": "h2"
+      },
+      "left": 18,
+      "right": 142,
+      "textLeft": 18,
+      "textRight": 142,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "footer.foot",
+      "tag": "footer",
+      "top": 12487,
+      "height": 864,
+      "words": 52,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Try it",
+       "size": 18,
+       "tag": "h2"
+      },
+      "left": 18,
+      "right": 22,
+      "textLeft": 18,
+      "textRight": 22,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Tokens your server can trust",
+      "size": 45,
+      "top": 108,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 18,
+      "n": 18
+     },
+     {
+      "x": 34,
+      "n": 15
+     },
+     {
+      "x": 214,
+      "n": 2
+     }
+    ],
+    "leftBlocks": 35,
+    "bodySize": 17,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  }
+ ],
+ "findings": [
+  {
+   "level": "WARN",
+   "id": "size-count",
+   "width": 1440,
+   "message": "18 different font sizes (14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 26, 28, 44, 58, 64, 89, 171, 274).",
+   "fix": "A page needs about five: display, heading, lead, body, small.",
+   "alsoAt": [
+    768,
+    390
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "no-real-pictures",
+   "width": 1440,
+   "message": "Only 0 real photograph(s) or clip(s); the rest are interface fragments.",
+   "fix": "Add two or more real pictures of the customer's world from scripts/assets.mjs, not stock of people at laptops."
+  },
+  {
+   "level": "WARN",
+   "id": "no-footage",
+   "width": 1440,
+   "message": "No video anywhere on the page.",
+   "fix": "Look for one honest clip with scripts/assets.mjs --video (the place, the material, the process) and use it as a muted loop with a poster frame. Defend its absence only if no clip fits the subject."
+  },
+  {
+   "level": "WARN",
+   "id": "off-centre",
+   "width": 1440,
+   "message": "The margins differ: 43px on the left, 69px on the right, at 1440px.",
+   "fix": "Put the navigation and the content on one pair of margins; check for padding on one side only, a scrollbar gutter, or a header on another inset than the page.",
+   "alsoAt": [
+    768
+   ]
+  },
+  {
+   "level": "WARN",
+   "id": "ragged-edges",
+   "width": 1440,
+   "message": "Left-aligned text starts at 12 different lines (43px, 529px, 971px, 63px, 744px, 851px, 75px); the three most used hold only 57% of it.",
+   "fix": "Pick two or three anchor lines from the grid and start every heading and paragraph on one of them."
+  },
+  {
+   "level": "WARN",
+   "id": "empty-middle",
+   "width": 768,
+   "message": "1 section(s) have content at both edges and 924px of nothing between: \"cb2 next to JWT and PASETO\"",
+   "fix": "Bring the two parts together on the grid, or put the picture or figure of the section in the middle. An empty middle third reads as a hole, the same as an empty half."
+  }
+ ],
+ "images": [
+  {
+   "viewport": "desktop",
+   "width": 1440,
+   "fold": "/Users/crdzbird/CLionProjects/cb2/.claude/worktrees/vigorous-allen-b27545/.taste-skill/inspect/desktop-fold.jpg",
+   "pages": [
+    "/Users/crdzbird/CLionProjects/cb2/.claude/worktrees/vigorous-allen-b27545/.taste-skill/inspect/desktop-page-01.jpg",
+    "/Users/crdzbird/CLionProjects/cb2/.claude/worktrees/vigorous-allen-b27545/.taste-skill/inspect/desktop-page-02.jpg",
+    "/Users/crdzbird/CLionProjects/cb2/.claude/worktrees/vigorous-allen-b27545/.taste-skill/inspect/desktop-page-03.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "tablet",
+   "width": 768,
+   "fold": "/Users/crdzbird/CLionProjects/cb2/.claude/worktrees/vigorous-allen-b27545/.taste-skill/inspect/tablet-fold.jpg",
+   "pages": [
+    "/Users/crdzbird/CLionProjects/cb2/.claude/worktrees/vigorous-allen-b27545/.taste-skill/inspect/tablet-page-01.jpg",
+    "/Users/crdzbird/CLionProjects/cb2/.claude/worktrees/vigorous-allen-b27545/.taste-skill/inspect/tablet-page-02.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "mobile",
+   "width": 390,
+   "fold": "/Users/crdzbird/CLionProjects/cb2/.claude/worktrees/vigorous-allen-b27545/.taste-skill/inspect/mobile-fold.jpg",
+   "pages": [
+    "/Users/crdzbird/CLionProjects/cb2/.claude/worktrees/vigorous-allen-b27545/.taste-skill/inspect/mobile-page-01.jpg",
+    "/Users/crdzbird/CLionProjects/cb2/.claude/worktrees/vigorous-allen-b27545/.taste-skill/inspect/mobile-page-02.jpg"
+   ],
+   "film": []
+  }
+ ]
+}

@@ -1,33 +1,54 @@
 # Releasing cb2
 
-How to make a release. Nothing here happens by itself: a person does each
-step that publishes, and no registry account or token is in this
-repository. No version has been released yet, so the first release also
-needs the one-time setup at the end.
+How to make a release of every package. Nothing here happens by itself: a
+person starts each step that publishes. No password, token or key is in
+this repository.
 
 A version that is published cannot be replaced on npm, PyPI, NuGet, Maven
 Central or pub.dev, and Go's proxy keeps a tag for ever. Make a new version
-instead of moving a tag.
+instead of moving a tag. No version is out yet, so the first release starts
+with [the setup](#setup-before-the-first-release) at the end.
+
+## The packages
+
+| package | registry and name | published by |
+|---|---|---|
+| JavaScript | npm `cb2` | workflow "Release npm" |
+| Python | PyPI `cb2`, five wheels and a source distribution | workflow "Release PyPI" |
+| C# | NuGet `Cb2` | workflow "Release NuGet" |
+| Java, Kotlin, Android | Maven Central `io.github.crdzbird`: `cb2`, `cb2-kotlin`, `cb2-android` | `scripts/release/maven_central.sh` |
+| Dart, Flutter | pub.dev `cb2`, `cb2_flutter` | `dart pub publish`, `flutter pub publish` |
+| Go | the tag `bindings/go/v<version>` | the tag |
+| Swift | the tag `v<version>` and a file of the GitHub release | the release |
+| C | archives of the GitHub release | the release |
+| C++ | the tag `v<version>` | the tag |
 
 ## 1. Prepare the version
 
 1. Write the version into `VERSION` and run `python3 scripts/version.py`.
-2. In `CHANGELOG.md` and the changelogs it names, replace "not released
-   yet" with the date and read them once as a user would.
-3. Build every engine, on a Mac with Docker, MinGW-w64, an Android NDK and
+2. In `CHANGELOG.md`, replace "not released yet" with the date. Read it and
+   the changelogs it names once as a user would.
+3. Set `RELEASED` to true in `site/pages.mjs`, so that the site stops saying
+   the packages are not out yet. It is published when the pull request is
+   merged, so merge it on the day of the release.
+4. Build every engine, on a Mac with Docker, MinGW-w64, an Android NDK and
    a JDK:
 
    ```bash
-   bash scripts/engine/build_engines.sh
+   bash scripts/engine/build_engines.sh computers phones
    ```
 
-4. Put them into the Go module, which holds them in git:
+   ```bash
+   bash scripts/engine/build_engines.sh --jni computers
+   ```
+
+5. Put them into the Go module, which holds them in git:
 
    ```bash
    bash bindings/go/scripts/sync_engines.sh
    ```
 
-5. Build the archive for Swift:
+6. Build the archive for Swift:
 
    ```bash
    bash bindings/swift/scripts/prepare-release.sh
@@ -36,8 +57,7 @@ instead of moving a tag.
    It writes the checksum into `Package.swift`. Keep
    `bindings/swift/dist/Cb2C.xcframework.zip`: the release needs this very
    file, since building it again can give another checksum.
-6. Commit, open a pull request and merge it when both workflows, CI and
-   Packages, are green.
+7. Commit, open a pull request and merge it when its checks are green.
 
 ## 2. Check
 
@@ -59,52 +79,103 @@ bash bindings/go/scripts/sync_engines.sh --check
 bash bindings/dart/tool/sync_web_engine.sh --check
 ```
 
-The run of the Packages workflow for this commit on `main` has installed
-every package on clean machines. Its artifacts are the packages to
-publish: `packages` (the jars, the NuGet package, the wheels and the
-source distribution), `package-c-*` (the C archives) and
-`package-android`. The artifact `package-swift` is not for a release; use
-the file of step 1.5.
+Wait until CI and Packages are green for this commit on `main`. Packages
+has then used every finished package on clean machines. The workflows of
+step 4 publish the files of that run, and GitHub keeps them for 90 days.
 
 ## 3. Tag and create the GitHub release
 
-Two tags on the same commit, `v<version>` and the one Go looks for,
-`bindings/go/v<version>`. Attach to the release of `v<version>`:
+Two tags on the same commit: `v<version>`, and `bindings/go/v<version>`,
+which is the one Go looks for. Attach to the release of `v<version>`:
 
-- `Cb2C.xcframework.zip` from step 1.5, before telling anybody about the
-  release: until it is there, the Swift package does not resolve;
-- the C archives.
-
-Then check both from an empty project: add the Swift package by the
-address of the repository, and
-`go get github.com/Crdzbird/cb2/bindings/go@v<version>`.
+- `Cb2C.xcframework.zip` from step 1. Until it is there, the Swift package
+  does not resolve;
+- the C archives, from the artifacts `package-c-*` of the Packages run.
 
 ## 4. Publish
 
-| registry | what | how |
-|---|---|---|
-| npm | `bindings/js` | the workflow "Release npm", first without the box ticked, which is a dry run, then with it |
-| PyPI | the wheels and the source distribution | `twine upload` |
-| NuGet | `Cb2.<version>.nupkg` | `dotnet nuget push` |
-| pub.dev | `bindings/dart`, then `bindings/flutter/cb2_flutter` | `bindings/dart/tool/bundle_engines.sh`, then `dart pub publish`, with the changes below |
-| Maven Central | `cb2`, `cb2-kotlin`, `cb2-android` | not possible yet, see below |
+**npm.** On the Actions page run "Release npm" on `main`, first without the
+box ticked, which is a dry run, then with it.
 
-The Dart packages say `publish_to: none`, and the plugin depends on
-package `cb2` by its path. Publishing needs the first line removed from
-both and, in the plugin, `cb2: ^<version>` in place of the path.
+**PyPI and NuGet.** Run "Release PyPI" and "Release NuGet" with the tag, first
+without the box ticked. They then show the files and their checksums.
 
-After each one, install the package from its registry in an empty project
-and run its quick start.
+**Maven Central.** From a clean checkout of the tag, with the engines built:
+
+```bash
+(cd bindings/java && ./gradlew publishAllPublicationsToLocalRepository)
+```
+
+```bash
+bash bindings/android/scripts/build-aar.sh
+```
+
+Remove `build/maven` of both first when an older version is in them.
+
+```bash
+bash scripts/release/maven_central.sh bindings/java/build/maven bindings/android/build/maven
+```
+
+The last one signs every file, checks that everything Maven Central asks for
+is there and uploads it. With `CB2_SIGN_ONLY=1` it uploads nothing. Nothing is
+public until you press Publish at
+https://central.sonatype.com/publishing/deployments.
+
+**pub.dev.** The engines go into the package first. `cb2` has to be out
+before `cb2_flutter`, which depends on it:
+
+```bash
+bash bindings/dart/tool/bundle_engines.sh
+```
+
+```bash
+(cd bindings/dart && dart pub publish)
+```
+
+```bash
+(cd bindings/flutter/cb2_flutter && flutter pub publish)
+```
+
+Both show the list of files and ask before they upload. Look for the
+eleven engines in the first one. For the second, pub remarks that
+`pubspec_overrides.yaml` replaces a dependency; that file is for this
+repository only.
+
+## 5. Try it as a user
+
+In an empty project for each language, install the package from its
+registry and run the quick start of its README. For Swift and Go this also
+shows that the tag and the file of the release are right:
+
+```bash
+go get github.com/Crdzbird/cb2/bindings/go@latest
+```
+
+Open https://crdzbird.github.io/cb2/ and check that it names the version.
 
 ## Setup before the first release
 
-- Check that the name is free on each registry: `cb2` on npm, PyPI and
-  pub.dev, `Cb2` on NuGet.
-- npm: a package has to exist before npm trusts a workflow for it (check its
-  documentation, as this may have changed). Publish
-  the first version by hand, then name this repository and
-  `release-npm.yml` as the trusted publisher of the package.
-- Maven Central wants proof of owning `cipherbird.com` for the group
-  `com.cipherbird`, or another group, and signed artifacts with sources
-  and documentation. The builds publish to a local repository only and do
-  not sign.
+Each of these is done once, with the account of the owner. On 2026-12-20 the
+names `cb2` (npm, PyPI, pub.dev), `cb2_flutter` (pub.dev) and `Cb2` (NuGet)
+were free.
+
+- **GitHub:** in the settings of the repository, under Security, turn on
+  private vulnerability reporting, which [SECURITY.md](../SECURITY.md) sends
+  people to.
+- **npm:** a package has to exist before npm trusts a workflow for it (check
+  its documentation, as this may have changed). Publish the first version by
+  hand: `npm login`, then in `bindings/js`
+  `npm publish --access public --provenance=false`. Then, in the settings of
+  the package, add `Crdzbird/cb2` and `release-npm.yml` as its trusted
+  publisher.
+- **PyPI:** at https://pypi.org/manage/account/publishing/ add a pending
+  publisher: project `cb2`, owner `Crdzbird`, repository `cb2`, workflow
+  `release-pypi.yml`, no environment. The first run creates the project.
+- **NuGet:** on nuget.org add a trusted publishing policy: owner `Crdzbird`,
+  repository `cb2`, workflow `release-nuget.yml`, no environment. Then set
+  the repository variable `NUGET_USER` to the profile name on nuget.org.
+- **Maven Central:** `io.github.crdzbird` is the namespace CipherBird already
+  uses. The script takes the Portal token from the same two entries of the
+  macOS Keychain, and signs with gpg's default key, whose public half has to
+  be on a key server.
+- **pub.dev:** `dart pub login`.

@@ -1,0 +1,36 @@
+.docs { display: grid; grid-template-columns: 14rem minmax(0, 48rem) minmax(0, 15rem); justify-content: space-between; gap: 2rem clamp(1.5rem, 4vw, 5rem); padding-block: clamp(1.5rem, 3vw, 3rem) var(--section); align-items: start; }
+.menu, .contents { position: sticky; top: 5.5rem; max-height: calc(100svh - 7rem); overflow: auto; }
+.menu summary { font-size: 1.2rem; font-weight: 500; }
+@media (min-width: 60.01em) { .menu summary { display: none; } }
+.menu h2, .contents h2 { font-size: 1.0625rem; margin-bottom: 0.4rem; }
+.menu h2:not(:first-child) { margin-top: 1.6rem; }
+.menu ul, .contents ul { list-style: none; padding: 0; }
+.menu a, .contents a { display: block; padding: 0.28rem 0.7rem; margin-left: -0.7rem; text-decoration: none; font-size: 1rem; line-height: 1.35; }
+.menu a:hover, .contents a:hover { background: var(--surface); }
+.menu a[aria-current] { background: var(--accent); font-weight: 500; }
+.prose { min-width: 0; }
+.prose > h1 { font-size: var(--step-head); line-height: 1; letter-spacing: -0.045em; margin-bottom: 1.75rem; }
+.prose h2 { font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.25rem); line-height: 1.1; letter-spacing: -0.03em; margin: 3.5rem 0 1rem; }
+.prose h3 { font-size: 1.35rem; line-height: 1.2; letter-spacing: -0.015em; margin: 2.25rem 0 0.6rem; }
+.prose h4 { font-size: 1.125rem; margin: 1.75rem 0 0.4rem; }
+.prose p, .prose ul, .prose ol { margin-bottom: 1.1rem; }
+.prose li { margin-bottom: 0.45rem; }
+.prose ul { padding-left: 1.5rem; }
+.prose ul > li { list-style: none; position: relative; }
+.prose ul > li::before { content: ""; position: absolute; left: -1.25rem; top: 0.45em; width: 0.45rem; height: 0.75em; background: var(--ink); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.prose a { text-underline-offset: 0.18em; }
+.prose a:hover { text-decoration-thickness: 0.14em; }
+.prose :not(pre) > code { font-size: 0.88em; background: var(--surface); padding: 0.1em 0.3em; overflow-wrap: anywhere; }
+.prose .code { position: relative; margin: 0 0 1.5rem; }
+.prose pre { background: var(--field); color: var(--field-ink); padding: 1.15rem 1.25rem; overflow-x: auto; font-size: 0.92rem; line-height: 1.6; }
+.copy { position: absolute; right: 0; top: 0; min-height: 2.5rem; padding: 0 0.9rem; background: var(--field); color: var(--field-ink); font-size: 0.95rem; }
+.copy:hover { background: var(--accent); color: var(--ink); }
+.prose .table { overflow-x: auto; margin-bottom: 1.5rem; }
+.prose table { font-size: 1rem; line-height: 1.4; }
+.prose th, .prose td { padding: 0.6rem 0.8rem; vertical-align: top; text-align: left; }
+.prose [align="right"] { text-align: right; font-variant-numeric: tabular-nums; }
+.prose th { font-weight: 600; background: var(--surface-2); }
+.prose tbody tr:nth-child(even) { background: var(--surface); }
+.source { margin-top: 4rem; }
+@media (max-width: 80em) { .docs { grid-template-columns: 13rem minmax(0, 1fr); } .contents { display: none; } }
+@media (max-width: 60em) { .docs { grid-template-columns: minmax(0, 1fr); } .menu { position: static; max-height: none; background: var(--surface); padding: 0.9rem 1.25rem; } .menu nav { margin-top: 1rem; } }

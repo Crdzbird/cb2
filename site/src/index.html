@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{csp}}
+  <title>cb2: security tokens your server can trust</title>
+  <meta name="description" content="cb2 does the job of JWT with the claim checks built in and signatures made to resist quantum computers. Make a token and try to break it in your browser.">
+  <meta property="og:title" content="cb2: security tokens your server can trust">
+  <meta property="og:description" content="The job of JWT, with the checks built in and post-quantum signatures. Try it in your browser.">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://crdzbird.github.io/cb2/">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/home.css">
+  <script src="js/ready.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+{{header}}
+<main id="main">
+
+<section class="hero" aria-labelledby="title">
+  <div class="hero-words">
+    <h1 class="display" data-rise>Tokens your server can trust</h1>
+    <p class="lead" data-rise data-i="1">cb2 does the job of JWT: your server hands out a token at login and checks it later. It does more of the checking for you.</p>
+    <p class="actions" data-rise data-i="2"><a class="button" href="#sandbox">Try it in your browser</a> <a class="link-plain" href="docs/guide.html">Read the guide</a></p>
+  </div>
+  <div class="hero-claims" data-ui data-rise data-i="2" aria-label="What a token says">
+    <svg class="hero-brace" viewBox="0 0 240 800" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><path d="M240 48H190Q120 48 120 118V330Q120 400 40 400Q120 400 120 470V682Q120 752 190 752H240"/></svg>
+    <dl>
+      <div><dt>who made it</dt><dd>https://issuer.example</dd></div>
+      <div><dt>who it is about</dt><dd>user-1</dd></div>
+      <div><dt>who it is for</dt><dd>api</dd></div>
+      <div><dt>when it ends</dt><dd id="hero-exp">one hour from now</dd></div>
+    </dl>
+    <code class="hero-token" id="hero-token">cb2.local.</code>
+    <p class="hero-note" id="hero-note">Sealed, all of that becomes one line of text.</p>
+  </div>
+</section>
+
+<section class="section bench" id="sandbox" aria-labelledby="sandbox-title">
+  <div class="wrap">
+    <header class="bench-head">
+      <h2 class="head" id="sandbox-title" data-reveal>Make a token, then break it</h2>
+      <p class="lead" data-reveal>This is the real library, running in this page. Change a claim, then attack the token and watch what the verifier says. Nothing you type leaves your browser.</p>
+    </header>
+    <div class="tool" id="tool" data-state="loading">
+      <div class="kinds" role="radiogroup" aria-label="Kind of token">
+        <label><input type="radio" name="kind" value="local" checked><span><b>Shared key</b> Encrypted. Only your servers can read it.</span></label>
+        <label><input type="radio" name="kind" value="public"><span><b>Key pair</b> Signed. Anyone can check it, only you can issue it.</span></label>
+        <label><input type="radio" name="kind" value="compact"><span><b>Compact</b> Encrypted, about half the size. Experimental.</span></label>
+      </div>
+      <div class="tool-grid">
+        <form class="side issue" id="issue" autocomplete="off">
+          <h3>Your server writes</h3>
+          <label>User <input name="sub" value="user-1" maxlength="80" spellcheck="false"></label>
+          <label>Role <input name="role" value="admin" maxlength="80" spellcheck="false"></label>
+          <label>For which service <input name="aud" value="api" maxlength="80" spellcheck="false"></label>
+          <label>Valid for <select name="ttl"><option value="60">1 minute</option><option value="900">15 minutes</option><option value="3600" selected>1 hour</option><option value="86400">1 day</option></select></label>
+        </form>
+        <div class="side token">
+          <h3>The token that travels</h3>
+          <code class="token-text" id="token" tabindex="0" role="region" aria-label="The token">The library is loading.</code>
+          <p class="token-facts" id="facts"></p>
+          <p class="token-read" id="readable"></p>
+        </div>
+        <div class="side verdict" id="verdict" aria-live="polite">
+          <h3>The verifier answers</h3>
+          <p class="verdict-word" id="word">Waiting</p>
+          <p class="verdict-why" id="why"></p>
+          <pre id="opened"></pre>
+        </div>
+      </div>
+      <div class="attacks" role="group" aria-label="Attack the token">
+        <p>Now attack it</p>
+        <button type="button" data-attack="tamper">Change a character</button>
+        <button type="button" data-attack="key">Use another key</button>
+        <button type="button" data-attack="late">Wait until it ends</button>
+        <button type="button" data-attack="audience">Try another service</button>
+        <button type="button" data-attack="replay">Send it twice</button>
+        <button type="button" class="reset" data-attack="none">Use it properly</button>
+      </div>
+    </div>
+    <p class="bench-more">Want to go further? <a class="link-plain" href="sandbox.html">Write your own code against cb2</a>, or open the <a class="link-plain" href="playground/">full playground</a> with every key, rule and format.</p>
+  </div>
+</section>
+
+<section class="section journey" aria-labelledby="journey-title">
+  <div class="wrap">
+    <div class="split-head">
+      <h2 class="head" id="journey-title" data-reveal>One login, start to finish</h2>
+      <p data-reveal>A token is a note your server writes to itself. The user carries it, and your server has to be sure nobody changed it on the way.</p>
+    </div>
+    <div class="panels" data-reveal>
+      <details name="journey" open><summary>Log in</summary><div><h3>Log in</h3><p>A person signs in as usual. Your server decides what they may do and writes it down as claims: who they are, which service this is for, and when it stops being valid.</p><pre data-ui><code>{
+  "iss": "https://issuer.example",
+  "sub": "user-1",
+  "aud": "api",
+  "exp": "2026-12-20T18:00:00Z",
+  "role": "admin"
+}</code></pre></div></details>
+      <details name="journey"><summary>Seal</summary><div><h3>Seal</h3><p>cb2 turns the claims into one line of text with your key. With a shared key the contents are encrypted. With a key pair they are signed twice, with Ed25519 and with ML-DSA-65.</p><pre data-ui><code>cb2.local.1bhG2gbc9TZ9ETck3VxMEpTuH2wH8HXAYAalzcwEiu4gn1mLR3PNG1TnYt7s0x-netWSwET-SQsa3Rc7qy_NBxOKOzbDyc5PV-UhbuZtXiSGGBBNMNFOnLP1FVerK2pjlMr3p9P4R3kALO5ZM1x33j_f3smFR5UPxkz8S7-</code></pre></div></details>
+      <details name="journey"><summary>Carry</summary><div><h3>Carry</h3><p>The browser or the app sends that line with every request, in the Authorization header or a cookie. It does not need to understand it.</p><pre data-ui><code>GET /v1/me HTTP/1.1
+Host: api.example
+Authorization: Bearer cb2.local.1bhG2gbc9TZ9...</code></pre></div></details>
+      <details name="journey"><summary>Check</summary><div><h3>Check</h3><p>Your service opens the token with its key and with its rules: the issuer and the service it expects. Forget to say them and cb2 refuses to open anything.</p><pre data-ui><code>Token.open(token, key, {
+    issuer: "https://issuer.example",
+    audience: "api",
+});</code></pre></div></details>
+      <details name="journey"><summary>Answer</summary><div><h3>Answer</h3><p>Either you get the claims, or you get one error with a name. A token that is not authentic is just called invalid, so an attacker learns nothing from trying.</p><pre data-ui><code>user-1, admin
+
+or
+
+Cb2Error: expired</code></pre></div></details>
+    </div>
+  </div>
+</section>
+
+<section class="section checks" aria-labelledby="checks-title">
+  <div class="board">
+    <h2 class="tile t-head head" id="checks-title">It checks what people forget</h2>
+    <article class="tile t-alg field" data-reveal data-i="1"><div class="big" data-ui><code>"alg": <s>"none"</s></code></div><h3>No algorithm to choose</h3><p>A JWT names its own algorithm, and libraries have been fooled by it for years. A cb2 token has nothing to name.</p></article>
+    <article class="tile t-exp" data-reveal data-i="2"><div class="big" data-ui><code>expired</code></div><h3>An end date, always</h3><p>A token without one is refused unless you say otherwise.</p></article>
+    <article class="tile t-aud" data-reveal data-i="3"><div class="big" data-ui><code>audience</code></div><h3>The right service</h3><p>Your rules must name it.</p></article>
+    <article class="tile t-text mint" data-reveal data-i="0"><div class="big" data-ui><code>adm<mark>U+200B</mark>in</code></div><h3>No look-alike names</h3><p>Names with invisible or reversed characters are refused on both ends.</p></article>
+    <article class="tile t-two field" data-reveal data-i="1"><div class="big" data-ui><code>Ed25519<br>ML-DSA-65</code></div><h3>Two signatures, both needed</h3><p>One is proven, the other is built to resist quantum computers. A forger has to break both.</p></article>
+    <article class="tile t-key" data-reveal data-i="2"><div class="big" data-ui><code>kcb2.lid.<br>0Wk7</code></div><h3>The key has a name</h3><p>Each token carries the id of its key, sealed with the rest, so you can change keys without logging people out.</p></article>
+    <article class="tile t-jti" data-reveal data-i="3"><div class="big" data-ui><code>replayed</code></div><h3>Use once</h3><p>Give it a store and each token works one time.</p></article>
+    <article class="tile t-size" data-reveal data-i="0"><div class="big" data-ui><code>16 KiB</code></div><h3>A size limit</h3><p>Longer tokens are dropped unread.</p></article>
+  </div>
+</section>
+
+<section class="quantum" id="quantum" data-broken="false" aria-labelledby="quantum-title">
+  <div class="quantum-words wrap">
+    <h2 id="quantum-title">Today, one signature holds</h2>
+    <p id="quantum-text">Most tokens are signed with Ed25519, ECDSA or RSA. No one can forge those today. A large enough quantum computer could.</p>
+  </div>
+  <label class="lever" data-ui><input type="checkbox" id="lever" role="switch"><span class="track" aria-hidden="true"><span class="thumb"></span></span><span class="lever-name">A quantum computer exists</span></label>
+</section>
+
+<section class="section compare" aria-labelledby="compare-title">
+  <div class="wrap">
+    <div class="split-head">
+      <h2 class="head" id="compare-title" data-reveal>cb2 next to JWT and PASETO</h2>
+      <p data-reveal>JWT is what most systems use. PASETO is a newer format that removed JWT's algorithm choice. cb2 starts from PASETO version 4.</p>
+    </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison table">
+    <table>
+      <thead><tr><th scope="col">What you get</th><th scope="col">JWT</th><th scope="col">PASETO v4</th><th scope="col">cb2</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Contents hidden with a shared key</th><td>Only with JWE</td><td>Yes</td><td>Yes</td></tr>
+        <tr><th scope="row">Issuer and audience checks</th><td>Up to your code</td><td>Up to your code</td><td>Required</td></tr>
+        <tr><th scope="row">Signatures made for quantum computers</th><td>Not in common use</td><td>No</td><td>Yes, next to a classical one</td></tr>
+        <tr><th scope="row">Stolen tokens made useless</th><td>A separate standard, DPoP</td><td>Not defined</td><td>Built in</td></tr>
+        <tr><th scope="row">Size, shared key</th><td>About 285 characters</td><td>About 340</td><td>224 compact, 430 standard</td></tr>
+        <tr><th scope="row">Size, key pair</th><td>About 330 characters</td><td>About 345</td><td>About 4,840</td></tr>
+        <tr><th scope="row">Works with login providers and gateways</th><td>Everywhere</td><td>Few</td><td>None</td></tr>
+        <tr><th scope="row">Reviewed by others</th><td>Years of it</td><td>Yes</td><td>Not yet</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="compare-note" data-reveal>Choose JWT when you must work with OAuth, OpenID Connect or a gateway. Choose PASETO when you want something mature. Choose cb2 when you run both ends. Sizes are for the same seven claims. <a class="link-plain" href="docs/overview.html#cb2-jwt-and-paseto">The full comparison</a></p>
+  </div>
+</section>
+
+<section class="load" aria-labelledby="load-title">
+  <div class="wrap load-grid">
+    <h2 id="load-title">How many requests a second?</h2>
+    <div class="dial" data-ui><label for="rate">Requests with a token</label><output id="rate-value" for="rate">1,000</output><input id="rate" type="range" min="10" max="50" value="30" step="1"></div>
+    <p class="figure" data-reveal><span id="cores">0.17</span><span class="unit">% of one processor core</span></p>
+    <p class="load-note">Opening a shared-key token and checking every rule takes 1.74 microseconds in C++ on an Apple M3 Max. Your processor and your language will differ. <a class="link-plain" href="docs/overview.html#speed-and-size">All the measurements</a></p>
+  </div>
+</section>
+
+<section class="section langs" id="languages" aria-labelledby="langs-title">
+  <div class="wrap">
+    <div class="split-head">
+      <h2 class="head" id="langs-title" data-reveal>Use it from your language</h2>
+      <p data-reveal>Every package brings the whole library with it. There is nothing else to install, and a token made in one language opens in all of them.</p>
+    </div>
+    <div class="starts" id="starts" data-ui data-reveal>
+      <div class="start-names" role="tablist" aria-label="Language">{{startNames}}</div>
+      {{starts}}
+    </div>
+    <ul class="lineup">{{languages}}</ul>
+    <p class="status">{{status}}</p>
+  </div>
+</section>
+
+<section class="section faq" aria-labelledby="faq-title">
+  <div class="wrap faq-grid">
+    <h2 class="head" id="faq-title">Before you use it</h2>
+    <div class="tiles">
+      <details name="faq" open data-reveal><summary>Is it ready for production?</summary><p>Be careful. It has been tested, fuzzed and checked against an independent Python implementation of the specification, but nobody other than its author has reviewed it. Read <a href="docs/security.html">the security notes</a> before you decide.</p></details>
+      <details name="faq" data-reveal><summary>Can I use it with Google, Auth0 or an API gateway?</summary><p>No. They speak JWT. Use cb2 between services you run yourself, or turn their JWT into your own cb2 token at your front door.</p></details>
+      <details name="faq" data-reveal><summary>Which kind of token do I need?</summary><p>If the same team runs the server that issues and the one that checks, use a shared key. If others must check your tokens without being able to make them, use a key pair.</p></details>
+      <details name="faq" data-reveal><summary>Why is the key pair token so large?</summary><p>The post-quantum signature alone is 3,309 bytes. That is the price of it today. Shared-key tokens are small and already resist quantum computers.</p></details>
+      <details name="faq" data-reveal><summary>What if someone steals a token?</summary><p>You can tie a token to its client, which then proves with each request that it holds a key. <a href="docs/sender-constraint.html">How that works</a></p></details>
+      <details name="faq" data-reveal><summary>How do I move from JWT?</summary><p>Issue both for a while, accept both, then stop accepting JWT. <a href="docs/from-jwt.html">The migration guide</a> has the steps.</p></details>
+      <details name="faq" data-reveal><summary>What does it cost?</summary><p>Nothing. It is open source under the MIT licence.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+{{footer}}
+<script type="module" src="js/home.js"></script>
+</body>
+</html>

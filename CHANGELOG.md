@@ -56,6 +56,9 @@ opens, and every committed test vector is unchanged.
 
 - .NET: the package `Cb2`, new.
 - Java and Kotlin: one jar with the engines for macOS, Linux and Windows.
+- Java, Kotlin and Android: the group is `io.github.crdzbird`, which was
+  `com.cipherbird` in builds made from the source. The Java packages keep
+  their names.
 - Android: one native library for each ABI instead of two.
 - Python: a wheel for each of five platforms, Windows included, and a
   source distribution that compiles its own engine.

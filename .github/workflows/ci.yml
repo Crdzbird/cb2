@@ -413,6 +413,23 @@ jobs:
           bash bindings/js/build.sh
           node --test bindings/js/test/test.mjs bindings/js/test/package.test.mjs bindings/js/test/cjs.test.cjs
 
+  # The site as Pages publishes it: every page built, every link followed,
+  # and the programs of its sandboxes run.
+  site:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+      - run: npm test
+
   # The JavaScript package as npm would ship it, on the oldest Node it
   # supports and on the current LTS: the tests, tsc over typed consumers,
   # arethetypeswrong, the packed tarball installed in a scratch project and

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the cb2 Android AAR and publishes it to the Maven repository of
-# this module, build/maven, as com.cipherbird:cb2-android:<version>.
+# this module, build/maven, as io.github.crdzbird:cb2-android:<version>.
 #
 # 1. libcb2_jni.so for arm64-v8a, armeabi-v7a and x86_64, the one native
 #    library of the AAR, with scripts/engine/build_library.sh, which checks
@@ -32,7 +32,7 @@ echo "sdk.dir=$SDK" > "$MODULE/local.properties"
     assembleRelease publishReleasePublicationToLocalRepository)
 
 VERSION="$(sed -n 's/^cb2.version=//p' "$MODULE/gradle.properties")"
-AAR="$MODULE/build/maven/com/cipherbird/cb2-android/$VERSION/cb2-android-$VERSION.aar"
+AAR="$MODULE/build/maven/io/github/crdzbird/cb2-android/$VERSION/cb2-android-$VERSION.aar"
 UNPACKED="$MODULE/build/aar-check"
 rm -rf "${UNPACKED:?}"
 mkdir -p "$UNPACKED"
@@ -42,4 +42,4 @@ for name in LICENSE THIRD_PARTY_NOTICES.txt; do
     cmp "$ROOT/$name" "$UNPACKED/assets/cb2/$name"
 done
 echo "$AAR: $(wc -c < "$AAR" | tr -d ' ') bytes"
-echo "Maven repository: $MODULE/build/maven (com.cipherbird:cb2-android:$VERSION)"
+echo "Maven repository: $MODULE/build/maven (io.github.crdzbird:cb2-android:$VERSION)"

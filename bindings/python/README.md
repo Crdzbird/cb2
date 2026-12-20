@@ -21,8 +21,11 @@ Windows.
 
 ## Install
 
-Nothing else is needed: each wheel carries the engine, `libcb2_c` with
-libsodium, BLAKE3 and liboqs inside, and weighs 220 to 320 KB.
+    python -m pip install cb2
+
+cb2 is on PyPI from version 0.5.0 on. Nothing else is needed: each wheel
+carries the engine, `libcb2_c` with libsodium, BLAKE3 and liboqs inside,
+and weighs 220 to 320 KB.
 
 | wheel | runs on |
 |---|---|
@@ -38,7 +41,9 @@ engine from the source distribution. That needs bash, curl, CMake 3.20 or
 later, make and a C++20 compiler, and downloads the sources of the three
 libraries, whose checksums the package states.
 
-cb2 is not on PyPI yet. From a checkout of the repository:
+### From the source
+
+From a checkout of the repository:
 
     bash scripts/engine/build_engines.sh        # the engines, see bindings/c
     python -m pip install build

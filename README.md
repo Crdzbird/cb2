@@ -20,8 +20,10 @@ PASETO version 4, not an official PASETO version (docs/SPEC.md,
 section 1). It is tested as described under "Testing and verification"
 below, and it has not yet been reviewed by anyone but its author.
 
-Try it in the browser, with nothing to install:
-https://crdzbird.github.io/cb2/
+New to cb2? https://crdzbird.github.io/cb2/ explains it and lets you try
+it in the browser, with nothing to install. [docs/GUIDE.md](docs/GUIDE.md)
+is the place to start reading, and [docs/FROM_JWT.md](docs/FROM_JWT.md) is
+for those who use JWT today.
 
 ## What a cb2 token is
 
@@ -369,8 +371,16 @@ claims)` and `Token::verify(token, secret_key.public_key(), rules)`.
 
 ### In the browser
 
-https://crdzbird.github.io/cb2/ runs the library compiled to
-WebAssembly, and nothing typed into the page leaves it. The page walks
+https://crdzbird.github.io/cb2/ explains cb2 from the start and has three
+places to try it, each running the library as WebAssembly, so that nothing
+you type leaves the page:
+
+- the front page makes a token and lets you attack it;
+- https://crdzbird.github.io/cb2/sandbox.html runs JavaScript you write
+  against the npm package;
+- https://crdzbird.github.io/cb2/playground/ has everything.
+
+The same site has this documentation as pages. The playground walks
 through the library in numbered cards:
 
 1. keys: generate local keys and signing pairs;
@@ -394,15 +404,22 @@ playground command, and the transcript beside the forms shows the
 command and the library's answer, so anything the page does can be
 repeated in `cb2_playground` by pasting the transcript.
 
-The page is `web/`: the module (`web/dist/cb2.js` and `cb2.wasm`) is
+The playground is `web/`: the module (`web/dist/cb2.js` and `cb2.wasm`) is
 built by `web/build.sh` with Emscripten against wasm32 builds of the
 pinned dependencies from `scripts/engine/build_deps.sh`, and drives the
-interpreter of `playground/session.hpp` through a small C shim. The
-Pages workflow publishes it on every push that touches `web/`. To run it
-locally, serve the directory with any static server, for example
-`python3 -m http.server -d web`. `node web/smoke.cjs` runs the demo
-scripts and a short load run through the built module, and the `web` CI
-job rebuilds the module from source and runs the same smoke test.
+interpreter of `playground/session.hpp` through a small C shim.
+`node web/smoke.cjs` runs the demo scripts and a short load run through
+the built module, and the `web` CI job rebuilds the module from source
+and runs the same smoke test.
+
+The site is `site/`. It makes the pages from the Markdown files of this
+repository and adds the JavaScript package and the playground. The Pages
+workflow publishes it on every push to `main` that changes any of them. To
+build it and see it at http://localhost:8770:
+
+```bash
+cd site && npm ci && npm run build && npm run check && python3 -m http.server -d out 8770
+```
 
 ### The playground
 
@@ -598,7 +615,7 @@ tests mirroring the C test.
 | JavaScript and Node | `bindings/js` | the npm package `cb2`: the C ABI compiled to WebAssembly with Emscripten, one module for Node and browsers, ES module and CommonJS entries with TypeScript declarations, callbacks through the wasm table; a Node login server and a browser page as examples, and a benchmark against jose (JWT) and PASETO v4 in Node and a browser | `node --test`, `tsc` over typed consumers, arethetypeswrong, the packed tarball from ES modules and CommonJS, the examples with curl and headless Chrome |
 | C# and .NET | `bindings/dotnet` | the NuGet package `Cb2` for .NET 8 and later: typed claims and rules over the C ABI, keys as safe handles, and the engines for macOS, Linux and Windows inside the package; trimming and native AOT; a benchmark against Microsoft.IdentityModel (JWT) and Paseto.Core | 57 xUnit cases, among them every committed vector; the finished package installed into an empty project, also compiled ahead of time |
 | Java | `bindings/java/cb2` | a Gradle library and Java module, `com.cipherbird.cb2`: one jar with the engines for macOS, Linux and Windows inside, loaded from it or from java.library.path | 35 JUnit 5 cases, run against both loading paths; the finished jar alone on clean Linux images; an HTTP token service example; JMH benchmarks against JJWT, Nimbus and paseto4j |
-| Android and Wear OS | `bindings/android` | an AAR, `com.cipherbird:cb2-android`, for apps in plain Kotlin or Java: the Java and Kotlin libraries over one native library for arm64-v8a, armeabi-v7a and x86_64, 16 KB aligned, minimum SDK 26, published to a local Maven repository (`scripts/build-aar.sh`) | the Java and Kotlin suites (57 cases) and the 53 holder proof vectors on a Wear OS emulator, a Pixel phone (arm64-v8a) and a Pixel Watch 2 (armeabi-v7a), lint at API 26, and a minified Wear OS app built from the Maven repository next to CipherBird's AAR |
+| Android and Wear OS | `bindings/android` | an AAR, `io.github.crdzbird:cb2-android`, for apps in plain Kotlin or Java: the Java and Kotlin libraries over one native library for arm64-v8a, armeabi-v7a and x86_64, 16 KB aligned, minimum SDK 26 (`scripts/build-aar.sh`) | the Java and Kotlin suites (57 cases) and the 53 holder proof vectors on a Wear OS emulator, a Pixel phone (arm64-v8a) and a Pixel Watch 2 (armeabi-v7a), lint at API 26, and a minified Wear OS app built from the Maven repository next to CipherBird's AAR |
 | Kotlin | `bindings/java/cb2-kotlin` | a Gradle library over the Java one: a rules DSL, a claims builder and extensions, `com.cipherbird.cb2.kotlin` | 22 JUnit 5 cases; a command line tour example |
 | Swift | `bindings/swift` | a Swift 6 package, added by the address of this repository, with typed throws and `Sendable` keys; the C ABI as an XCFramework for macOS and iOS apps, and with `CB2_XCFRAMEWORK_WATCHOS=1` for watchOS 10 (arm64_32 and arm64, and the simulator) (`scripts/build-xcframework.sh`), or a system library for development; a command-line and a SwiftUI example; a benchmark against jwt-kit and swift-paseto | 30 Swift Testing cases on both layouts, with the holder proof vectors, and on the iOS and watchOS simulators; the examples built for macOS and the iOS simulator |
 | Dart | `bindings/dart` | package `cb2`: dart:ffi over an engine for every platform that a build hook bundles, callbacks through NativeCallable, a CLI example, and an AOT benchmark against dart_jsonwebtoken and paseto_dart; in a browser the same API over the WebAssembly build of `bindings/js`, behind a conditional export | 32 `dart test` cases on the VM, and 41 in Chrome under dart2js and dart2wasm (the native checks, the holder proof vectors, and proofs crossing between the browser and the native library), the example and a benchmark smoke run, in CI |
@@ -607,8 +624,10 @@ tests mirroring the C test.
 Except for C++ itself, which is headers only, each package brings its
 engine, with libsodium, BLAKE3 and liboqs inside: a user installs the
 package and nothing else. `scripts/engine/build_engines.sh` builds the
-engines from sources pinned by checksum. None of the packages is in a
-public registry yet; each README says how to use it from a clone.
+engines from sources pinned by checksum. The packages are in the public
+registries from version 0.5.0 on; each README also says how to use it
+from a clone. [docs/RELEASING.md](docs/RELEASING.md) has the steps of a
+release.
 
 CI runs the tests of every bridge on macOS or Linux or both
 (`.github/workflows/ci.yml`), the Dart tests also in Chrome under dart2js
@@ -652,6 +671,9 @@ VERSION, scripts/version.py        the one version of cb2, and what writes it in
 docs/SPEC.md                       wire format, rationale, threat model
 docs/SECURITY.md                   claims and limits
 docs/SENDER_CONSTRAINT.md          sender-constrained tokens: the design of both modes, its decisions, how it was built
+site/                              the site: its pages, the sandbox and the builder
+docs/GUIDE.md                      what a token is and how to use one well, in plain words
+docs/FROM_JWT.md                   moving from JWT to cb2
 docs/MIGRATION.md                  moving a cb1 or PASETO v4 deployment to cb2
 docs/RELEASING.md                  how to make a release
 CHANGELOG.md                       what changed in each version
