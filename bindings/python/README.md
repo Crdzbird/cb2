@@ -440,8 +440,8 @@ What to read into it:
   are marshalled, the result is copied back and the claims JSON is
   decoded. That overhead is part of what is measured: the same seal and
   open take 3.5 us and 2.7 us in the C benchmark
-  ([../c/README.md](../c/README.md#benchmarks)), so most of the cb2.local
-  cells is the way in and out of Python. PyJWT and pyseto pay their
+  ([bindings/c](https://github.com/Crdzbird/cb2/blob/main/bindings/c/README.md#benchmarks)),
+  so most of the cb2.local cells is the way in and out of Python. PyJWT and pyseto pay their
   own Python overhead around the C underneath them (`hmac`, `hashlib`,
   cryptography, pycryptodomex).
 - cb2 claims tokens carry the key id in a footer by default, 85 bytes

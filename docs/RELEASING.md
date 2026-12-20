@@ -31,12 +31,9 @@ and go out [after the packages they build on](#5-publish-cb2-oauth).
 ## 1. Prepare the version
 
 1. Write the version into `VERSION` and run `python3 scripts/version.py`.
-2. In `CHANGELOG.md`, replace "not released yet" with the date. Read it and
-   the changelogs it names once as a user would.
-3. Set `RELEASED` to true in `site/pages.mjs`, so that the site stops saying
-   the packages are not out yet. It is published when the pull request is
-   merged, so merge it on the day of the release.
-4. Build every engine, on a Mac with Docker, MinGW-w64, an Android NDK and
+2. In `CHANGELOG.md`, write the date of the release beside the version. Read
+   it and the changelogs it names once as a user would.
+3. Build every engine, on a Mac with Docker, MinGW-w64, an Android NDK and
    a JDK:
 
    ```bash
@@ -47,13 +44,13 @@ and go out [after the packages they build on](#5-publish-cb2-oauth).
    bash scripts/engine/build_engines.sh --jni computers
    ```
 
-5. Put them into the Go module, which holds them in git:
+4. Put them into the Go module, which holds them in git:
 
    ```bash
    bash bindings/go/scripts/sync_engines.sh
    ```
 
-6. Build the archive for Swift:
+5. Build the archive for Swift:
 
    ```bash
    bash bindings/swift/scripts/prepare-release.sh
@@ -61,8 +58,8 @@ and go out [after the packages they build on](#5-publish-cb2-oauth).
 
    It writes the checksum into `Package.swift`. Keep
    `bindings/swift/dist/Cb2C.xcframework.zip`: the release needs this very
-   file, since building it again can give another checksum.
-7. Commit, open a pull request and merge it when its checks are green.
+   file. Building it again gives the same one only with the same Xcode.
+6. Commit, open a pull request and merge it when its checks are green.
 
 ## 2. Check
 
@@ -84,6 +81,14 @@ bash bindings/go/scripts/sync_engines.sh --check
 bash bindings/dart/tool/sync_web_engine.sh --check
 ```
 
+```bash
+bash bindings/swift/scripts/prepare-release.sh --check
+```
+
+The last one compares the archive for Swift that is kept on this machine
+with the checksum in `Package.swift`. CI cannot: it builds an archive of its
+own.
+
 Wait until CI and Packages are green for this commit on `main`. Packages
 has then used every finished package on clean machines. The workflows of
 step 4 publish the files of that run, and GitHub keeps them for 90 days.
@@ -98,6 +103,27 @@ Three tags on the same commit: `v<version>`, and `bindings/go/v<version>` and
 - the C archives, from the artifacts `package-c-*` of the Packages run;
 - `php_cb2-v<version>-src.tgz`, from the artifact `packages` of that run. PIE
   looks for exactly this name, and cannot install the extension without it.
+
+On the commit to be released, with the archive for Swift in place, this
+collects the other files into `release/`:
+
+```bash
+gh run download "$(gh run list --workflow packages.yml --branch main --commit "$(git rev-parse HEAD)" --status success --limit 1 --json databaseId --jq '.[0].databaseId')" --pattern 'package-c-*' --name packages --dir release
+```
+
+These make the tags, push them and write the release as a draft, which
+only you see:
+
+```bash
+for tag in "v$(cat VERSION)" "bindings/go/v$(cat VERSION)" "oauth/go/v$(cat VERSION)"; do git tag -a "$tag" -m "cb2 $(cat VERSION)"; git push origin "refs/tags/$tag"; done
+```
+
+```bash
+gh release create "v$(cat VERSION)" --verify-tag --draft --title "cb2 $(cat VERSION)" --notes "See CHANGELOG.md." bindings/swift/dist/Cb2C.xcframework.zip release/package-c-*/cb2_c-* release/packages/php_cb2-*-src.tgz
+```
+
+Read the draft on GitHub, put the part of `CHANGELOG.md` for this version
+into it, and publish it at once: the Swift and the PHP package need its files.
 
 ## 4. Publish
 
@@ -212,7 +238,10 @@ shows that the tag and the file of the release are right:
 go get github.com/Crdzbird/cb2/bindings/go@latest
 ```
 
-Open https://crdzbird.github.io/cb2/ and check that it names the version.
+Then set `RELEASED` to true in `site/pages.mjs` and merge that. Until then the
+site says that the packages are not on the registries yet, so this comes
+last. Open https://crdzbird.github.io/cb2/ and check that it names the
+version.
 
 ## Setup before the first release
 
