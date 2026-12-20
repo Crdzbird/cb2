@@ -16,6 +16,7 @@ unset CB2_C_LIBRARY
 cd "$WORK"
 flutter create --no-pub --platforms "$PLATFORM" app > /dev/null
 cd app
+printf 'dependency_overrides:\n  cb2:\n    path: %s\n' "$PLUGIN/../../dart" > pubspec_overrides.yaml
 flutter pub add cb2_flutter --path "$PLUGIN" > /dev/null
 flutter pub add dev:integration_test --sdk flutter > /dev/null
 mkdir integration_test

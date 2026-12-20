@@ -413,6 +413,100 @@ jobs:
           bash bindings/js/build.sh
           node --test bindings/js/test/test.mjs bindings/js/test/package.test.mjs bindings/js/test/cjs.test.cjs
 
+  # cb2-oauth in every language it exists for: the shared cases, its own
+  # tests, the types, and real tokens of a Keycloak server.
+  oauth:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Cache the engine's dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .engine-cache
+          key: engine-native-oauth-${{ hashFiles('scripts/engine/*.sh') }}
+      - name: The engines the packages load
+        run: |
+          bash scripts/engine/build_engines.sh linux-x86_64
+          bash scripts/engine/build_engines.sh --jni linux-x86_64
+      - name: JavaScript
+        working-directory: oauth/js
+        run: |
+          npm ci
+          npm test
+          npm run typecheck
+      - name: Python
+        working-directory: oauth/python
+        run: |
+          python -m venv "$RUNNER_TEMP/oauth"
+          "$RUNNER_TEMP/oauth/bin/pip" install -q --upgrade "pip>=25.1"
+          "$RUNNER_TEMP/oauth/bin/pip" install -q -e ../../bindings/python -e . --group dev
+          "$RUNNER_TEMP/oauth/bin/ruff" check .
+          "$RUNNER_TEMP/oauth/bin/ruff" format --check .
+          "$RUNNER_TEMP/oauth/bin/mypy"
+          "$RUNNER_TEMP/oauth/bin/pytest" -q
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Java
+        working-directory: bindings/java
+        run: ./gradlew --no-daemon :cb2-oauth:build
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: .NET
+        run: dotnet test oauth/dotnet/tests/Cb2.OAuth.Tests -c Release
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: stable
+          cache-dependency-path: oauth/go/go.sum
+      - name: Go
+        working-directory: oauth/go
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -race ./...
+      - name: Real tokens of a Keycloak server, in every language
+        run: |
+          cat > "$RUNNER_TEMP/real.sh" << 'EOF'
+          set -euo pipefail
+          (cd oauth/js && node test/keycloak.mjs)
+          (cd oauth/python && "$RUNNER_TEMP/oauth/bin/python" tests/keycloak.py)
+          (cd oauth/go && go test -count=1 -run Keycloak -v .)
+          (cd bindings/java && ./gradlew --no-daemon :cb2-oauth:test --tests '*KeycloakTest')
+          dotnet test oauth/dotnet/tests/Cb2.OAuth.Tests -c Release --filter RealTokensOfKeycloak
+          EOF
+          bash oauth/keycloak/run.sh bash "$RUNNER_TEMP/real.sh"
+      - name: The key lists of Google, Auth0 and Entra
+        continue-on-error: true
+        run: node oauth/providers.mjs keys
+
+  # The site as Pages publishes it: every page built, every link followed,
+  # and the programs of its sandboxes run.
+  site:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+      - run: npm test
+
   # The JavaScript package as npm would ship it, on the oldest Node it
   # supports and on the current LTS: the tests, tsc over typed consumers,
   # arethetypeswrong, the packed tarball installed in a scratch project and

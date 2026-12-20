@@ -19,8 +19,8 @@ Cb2 is version 0.5.0 and has had no outside review yet.
 dotnet add package Cb2
 ```
 
-The package is not on nuget.org yet; until then, build it as described
-under [Building the package](#building-the-package).
+The package is on nuget.org from version 0.5.0 on. To build it yourself, see
+[Building the package](#building-the-package).
 
 It needs nothing else: the engine for each platform is inside.
 

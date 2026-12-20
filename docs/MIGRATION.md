@@ -1,4 +1,4 @@
-# Moving to cb2
+# Moving from PASETO or cb1
 
 cb2 supersedes cb1, CipherBird's first token format, and is the
 successor this repository proposes to PASETO v4. This note says what a

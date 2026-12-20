@@ -1,0 +1,36 @@
+{
+  "realm": "main",
+  "enabled": true,
+  "sslRequired": "none",
+  "users": [
+    {
+      "username": "ana",
+      "enabled": true,
+      "email": "ana@example.com",
+      "emailVerified": true,
+      "firstName": "Ana",
+      "lastName": "Test",
+      "credentials": [{ "type": "password", "value": "only-for-this-test", "temporary": false }]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "web",
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        { "name": "api", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.custom.audience": "my-api", "access.token.claim": "true", "id.token.claim": "false" } }
+      ]
+    },
+    {
+      "clientId": "web-rfc9068",
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "attributes": { "access.token.header.type.rfc9068": "true" },
+      "protocolMappers": [
+        { "name": "api", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.custom.audience": "my-api", "access.token.claim": "true", "id.token.claim": "false" } }
+      ]
+    },
+    { "clientId": "web-without-audience", "publicClient": true, "directAccessGrantsEnabled": true }
+  ]
+}

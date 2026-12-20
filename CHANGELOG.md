@@ -29,6 +29,15 @@ opens, and every committed test vector is unchanged.
 - libsodium 1.0.22, BLAKE3 1.8.9 and liboqs 0.17.0, from sources pinned by
   checksum in `scripts/engine/pins.sh`.
 
+### With OAuth and JWT
+
+- `cb2-oauth`, a new package for servers in JavaScript, Python, Java and
+  Kotlin, C# and Go. It exchanges the JWT of a login provider for a cb2
+  token, answers introspection for cb2 access tokens, and hands out a JWT
+  for a cb2 token.
+  [docs/OAUTH.md](docs/OAUTH.md) is its specification. The engine has no
+  JWT code in it.
+
 ### Safety
 
 - The bindings read rules strictly. An unknown name, a value of the wrong
@@ -56,6 +65,9 @@ opens, and every committed test vector is unchanged.
 
 - .NET: the package `Cb2`, new.
 - Java and Kotlin: one jar with the engines for macOS, Linux and Windows.
+- Java, Kotlin and Android: the group is `io.github.crdzbird`, which was
+  `com.cipherbird` in builds made from the source. The Java packages keep
+  their names.
 - Android: one native library for each ABI instead of two.
 - Python: a wheel for each of five platforms, Windows included, and a
   source distribution that compiles its own engine.

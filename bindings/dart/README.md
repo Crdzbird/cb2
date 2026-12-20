@@ -5,30 +5,34 @@ after a login and later accepts as proof of who is calling. It does the
 job of JWT and PASETO with more of the checks built in, post-quantum
 signatures, and tokens that can be bound to the client they were issued
 to. This package is the Dart API over the native cb2 library; the format
-itself is described in the [root README](../../README.md),
-[docs/SPEC.md](../../docs/SPEC.md) and
-[docs/PROTOCOL.md](../../docs/PROTOCOL.md).
+itself is described in the [root README](https://github.com/Crdzbird/cb2/blob/main/README.md),
+[docs/SPEC.md](https://github.com/Crdzbird/cb2/blob/main/docs/SPEC.md) and
+[docs/PROTOCOL.md](https://github.com/Crdzbird/cb2/blob/main/docs/PROTOCOL.md).
 
 Status: version 0.5.0. cb2 has not yet
 been reviewed by anyone but its author. Flutter apps use
-[`cb2_flutter`](../flutter/cb2_flutter), which re-exports this API and
+[`cb2_flutter`](https://github.com/Crdzbird/cb2/tree/main/bindings/flutter/cb2_flutter), which re-exports this API and
 makes sure an app runs the engine it ships. In a browser the same import runs over the
 WebAssembly build of the library; see [In a browser](#in-a-browser).
 
 ## Install
 
-Nothing else is needed. The package holds the engine, the native library
-`libcb2_c` with libsodium, BLAKE3 and liboqs inside, for macOS 11 or
-later, Linux with glibc 2.28 or later (both x86_64 and arm64), Windows
-(x86_64), iOS 15 or later and Android 7 or later. Its build hook,
-`hook/build.dart`, hands Dart or Flutter the one for the target, so it is
-there under `dart run`, `dart test`, `dart build` and in every Flutter
-app. `dart compile exe` does not run build hooks; use
-`dart build cli`, which makes the program and its library.
+    dart pub add cb2
 
-The package is not on pub.dev yet, and the engines are not in git. From a
-clone of the repository, build the engine of your machine (see
-[the C library](../c/README.md)) and depend on the path:
+cb2 is on pub.dev from version 0.5.0 on. Nothing else is needed. The
+package holds the engine, the native library `libcb2_c` with libsodium,
+BLAKE3 and liboqs inside, for macOS 11 or later, Linux with glibc 2.28 or
+later (both x86_64 and arm64), Windows (x86_64), iOS 15 or later and
+Android 7 or later. Its build hook, `hook/build.dart`, hands Dart or
+Flutter the one for the target, so it is there under `dart run`,
+`dart test`, `dart build` and in every Flutter app. `dart compile exe`
+does not run build hooks; use `dart build cli`, which makes the program
+and its library.
+
+### From the source
+
+The engines are not in git. In a clone of the repository, build the one of
+your machine (see [the C library](https://github.com/Crdzbird/cb2/blob/main/bindings/c/README.md)) and depend on the path:
 
     bash scripts/engine/build_engines.sh macosx-arm64
 
@@ -158,7 +162,7 @@ and 4 remain.
 `package:cb2/cb2.dart` is a conditional export. Outside a browser it is
 the dart:ffi API above; compiled with dart2js or dart2wasm it is the same
 API over the WebAssembly build of the C ABI that the
-[JavaScript binding](../js) ships, so every call runs the same C++ and
+[JavaScript binding](https://github.com/Crdzbird/cb2/tree/main/bindings/js) ships, so every call runs the same C++ and
 gives the same tokens and verdicts. The browser suites run every check
 of the native suite unchanged, the holder proof vectors of
 `tests/vectors/proofs.json`, and proofs that cross between the browser

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{csp}}
+  <title>{{title}} - cb2</title>
+  <meta name="description" content="{{description}}">
+  <link rel="canonical" href="https://crdzbird.github.io/cb2/docs/{{slug}}.html">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="stylesheet" href="../css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+{{header}}
+<div class="wrap docs">
+  <details class="menu" open>
+    <summary>Documentation</summary>
+    <nav aria-label="Documentation">{{menu}}</nav>
+  </details>
+  <main id="main" class="prose">
+{{content}}
+  <p class="source"><a href="{{source}}">Edit this page on GitHub</a></p>
+  </main>
+  <nav class="contents" aria-labelledby="contents-title"><h2 id="contents-title">On this page</h2>{{contents}}</nav>
+</div>
+{{footer}}
+<script type="module" src="../js/docs.js"></script>
+</body>
+</html>

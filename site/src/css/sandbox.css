@@ -1,0 +1,21 @@
+.lab { padding-block: clamp(2rem, 4vw, 4rem) var(--section); }
+.lab header { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 4rem; align-items: end; margin-bottom: 2.5rem; }
+.lab header code { background: var(--surface); padding: 0 0.25em; font-size: 0.9em; }
+.examples { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.examples button { min-height: 2.9rem; padding: 0 1.75rem 0 1rem; background: var(--surface-2); clip-path: var(--nib); font-size: 1rem; }
+.examples button:hover { background: var(--accent); }
+.examples button:focus-visible { outline-offset: -5px; }
+.examples button[aria-pressed="true"] { background: var(--accent); }
+.lab-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.editor { background: var(--surface); padding: 1.25rem; }
+.editor label { font-size: 1.2rem; font-weight: 500; }
+.editor textarea { display: block; width: 100%; height: 33rem; margin: 0.75rem 0 1rem; padding: 1rem; border: 1px solid #8a8a8a; border-radius: 0; background: var(--bg); font: 0.92rem/1.6 var(--code); tab-size: 4; resize: vertical; }
+.editor p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
+.keys { font-size: 1rem; }
+.output { background: var(--field); color: var(--field-ink); padding: 1.25rem; display: flex; flex-direction: column; }
+.output h2 { font-size: 1.2rem; margin-bottom: 0.75rem; }
+.output pre { flex: 1; min-height: 12rem; font-size: 0.92rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 39rem; overflow: auto; }
+.output .bad { color: #ffd0c8; }
+.output .done { color: var(--accent); }
+.lab-more { margin-top: 1.75rem; max-width: 72ch; }
+@media (max-width: 60em) { .lab header, .lab-grid { grid-template-columns: minmax(0, 1fr); } .editor textarea { height: 24rem; } }

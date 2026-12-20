@@ -16,13 +16,15 @@ and the [protocol](../../docs/PROTOCOL.md).
 ## Install
 
 There are two ways: a self-contained archive, which needs nothing else on
-the machine that uses it, and a build against the system's libraries.
+the machine that uses it, and a build against the system's libraries. From
+version 0.5.0 on, the archives are attached to each
+[release](https://github.com/Crdzbird/cb2/releases).
 
 ### The self-contained archive
 
-`scripts/package.sh` builds one archive for one computer, with
+There is one archive for each computer, with
 libsodium, BLAKE3, liboqs and, except on macOS, the C++ runtime inside
-both libraries:
+both libraries. `scripts/package.sh` builds one:
 
 ```bash
 bindings/c/scripts/package.sh macosx-arm64 dist

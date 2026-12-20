@@ -6,7 +6,6 @@ description: >-
 version: 0.5.0
 repository: https://github.com/Crdzbird/cb2/tree/main/bindings/flutter/cb2_flutter
 issue_tracker: https://github.com/Crdzbird/cb2/issues
-publish_to: none
 topics:
   - cryptography
   - token
@@ -25,8 +24,7 @@ environment:
   flutter: '>=3.47.0'
 
 dependencies:
-  cb2:
-    path: ../../dart
+  cb2: ^0.5.0
   flutter:
     sdk: flutter
   flutter_web_plugins:

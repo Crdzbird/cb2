@@ -1,0 +1,19 @@
+{
+  "name": "cb2-site",
+  "private": true,
+  "type": "module",
+  "description": "Builds the cb2 site: the front page, the sandbox, the documentation and the playground",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node check.mjs",
+    "test": "node --test test.mjs"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "@fontsource-variable/hanken-grotesk": "5.3.1",
+    "highlight.js": "11.13.0",
+    "marked": "18.4.2"
+  }
+}

@@ -6,7 +6,6 @@ description: >-
 version: 0.5.0
 repository: https://github.com/Crdzbird/cb2/tree/main/bindings/dart
 issue_tracker: https://github.com/Crdzbird/cb2/issues
-publish_to: none
 topics:
   - cryptography
   - token

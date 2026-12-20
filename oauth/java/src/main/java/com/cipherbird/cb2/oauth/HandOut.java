@@ -1,0 +1,98 @@
+package com.cipherbird.cb2.oauth;
+
+import com.cipherbird.cb2.Rules;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.JWSObject;
+import com.nimbusds.jose.Payload;
+import com.nimbusds.jose.crypto.factories.DefaultJWSSignerFactory;
+import java.time.Clock;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** Way 3: swaps a cb2 access token for a short JWT that an outside service understands. */
+public final class HandOut {
+    private static final long LIFETIME = 300;
+
+    private final AccessTokens tokens;
+    private final Set<String> accepts;
+    private final Signing signing;
+    private final Map<String, Service> services;
+    private final Clock clock;
+    private final List<String> copy;
+
+    /**
+     * A hand-out. Its JWTs live five minutes unless the service says otherwise.
+     *
+     * @param tokens opens the cb2 tokens
+     * @param accepts the audiences whose tokens may be swapped
+     * @param signing how the JWT is signed
+     * @param services the outside services, by name
+     * @param copy the names of claims to take along
+     */
+    public HandOut(AccessTokens tokens, Collection<String> accepts, Signing signing, Map<String, Service> services, String... copy) {
+        this(tokens, accepts, signing, services, Clock.systemUTC(), copy);
+    }
+
+    HandOut(AccessTokens tokens, Collection<String> accepts, Signing signing, Map<String, Service> services, Clock clock, String... copy) {
+        if (accepts.isEmpty()) {
+            throw new IllegalArgumentException("name the audiences whose tokens may be swapped");
+        }
+        this.tokens = tokens;
+        this.accepts = Set.copyOf(accepts);
+        this.signing = signing;
+        this.services = Service.required(services);
+        this.clock = clock;
+        this.copy = List.of(copy);
+    }
+
+    /**
+     * Swaps a cb2 access token.
+     *
+     * @param token the token
+     * @param audience the outside service
+     * @param scope fewer scopes than the token has, separated by one space, or null for all
+     * @param rules new rules for this call, with the proof of a token tied to a client
+     * @return the JWT
+     * @throws OAuthException when it is refused
+     */
+    public Issued exchange(String token, String audience, String scope, Rules rules) {
+        Service service = Service.in(services, audience);
+        Map<String, Object> old = tokens.verifyAny(token, accepts, rules);
+        long now = clock.instant().getEpochSecond();
+        long lifetime = service.lifetime() == null ? LIFETIME : service.lifetime();
+        long end = Math.min(now + lifetime, Introspection.seconds(old.get("exp")));
+        String names = String.join(" ", Scopes.narrow(AccessTokens.scopes(old), scope, service.scopes()));
+        Map<String, Object> claims = new LinkedHashMap<>();
+        copy.stream().filter(old::containsKey).forEach(name -> claims.put(name, old.get(name)));
+        claims.put("iss", signing.issuer());
+        claims.put("sub", old.get("sub"));
+        claims.put("aud", audience);
+        claims.put("exp", end);
+        claims.put("iat", now);
+        claims.put("jti", UUID.randomUUID().toString());
+        claims.put("client_id", old.get("client_id"));
+        claims.remove("scope");
+        if (!names.isEmpty()) {
+            claims.put("scope", names);
+        }
+        return new Issued(sign(claims), end - now, names);
+    }
+
+    private String sign(Map<String, Object> claims) {
+        JWSHeader header = new JWSHeader.Builder(signing.algorithm())
+                .type(new JOSEObjectType(JwtIssuer.ACCESS_TOKEN)).keyID(signing.key().getKeyID()).build();
+        JWSObject jws = new JWSObject(header, new Payload(claims));
+        try {
+            jws.sign(new DefaultJWSSignerFactory().createJWSSigner(signing.key(), signing.algorithm()));
+        } catch (JOSEException e) {
+            throw new IllegalStateException("the JWT could not be signed", e);
+        }
+        return jws.serialize();
+    }
+}

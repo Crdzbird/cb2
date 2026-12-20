@@ -13,42 +13,40 @@ Two libraries, both version 0.5.0:
 
 | artifact | JPMS module | what it is |
 |---|---|---|
-| `com.cipherbird:cb2` | `com.cipherbird.cb2` | the Java API and, for macOS, Linux and Windows, the native library with everything it needs |
-| `com.cipherbird:cb2-kotlin` | `com.cipherbird.cb2.kotlin` | a rules DSL, a claims builder, extension functions and verdict helpers for Kotlin; depends on `cb2` |
+| `io.github.crdzbird:cb2` | `com.cipherbird.cb2` | the Java API and, for macOS, Linux and Windows, the native library with everything it needs |
+| `io.github.crdzbird:cb2-kotlin` | `com.cipherbird.cb2.kotlin` | a rules DSL, a claims builder, extension functions and verdict helpers for Kotlin; depends on `cb2` |
 
 The Java library needs nothing beyond the JDK, version 17 or later. The
 Kotlin library adds kotlin-stdlib.
 
 ## Adding the dependency
 
-The artifacts are not published to a public repository. Build them
-(see [Building](#building), at the end) and install them into your local
-Maven repository:
-
-    ./gradlew publishToMavenLocal
-
-Then, in Gradle:
+The libraries are on Maven Central from version 0.5.0 on. In Gradle:
 
     repositories {
-        mavenLocal()
         mavenCentral()
     }
 
     dependencies {
-        implementation("com.cipherbird:cb2:0.5.0")
-        implementation("com.cipherbird:cb2-kotlin:0.5.0")
+        implementation("io.github.crdzbird:cb2:0.5.0")
+        implementation("io.github.crdzbird:cb2-kotlin:0.5.0")
     }
 
 or in Maven:
 
     <dependency>
-        <groupId>com.cipherbird</groupId>
+        <groupId>io.github.crdzbird</groupId>
         <artifactId>cb2</artifactId>
         <version>0.5.0</version>
     </dependency>
 
 Leave out `cb2-kotlin` in a Java project. In a modular application add
-`requires com.cipherbird.cb2;` to your module-info.
+`requires com.cipherbird.cb2;` to your module-info. The Java packages are
+named `com.cipherbird.cb2`.
+
+A version you build yourself (see [Building](#building), at the end) goes
+into your local Maven repository with `./gradlew publishToMavenLocal`; add
+`mavenLocal()` to the repositories.
 
 ## Quick start in Java
 
@@ -381,7 +379,7 @@ recipient.
 
 [bindings/android](../android/README.md) builds this library for Android
 and Wear OS apps written in plain Kotlin or Java: an AAR,
-`com.cipherbird:cb2-android`, with the Java API and the Kotlin
+`io.github.crdzbird:cb2-android`, with the Java API and the Kotlin
 extensions of this directory over `libcb2_c.so` and `libcb2_jni.so` for
 arm64-v8a, armeabi-v7a and x86_64, minimum SDK 26, published to a local
 Maven repository by `bindings/android/scripts/build-aar.sh`. Its

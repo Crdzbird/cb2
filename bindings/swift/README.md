@@ -33,10 +33,9 @@ SwiftPM downloads the engine, an XCFramework with libsodium, BLAKE3 and
 liboqs inside, from the GitHub release and checks it against the checksum
 in `Package.swift`.
 
-No version is released yet, so this does not resolve until 0.5.0 is.
-Until then, clone the repository, build the XCFramework with the one
-command [below](#the-xcframework-for-apps), and depend on the folder:
-`.package(path: "../cb2/bindings/swift")`, with
+The first version is 0.5.0. To use a clone instead, build the XCFramework
+with the one command [below](#the-xcframework-for-apps) and depend on the
+folder: `.package(path: "../cb2/bindings/swift")`, with
 `.product(name: "Cb2", package: "swift")`.
 
 ## Quick start

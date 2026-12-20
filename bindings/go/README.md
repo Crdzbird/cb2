@@ -15,25 +15,23 @@ the [root README](../../README.md); the specification is
 
 ## Install
 
-The module is `github.com/Crdzbird/cb2/bindings/go` and its package is
-`cb2`. The import path ends in `go`, so name the import:
+    go get github.com/Crdzbird/cb2/bindings/go
+
+The import path ends in `go` and the package is named `cb2`, so name the
+import:
 
     import cb2 "github.com/Crdzbird/cb2/bindings/go"
 
-The module lives in a subdirectory of the repository, so its versions
-are tags with the directory as prefix, such as `bindings/go/v0.1.0`,
-fetched with `go get github.com/Crdzbird/cb2/bindings/go@v0.1.0`. No
-version is tagged yet. Until one is, depend on a commit:
-
-    go get github.com/Crdzbird/cb2/bindings/go@<commit>
-
-or on a checkout with a `replace` directive in your go.mod:
+The first version is 0.5.0. The module lives in a subdirectory of the
+repository, so its tags carry the directory, as in `bindings/go/v0.5.0`,
+while `go get` takes only the version:
+`go get github.com/Crdzbird/cb2/bindings/go@v0.5.0`. To work with a
+checkout, put a `replace` directive in your go.mod:
 
     replace github.com/Crdzbird/cb2/bindings/go => /path/to/cb2/bindings/go
 
 The module stays at major version 0 until its API is declared stable.
-The binding version and the library version (`cb2.Version()`) are
-independent.
+Its version is that of the library inside, which `cb2.Version()` tells.
 
 ### The engine
 

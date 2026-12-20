@@ -10,7 +10,7 @@ that issued it a bound access token. Flutter apps use
 
 | | |
 |---|---|
-| artifact | `com.cipherbird:cb2-android:0.5.0` |
+| artifact | `io.github.crdzbird:cb2-android:0.5.0` |
 | minimum SDK | 26 (Android 8.0) |
 | ABIs | arm64-v8a, armeabi-v7a, x86_64 |
 | native library | `libcb2_jni.so`, with libsodium, BLAKE3 and liboqs inside |
@@ -50,7 +50,15 @@ under `build/` is ignored by git.
 
 ## Adding the dependency
 
-Point Gradle at the module's Maven repository and add the artifact. In
+The library is on Maven Central from version 0.5.0 on:
+
+```kotlin
+dependencies {
+    implementation("io.github.crdzbird:cb2-android:0.5.0")
+}
+```
+
+To use one you built (see [Building](#building)), add its repository in
 `settings.gradle.kts`:
 
 ```kotlin
@@ -63,15 +71,7 @@ dependencyResolutionManagement {
 }
 ```
 
-and in the app module:
-
-```kotlin
-dependencies {
-    implementation("com.cipherbird:cb2-android:0.5.0")
-}
-```
-
-Or copy the AAR into the app and use
+or copy the AAR into the app and use
 `implementation(files("libs/cb2-android-release.aar"))` together with
 `implementation("org.jetbrains.kotlin:kotlin-stdlib")`.
 

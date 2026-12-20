@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{csp}}
+  <title>cb2 code sandbox</title>
+  <meta name="description" content="Write JavaScript against the cb2 library and run it in your browser. Nothing leaves the page.">
+  <link rel="canonical" href="https://crdzbird.github.io/cb2/sandbox.html">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/sandbox.css">
+  <script src="js/ready.js"></script>
+</head>
+<body>
+<a class="skip" href="#code">Skip to the editor</a>
+{{header}}
+<main class="wrap lab">
+  <header>
+    <h1 class="head">Write code against cb2</h1>
+    <p>This runs the JavaScript package as it is. <code>cb2</code> is loaded for you and <code>print</code> shows a value. Your code runs in a worker in this page and is stopped after ten seconds.</p>
+  </header>
+  <div class="examples" role="group" aria-label="Examples" id="examples"></div>
+  <div class="lab-grid">
+    <div class="editor">
+      <label for="code">Your code</label>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+      <p><button type="button" class="button" id="run">Run the code</button> <span class="keys">or press Ctrl and Enter (Command and Enter on a Mac)</span></p>
+    </div>
+    <div class="output">
+      <h2 id="output-title">What it prints</h2>
+      <pre id="output" role="log" aria-labelledby="output-title" tabindex="0"></pre>
+    </div>
+  </div>
+  <p class="lab-more">The names used here are in <a class="link-plain" href="docs/javascript.html">the JavaScript documentation</a>. The other languages have the same calls. For every format and rule with a form to fill in, open <a class="link-plain" href="playground/">the full playground</a>.</p>
+</main>
+{{footer}}
+<script type="module" src="js/lab.js"></script>
+</body>
+</html>

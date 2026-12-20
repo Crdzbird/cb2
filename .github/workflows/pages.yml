@@ -1,12 +1,20 @@
 name: Pages
 
-# Publishes the web playground (web/, with the committed dist/cb2.js and
-# cb2.wasm) to GitHub Pages at https://crdzbird.github.io/cb2/.
-# Pages is configured with "GitHub Actions" as the source.
+# Publishes the site to GitHub Pages at https://crdzbird.github.io/cb2/:
+# the front page, the sandboxes, the documentation made from the Markdown
+# files, and the playground of web/ with the committed dist/cb2.js and
+# cb2.wasm. Pages is configured with "GitHub Actions" as the source.
 on:
   push:
     branches: [main]
-    paths: [web/**, .github/workflows/pages.yml]
+    paths:
+      - site/**
+      - web/**
+      - '**/*.md'
+      - bindings/js/src/**
+      - bindings/js/dist/**
+      - VERSION
+      - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
@@ -26,11 +34,21 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
-      - name: Smoke test the committed build under node
+      - name: Smoke test the committed playground build under node
         run: node web/smoke.cjs
+      - name: Build the site and check every link in it
+        working-directory: site
+        run: |
+          npm ci
+          npm run build
+          npm run check
+          npm test
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
-          path: web
+          path: site/out
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

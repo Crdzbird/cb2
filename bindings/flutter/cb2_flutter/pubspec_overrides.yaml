@@ -1,0 +1,5 @@
+# In this repository the plugin uses package cb2 beside it. pub never reads
+# this file from a published package.
+dependency_overrides:
+  cb2:
+    path: ../../dart
