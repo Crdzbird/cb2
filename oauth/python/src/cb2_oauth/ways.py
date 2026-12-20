@@ -15,10 +15,15 @@ import jwt
 from ._scope import narrow_scope, scope_names
 from .access_tokens import AccessTokens, Issued, now
 from .errors import OAuthError
-from .jwt_verifier import ALGORITHMS, JwtVerifier
+from .jwt_verifier import ALGORITHMS, JwtVerifier, Kind
 
 GRANT = "urn:ietf:params:oauth:grant-type:token-exchange"
 TYPE = "urn:ietf:params:oauth:token-type:"
+KINDS: dict[str | None, Kind | None] = {
+    f"{TYPE}access_token": "access_token",
+    f"{TYPE}id_token": "id_token",
+    f"{TYPE}jwt": None,
+}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -72,11 +77,18 @@ class Exchange:
         self._copy = copy
 
     def exchange(
-        self, token: str, *, audience: str | None, scope: str | None = None, proof_checked: bool = False
+        self,
+        token: str,
+        *,
+        audience: str | None,
+        scope: str | None = None,
+        proof_checked: bool = False,
+        nonce: str | None = None,
+        kind: Kind | None = None,
     ) -> Issued:
-        """The new token. Raises OAuthError."""
+        """The new token. proof_checked, nonce and kind are those of JwtVerifier.verify. Raises OAuthError."""
         service = self._services.get(audience)
-        old = self._jwts.verify(token, proof_checked=proof_checked)
+        old = self._jwts.verify(token, proof_checked=proof_checked, nonce=nonce, kind=kind)
         origin = {"iss": old.issuer}
         if isinstance(old.claims.get("jti"), str):
             origin["jti"] = old.claims["jti"]
@@ -201,29 +213,42 @@ def _parameters(form: str | Mapping[str, str]) -> dict[str, str]:
     return values
 
 
+def _swap(
+    values: Mapping[str, str],
+    asked: str,
+    exchange: Exchange | None,
+    hand_out: HandOut | None,
+    nonce: str | None,
+) -> Issued:
+    given = values.get("subject_token_type")
+    token = values["subject_token"]
+    audience = values.get("audience", values.get("resource"))
+    scope = values.get("scope")
+    if asked == f"{TYPE}jwt" and given == f"{TYPE}access_token" and hand_out is not None:
+        return hand_out.exchange(token, audience=audience, scope=scope)
+    if asked == f"{TYPE}access_token" and given in KINDS and exchange is not None:
+        return exchange.exchange(token, audience=audience, scope=scope, kind=KINDS[given], nonce=nonce)
+    raise OAuthError("invalid_request", "token_type")
+
+
 def token_endpoint(
-    form: str | Mapping[str, str], *, exchange: Exchange | None = None, hand_out: HandOut | None = None
+    form: str | Mapping[str, str],
+    *,
+    exchange: Exchange | None = None,
+    hand_out: HandOut | None = None,
+    nonce: str | None = None,
 ) -> EndpointAnswer:
     """Ways 1 and 3 at a token endpoint (RFC 8693).
 
     form is the body of the request or its parameters. The caller has
     authenticated the client before. With both an exchange and a hand_out,
-    requested_token_type chooses.
+    requested_token_type chooses. nonce is the one of the login an ID token
+    is from.
     """
     try:
         values = _parameters(form)
         asked = values.get("requested_token_type", f"{TYPE}access_token")
-        to_jwt = asked == f"{TYPE}jwt"
-        way = hand_out if to_jwt else exchange
-        known = {f"{TYPE}access_token"} if to_jwt else {f"{TYPE}access_token", f"{TYPE}jwt"}
-        right = to_jwt or asked == f"{TYPE}access_token"
-        if way is None or not right or values.get("subject_token_type") not in known:
-            raise OAuthError("invalid_request", "token_type")
-        made = way.exchange(
-            values["subject_token"],
-            audience=values.get("audience", values.get("resource")),
-            scope=values.get("scope"),
-        )
+        made = _swap(values, asked, exchange, hand_out, nonce)
     except OAuthError as refusal:
         code = "invalid_grant" if refusal.code == "invalid_token" else refusal.code
         return EndpointAnswer(503 if code == "temporarily_unavailable" else 400, {"error": code}, refusal)

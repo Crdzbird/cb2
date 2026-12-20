@@ -75,7 +75,7 @@ export declare class AccessTokens {
 export interface JwtIssuer {
     /** The exact iss of the provider. */
     issuer: string;
-    /** The name of your service the provider writes into aud. */
+    /** What the provider writes into aud: the name of your service, or for ID tokens the id of your client. */
     audience: string;
     /** The signature algorithms accepted, such as ["RS256"]. */
     algorithms: readonly string[];
@@ -83,8 +83,14 @@ export interface JwtIssuer {
     jwksUri?: string;
     /** The keys themselves, in place of an address. */
     jwks?: JSONWebKeySet;
-    /** The typ its access tokens have, default "at+jwt". */
+    /** Which of its tokens are taken, default "access_token". "id_token" is for signing in. */
+    accepts?: "access_token" | "id_token";
+    /** The typ its tokens have, default "at+jwt", and "JWT" for ID tokens. */
     type?: string;
+    /** For ID tokens: other clients of yours that may stand in azp, such as a phone app. */
+    clients?: readonly string[];
+    /** For ID tokens: the scopes a user who signed in gets. */
+    scopes?: readonly string[] | ((claims: JWTPayload) => string[]);
     /** Makes the subject of your token; required with more than one issuer. */
     subject?: (claims: JWTPayload) => string;
 }
@@ -97,10 +103,19 @@ export interface VerifiedJwt {
     scope: string[];
 }
 
-/** Checks the access tokens of login providers. */
+export interface JwtChecks {
+    /** You checked the proof of a token tied to a client. */
+    proofChecked?: boolean;
+    /** The nonce sent with the login an ID token is from. */
+    nonce?: string;
+    /** The kind of token this has to be, when you know it. */
+    kind?: "access_token" | "id_token";
+}
+
+/** Checks the tokens of login providers. */
 export declare class JwtVerifier {
     constructor(options: { issuers: readonly JwtIssuer[]; clockSkew?: number; clock?: () => number });
-    verify(token: string, options?: { proofChecked?: boolean }): Promise<VerifiedJwt>;
+    verify(token: string, options?: JwtChecks): Promise<VerifiedJwt>;
 }
 
 export interface Service {
@@ -120,7 +135,7 @@ export interface ExchangeOptions {
 /** Way 1: the JWT of a login provider becomes a cb2 token. */
 export declare class Exchange {
     constructor(options: { jwts: JwtVerifier; tokens: AccessTokens; audiences: Services; copy?: readonly string[] });
-    exchange(jwt: string, options: ExchangeOptions & { proofChecked?: boolean }): Promise<Issued>;
+    exchange(jwt: string, options: ExchangeOptions & JwtChecks): Promise<Issued>;
 }
 
 export interface Signing {
@@ -186,5 +201,5 @@ export interface EndpointAnswer {
 /** Ways 1 and 3 at a token endpoint (RFC 8693). */
 export declare function tokenEndpoint(
     form: string | URLSearchParams | Record<string, string>,
-    ways: { exchange?: Exchange; handOut?: HandOut },
+    ways: { exchange?: Exchange; handOut?: HandOut; nonce?: string },
 ): Promise<EndpointAnswer>;

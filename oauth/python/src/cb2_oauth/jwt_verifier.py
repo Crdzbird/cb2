@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, TypeGuard
+from typing import Any, Literal, TypeGuard
 
 import jwt
 from jwt.exceptions import PyJWTError
@@ -23,19 +25,28 @@ ALGORITHMS = frozenset(
     | (jwt.algorithms.get_default_algorithms().keys() & {"ML-DSA-44", "ML-DSA-65", "ML-DSA-87"})
 )
 ID_TOKEN_CLAIMS = ("nonce", "at_hash", "c_hash", "s_hash")
+CLIENT_CLAIMS = ("client_id", "azp", "appid", "cid")
 ACCESS_TOKEN = "at+jwt"  # noqa: S105
+ANY_TENANT = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+Kind = Literal["access_token", "id_token"]
+Scopes = Sequence[str] | Callable[[Mapping[str, Any]], Sequence[str]]
 _jws = jwt.PyJWS()
 
 
 @dataclass(frozen=True, kw_only=True)
 class JwtIssuer:
-    """A provider whose access tokens are accepted.
+    """A provider whose tokens are accepted.
 
-    issuer is its exact iss, audience the name of your service it writes
-    into aud, algorithms the signatures accepted, such as ["RS256"]. Give
-    its keys as jwks_uri or jwks. type is the typ of its access tokens.
+    issuer is its exact iss, audience what it writes into aud: the name of
+    your service, or for ID tokens the id of your client. algorithms are the
+    signatures accepted, such as ["RS256"]. Give its keys as jwks_uri or
+    jwks. accepts says which of its tokens are taken; "id_token" is for
+    signing in. type is their typ, by default at+jwt, and JWT for ID tokens.
     subject makes the subject of your token out of the claims; it is
     required with more than one issuer.
+
+    For ID tokens only: clients are other clients of yours that may stand in
+    azp, such as a phone app, and scopes is what a user who signed in gets.
     """
 
     issuer: str
@@ -43,8 +54,11 @@ class JwtIssuer:
     algorithms: Sequence[str]
     jwks_uri: str | None = None
     jwks: Mapping[str, Any] | None = None
-    type: str = ACCESS_TOKEN
+    accepts: Kind = "access_token"
+    type: str | None = None
     subject: Callable[[Mapping[str, Any]], str] | None = None
+    clients: Sequence[str] = ()
+    scopes: Scopes = ()
 
 
 @dataclass(frozen=True)
@@ -94,22 +108,38 @@ def _type_name(typ: object) -> str:
     return typ.lower().removeprefix("application/") if isinstance(typ, str) else ""
 
 
-def _read(document: Any) -> dict[str, jwt.PyJWK]:
-    found = {}
-    for entry in document["keys"]:
-        if "kid" not in entry or entry.get("use", "sig") != "sig":
-            continue
-        try:
-            found[entry["kid"]] = jwt.PyJWK(entry)
-        except PyJWTError:
-            continue
-    return found
+def _key_is_for(owner: object, issuer: str) -> bool:
+    """Whether a key that says whose it is belongs to this issuer.
+
+    {tenantid} stands for any tenant of Microsoft Entra.
+    """
+    if owner is None or owner == issuer:
+        return True
+    before, any_tenant, after = str(owner).partition("{tenantid}")
+    if not any_tenant or not issuer.startswith(before) or not issuer.endswith(after):
+        return False
+    return ANY_TENANT.fullmatch(issuer[len(before) : len(issuer) - len(after)]) is not None
+
+
+def _reader(issuer: str) -> Callable[[Any], dict[str, jwt.PyJWK]]:
+    """Reads the keys for signatures of this issuer from a JSON Web Key Set."""
+
+    def read(document: Any) -> dict[str, jwt.PyJWK]:
+        found = {}
+        for entry in document["keys"]:
+            usable = "kid" in entry and entry.get("use", "sig") == "sig"
+            if usable and _key_is_for(entry.get("issuer"), issuer):
+                with contextlib.suppress(PyJWTError):
+                    found[entry["kid"]] = jwt.PyJWK(entry)
+        return found
+
+    return read
 
 
 class _Issuer:
     def __init__(self, given: JwtIssuer) -> None:
         if not given.issuer or not given.audience:
-            raise ValueError("an issuer needs its name and the audience of your service")
+            raise ValueError("an issuer needs its name and an audience")
         if (
             isinstance(given.algorithms, str)
             or not given.algorithms
@@ -118,15 +148,60 @@ class _Issuer:
             raise ValueError(f"name the algorithms of {given.issuer}: {', '.join(sorted(ALGORITHMS))}")
         if (given.jwks is None) == (given.jwks_uri is None):
             raise ValueError(f"{given.issuer} needs either jwks or jwks_uri")
+        if given.accepts not in ("access_token", "id_token"):
+            raise ValueError("an issuer accepts access_token or id_token")
+        if given.accepts == "access_token" and (given.clients or given.scopes):
+            raise ValueError("clients and scopes are for an issuer that accepts id_token")
+        read = _reader(given.issuer)
         self.given = given
-        self.type = _type_name(given.type)
-        self._local = None if given.jwks is None else _read(given.jwks)
-        self._remote = None if given.jwks_uri is None else RemoteKeys(given.jwks_uri, _read)
+        self.type = _type_name(given.type or ("JWT" if given.accepts == "id_token" else ACCESS_TOKEN))
+        self._local = None if given.jwks is None else read(given.jwks)
+        self._remote = None if given.jwks_uri is None else RemoteKeys(given.jwks_uri, read)
 
     def find(self, key_id: str) -> jwt.PyJWK | None:
         if self._remote is not None:
             return self._remote.find(key_id)
         return (self._local or {}).get(key_id)
+
+    def client(self, payload: Mapping[str, Any], *, proof_checked: bool, nonce: str | None) -> str:
+        """The client the token was given to, when it is the kind of token this issuer is named for."""
+        if self.given.accepts == "id_token":
+            return self._client_of_id_token(payload, nonce)
+        marked = payload.get("typ") == "ID" or any(name in payload for name in ID_TOKEN_CLAIMS)
+        if self.type != ACCESS_TOKEN and marked:
+            raise _refuse("id_token")
+        clients = [str(payload[name]) for name in CLIENT_CLAIMS if _is_text(payload.get(name))]
+        if not _is_text(payload.get("sub")) or not clients:
+            raise _refuse("missing_claim")
+        if "cnf" in payload and not proof_checked:
+            raise _refuse("sender_constrained")
+        return clients[0]
+
+    def _client_of_id_token(self, payload: Mapping[str, Any], nonce: str | None) -> str:
+        audiences = payload["aud"]
+        several = isinstance(audiences, list) and len(audiences) > 1
+        mine = (self.given.audience, *self.given.clients)
+        if payload["azp"] not in mine if "azp" in payload else several:
+            raise _refuse("client")
+        if "scope" in payload or "scp" in payload or payload.get("typ") == "Bearer":
+            raise _refuse("access_token")
+        if payload.get("nonce") != nonce:
+            raise _refuse("nonce")
+        if not _is_text(payload.get("sub")):
+            raise _refuse("missing_claim")
+        if "cnf" in payload:
+            raise _refuse("sender_constrained")
+        return str(payload.get("azp", self.given.audience))
+
+    def scope(self, payload: Mapping[str, Any]) -> list[str]:
+        """The scopes the token has, or for an ID token those this issuer is given."""
+        if self.given.accepts == "id_token":
+            scopes = self.given.scopes
+            return list(scopes(payload) if callable(scopes) else scopes)
+        scope = payload.get("scope", payload.get("scp"))
+        if isinstance(scope, list):
+            scope = " ".join(name for name in scope if isinstance(name, str))
+        return scope_names(scope if isinstance(scope, str) else None)
 
 
 class JwtVerifier:
@@ -146,8 +221,20 @@ class JwtVerifier:
         self._skew = clock_skew
         self._clock = clock
 
-    def verify(self, token: str, *, proof_checked: bool = False) -> VerifiedJwt:
-        """What the JWT says. proof_checked: the caller checked the proof of a token tied to a client."""
+    def verify(
+        self,
+        token: str,
+        *,
+        proof_checked: bool = False,
+        nonce: str | None = None,
+        kind: Kind | None = None,
+    ) -> VerifiedJwt:
+        """What the JWT says.
+
+        proof_checked: the caller checked the proof of a token tied to a
+        client. nonce: the one sent with the login an ID token is from.
+        kind: the kind of token this has to be, when the caller knows.
+        """
         if not isinstance(token, str):
             raise _refuse("malformed")
         if len(token) > MAX_LENGTH:
@@ -157,16 +244,28 @@ class JwtVerifier:
         issuer = self._issuers.get(name) if isinstance(name, str) else None
         if issuer is None:
             raise _refuse("unknown_issuer")
-        self._signed(token, header, issuer)
+        self._signed(token, header, issuer, kind)
         self._times(payload)
-        return self._read(payload, issuer, proof_checked)
+        audiences = payload.get("aud")
+        if issuer.given.audience not in (audiences if isinstance(audiences, list) else [audiences]):
+            raise _refuse("audience")
+        client_id = issuer.client(payload, proof_checked=proof_checked, nonce=nonce)
+        subject = issuer.given.subject
+        return VerifiedJwt(
+            claims=payload,
+            issuer=issuer.given.issuer,
+            subject=subject(payload) if subject else payload["sub"],
+            client_id=client_id,
+            scope=issuer.scope(payload),
+        )
 
-    def _signed(self, token: str, header: Mapping[str, Any], issuer: _Issuer) -> None:
+    def _signed(self, token: str, header: Mapping[str, Any], issuer: _Issuer, kind: Kind | None) -> None:
         if header.get("alg") not in issuer.given.algorithms:
             raise _refuse("algorithm")
-        if _type_name(header.get("typ")) != issuer.type:
+        if _type_name(header.get("typ")) != issuer.type or kind not in (None, issuer.given.accepts):
             raise _refuse("type")
-        key = issuer.find(str(header.get("kid")))
+        kid = header.get("kid")
+        key = issuer.find(kid) if isinstance(kid, str) else None
         if key is None or key.algorithm_name != header["alg"]:
             raise _refuse("signature")
         try:
@@ -181,27 +280,3 @@ class JwtVerifier:
             raise _refuse("expired")
         if "nbf" in payload and (not _is_time(nbf) or nbf - self._skew > at):
             raise _refuse("not_yet_valid")
-
-    def _read(self, payload: dict[str, Any], issuer: _Issuer, proof_checked: bool) -> VerifiedJwt:
-        audiences = payload.get("aud")
-        if issuer.given.audience not in (audiences if isinstance(audiences, list) else [audiences]):
-            raise _refuse("audience")
-        marked = payload.get("typ") == "ID" or any(name in payload for name in ID_TOKEN_CLAIMS)
-        if issuer.type != ACCESS_TOKEN and marked:
-            raise _refuse("id_token")
-        clients = [payload[name] for name in ("client_id", "azp", "cid") if _is_text(payload.get(name))]
-        if not _is_text(payload.get("sub")) or not clients:
-            raise _refuse("missing_claim")
-        if payload.get("cnf") is not None and not proof_checked:
-            raise _refuse("sender_constrained")
-        scope = payload.get("scope", payload.get("scp"))
-        if isinstance(scope, list):
-            scope = " ".join(name for name in scope if isinstance(name, str))
-        subject = issuer.given.subject
-        return VerifiedJwt(
-            claims=payload,
-            issuer=issuer.given.issuer,
-            subject=subject(payload) if subject else payload["sub"],
-            client_id=clients[0],
-            scope=scope_names(scope if isinstance(scope, str) else None),
-        )

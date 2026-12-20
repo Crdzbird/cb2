@@ -19,9 +19,10 @@ access token is a string to send along.
 
 ## What stays JWT
 
-- **ID tokens.** OpenID Connect says an ID token is a JWT. It tells the
+- **ID tokens.** OpenID Connect says an ID token is a JWT. It tells one
   client who signed in, and it is not for calling a service. `cb2-oauth`
-  refuses one in place of an access token.
+  takes one only where you say so, for [signing in](#signing-in-with-an-id-token),
+  and refuses it in place of an access token.
 - **Tokens of other people's services,** which is what way 3 is for.
 
 An access token has no fixed format in OAuth (RFC 6749, section 1.4), so it
@@ -45,7 +46,7 @@ claims RFC 9068 gives a JWT access token:
 | `aud` | one service | set |
 | `exp`, `iat` | RFC 3339 text | `exp` is never later than that of the JWT |
 | `jti` | a fresh random id | set |
-| `client_id` | the client the token was given to | `client_id`, else `azp`, else `cid` |
+| `client_id` | the client the token was given to | `client_id`, else `azp`, `appid` or `cid` |
 | `scope` | names separated by one space | `scope`, else `scp` as text or a list |
 | `origin` | the provider's `iss` and, when there is one, `jti` | set by the exchange, for your logs |
 
@@ -72,7 +73,7 @@ Every implementation has to give the reason in the second column.
 | its `iss` is one of the issuers you named | `unknown_issuer` |
 | its `alg` is one you allowed for this issuer | `algorithm` |
 | its `typ` is the one you expect, by default `at+jwt` | `type` |
-| its signature is right under a key of this issuer | `signature` |
+| its signature is right under the key of this issuer that `kid` names | `signature` |
 | it has an `exp`, which is later than now | `expired` |
 | its `nbf`, when there is one, is not later than now | `not_yet_valid` |
 | its `aud` has the audience you named for this issuer | `audience` |
@@ -92,7 +93,9 @@ secret and a published key must never be mistaken for each other.
 **Keys** come from the issuer's key list at an address you give, over HTTPS.
 The headers `jku`, `jwk`, `x5u` and `x5c` of a token are ignored. A token
 that names an unknown key makes the list be fetched again, at most once
-every 30 seconds, so that made-up key names cannot flood the provider.
+every 30 seconds, so that made-up key names cannot flood the provider. A key
+with the member `issuer`, as Microsoft Entra writes it, is only for tokens of
+that issuer; `{tenantid}` in it stands for any tenant.
 
 **The type.** RFC 9068 gives access tokens the type `at+jwt`, which an ID
 token does not have. Many providers still write `JWT`. You can allow that
@@ -115,6 +118,31 @@ token, unless the call says that the proof was checked there. The cb2 token
 it gives is then not tied to anything; keep it inside your system, or give
 it a `cnf` of its own as [SENDER_CONSTRAINT.md](SENDER_CONSTRAINT.md) says.
 
+### Signing in with an ID token
+
+Some providers have no access token you could exchange. Google's is not a
+JWT and only Google can read it; what your server gets from a login there
+is an ID token. It is made for one client, so it may be exchanged only by
+the server of that client.
+
+Say for such an issuer that it accepts an `id_token`. The audience is then
+the id of your client. The checks are those above up to the audience, with
+the type `JWT` unless you say another, and then these in place of the rest:
+
+| check | reason |
+|---|---|
+| its `azp`, when there is one, is your client or another you named, and with several audiences there is one | `client` |
+| it is not an access token: no `scope`, no `scp`, and the claim `typ` is not `Bearer` | `access_token` |
+| its `nonce` is the one you sent with the login; a token with a `nonce` needs the caller to give it, and a caller who gives one needs a token with it | `nonce` |
+| it has a `sub` | `missing_claim` |
+| it has no `cnf` | `sender_constrained` |
+
+An ID token says who someone is and not what they may do. The scopes of the
+cb2 token are those you give the issuer, a list or a function of the
+claims, and none when you give nothing.
+
+One set of rules takes one kind of token from an issuer. For both, make two.
+
 ### At the token endpoint
 
 The exchange can also be an endpoint for others, as RFC 8693 describes. It
@@ -124,7 +152,7 @@ takes the form of the request and gives the answer:
 |---|---|
 | `grant_type` | `urn:ietf:params:oauth:grant-type:token-exchange` |
 | `subject_token` | the token to exchange |
-| `subject_token_type` | `urn:ietf:params:oauth:token-type:access_token` or `...:jwt` |
+| `subject_token_type` | `urn:ietf:params:oauth:token-type:access_token`, `...:id_token` or `...:jwt`; the first two have to be what the issuer is set up for |
 | `audience` or `resource` | the service the new token is for; one you allow |
 | `scope` | optional, fewer scopes than before |
 | `requested_token_type` | optional; `...:jwt` asks for a JWT, way 3 |
@@ -175,6 +203,18 @@ that means; keep these JWTs to minutes.
 
 A cb2 token that is tied to a client is opened with its proof first, as
 always. Without one it is refused.
+
+## Providers
+
+| provider | what to exchange | what to set |
+|---|---|---|
+| Google | the ID token; the access token is not a JWT | issuer `https://accounts.google.com`, accepts `id_token`, audience your client id, RS256, keys `https://www.googleapis.com/oauth2/v3/certs`. With an Android or iOS app name its client id too |
+| Auth0 | the access token for an API you registered; without an API it is not a JWT | issuer `https://<tenant>/` with the slash, audience the identifier of the API, RS256, keys `https://<tenant>/.well-known/jwks.json`, type `JWT`, or `at+jwt` with the RFC 9068 profile |
+| Microsoft Entra | the access token for an API you registered, never one for Microsoft Graph | issuer `https://login.microsoftonline.com/<tenant id>/v2.0`, audience the client id of the API, RS256, keys `https://login.microsoftonline.com/<tenant id>/discovery/v2.0/keys`, type `JWT`. Name every tenant you let in |
+| Keycloak | the access token, with an audience mapper for your service | issuer the address of the realm, audience what the mapper adds, RS256, keys `<realm>/protocol/openid-connect/certs`, type `JWT`, or `at+jwt` when the client is set to RFC 9068 |
+
+The `sub` of Entra is different for each app. To know the same person in
+two apps, make the subject from `tid` and `oid`.
 
 ## Standards used
 

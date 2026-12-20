@@ -119,6 +119,8 @@ def test_redirects_are_not_followed(base: str) -> None:
         {"algorithms": ["HS256"]},
         {"algorithms": ["none"]},
         {"algorithms": []},
+        {"accepts": "jwt"},
+        {"scopes": ["admin"]},
         {"algorithms": "RS256"},
         {"audience": ""},
         {"jwks": None},
@@ -204,6 +206,7 @@ def test_token_endpoint() -> None:
     assert token_endpoint(back, exchange=exchange, hand_out=hand_out).body["access_token"].startswith("eyJ")
     for change, error in [
         ({"subject_token": "nonsense"}, "invalid_grant"),
+        ({"subject_token_type": f"{TYPE}id_token"}, "invalid_grant"),
         ({"audience": "billing"}, "invalid_target"),
         ({"scope": "admin"}, "invalid_scope"),
         ({"grant_type": "password"}, "invalid_request"),

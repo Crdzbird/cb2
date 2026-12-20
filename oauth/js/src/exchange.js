@@ -16,10 +16,10 @@ export class Exchange {
         this.#copy = copy;
     }
 
-    /** The new token, its lifetime in seconds and its scope. Throws an OAuthError. */
-    async exchange(jwt, { audience, scope, proofChecked } = {}) {
+    /** The new token, its lifetime in seconds and its scope; checks are the options of JwtVerifier.verify. Throws an OAuthError. */
+    async exchange(jwt, { audience, scope, ...checks } = {}) {
         const service = this.#services.get(audience);
-        const from = await this.#jwts.verify(jwt, { proofChecked });
+        const from = await this.#jwts.verify(jwt, checks);
         const { jti } = from.claims;
         return this.#tokens.issue({
             subject: from.subject,

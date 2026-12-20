@@ -9,7 +9,11 @@ const ALGORITHMS = new Set([
     "EdDSA", "Ed25519", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87",
 ]);
 const ID_TOKEN_CLAIMS = ["nonce", "at_hash", "c_hash", "s_hash"];
+const CLIENT_CLAIMS = ["client_id", "azp", "appid", "cid"];
+const ANY_TENANT = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const NO_KEY = new Set(["ERR_JWKS_NO_MATCHING_KEY", "ERR_JWKS_MULTIPLE_MATCHING_KEYS", "ERR_JOSE_NOT_SUPPORTED"]);
+
+const ACCESS_TOKEN = "at+jwt";
 
 const refuse = (reason, cause) => new OAuthError("invalid_token", reason, { cause });
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -33,27 +37,76 @@ function unverified(token) {
 /** application/at+jwt and at+jwt are the same type. */
 const typeName = (typ) => (isText(typ) ? typ.toLowerCase().replace(/^application\//, "") : "");
 
-function prepared({ issuer, audience, algorithms, jwks, jwksUri, type = "at+jwt", subject }) {
-    if (!isText(issuer) || !isText(audience)) throw new TypeError("an issuer needs its name and the audience of your service");
-    if (!algorithms?.length || algorithms.some((name) => !ALGORITHMS.has(name)))
+/** Whether a key that says whose it is belongs to this issuer. {tenantid} stands for any tenant of Microsoft Entra. */
+function keyIsFor(owner, issuer) {
+    if (owner === undefined || owner === issuer) return true;
+    const [before, after] = String(owner).split("{tenantid}");
+    return after !== undefined && issuer.startsWith(before) && issuer.endsWith(after)
+        && ANY_TENANT.test(issuer.slice(before.length, issuer.length - after.length));
+}
+
+function prepared({ issuer, audience, algorithms, jwks, jwksUri, accepts = "access_token", type, subject, clients, scopes = [] }) {
+    if (!isText(issuer) || !isText(audience)) throw new TypeError("an issuer needs its name and an audience");
+    if (!Array.isArray(algorithms) || !algorithms.length || algorithms.some((name) => !ALGORITHMS.has(name)))
         throw new TypeError(`name the algorithms of ${issuer}: ${[...ALGORITHMS].join(", ")}`);
     if (!jwks === !jwksUri) throw new TypeError(`${issuer} needs either jwks or jwksUri`);
+    if (accepts !== "access_token" && accepts !== "id_token") throw new TypeError("an issuer accepts access_token or id_token");
+    const forSignIn = accepts === "id_token";
+    if (!forSignIn && (clients || scopes.length !== 0)) throw new TypeError("clients and scopes are for an issuer that accepts id_token");
     const keys = jwks
         ? createLocalJWKSet(jwks)
         : createRemoteJWKSet(keyAddress(jwksUri), { cooldownDuration: 30_000, cacheMaxAge: 600_000, timeoutDuration: 5_000 });
-    return { issuer, audience, algorithms, keys, type: typeName(type), subject };
+    return {
+        issuer, audience, algorithms, keys, accepts, subject, scopes,
+        type: typeName(type ?? (forSignIn ? "JWT" : ACCESS_TOKEN)),
+        clients: [audience, ...clients ?? []],
+    };
 }
 
 /** The key of the issuer for a token. A list that cannot be fetched is no fault of the token. */
 async function keyFor(issuer, header, jws) {
+    if (!isText(header.kid)) throw refuse("signature");
     try {
-        return await issuer.keys(header, jws);
+        const key = await issuer.keys(header, jws);
+        const { issuer: owner } = issuer.keys.jwks().keys.find(({ kid }) => kid === header.kid);
+        if (keyIsFor(owner, issuer.issuer)) return key;
     } catch (cause) {
         throw NO_KEY.has(cause.code) ? refuse("signature", cause) : new OAuthError("temporarily_unavailable", "keys", { cause });
     }
+    throw refuse("signature");
 }
 
-/** Checks the access tokens of login providers, which are JWTs, in the order docs/OAUTH.md gives. */
+/** The client of an access token that is none of the things docs/OAUTH.md refuses. */
+function accessTokenClient(payload, issuer, { proofChecked }) {
+    const marked = payload.typ === "ID" || ID_TOKEN_CLAIMS.some((name) => name in payload);
+    if (issuer.type !== ACCESS_TOKEN && marked) throw refuse("id_token");
+    const client = CLIENT_CLAIMS.map((name) => payload[name]).find(isText);
+    if (!isText(payload.sub) || !client) throw refuse("missing_claim");
+    if (payload.cnf !== undefined && !proofChecked) throw refuse("sender_constrained");
+    return client;
+}
+
+/** The client of an ID token, which has to be yours. */
+function idTokenClient(payload, issuer, { nonce }) {
+    const { azp, aud } = payload;
+    const several = Array.isArray(aud) && aud.length > 1;
+    if (azp === undefined ? several : !issuer.clients.includes(azp)) throw refuse("client");
+    if ("scope" in payload || "scp" in payload || payload.typ === "Bearer") throw refuse("access_token");
+    if (payload.nonce !== nonce) throw refuse("nonce");
+    if (!isText(payload.sub)) throw refuse("missing_claim");
+    if (payload.cnf !== undefined) throw refuse("sender_constrained");
+    return azp ?? issuer.audience;
+}
+
+/** The scopes a JWT has, or for an ID token those the issuer is given. */
+function scopeOf(payload, { accepts, scopes }) {
+    if (accepts === "id_token") return typeof scopes === "function" ? scopes(payload) : scopes;
+    const scope = payload.scope ?? payload.scp;
+    if (Array.isArray(scope)) return scopeNames(scope.filter(isText).join(" "));
+    return scopeNames(isText(scope) ? scope : "");
+}
+
+/** Checks the tokens of login providers, which are JWTs, in the order docs/OAUTH.md gives. */
 export class JwtVerifier {
     #issuers;
     #clock;
@@ -70,30 +123,33 @@ export class JwtVerifier {
         this.#skew = clockSkew;
     }
 
-    /** The claims of the JWT with subject, clientId and scope read out. proofChecked: the proof of a token tied to a client was checked by the caller. */
-    async verify(token, { proofChecked = false } = {}) {
+    /**
+     * The claims of the JWT, with subject, clientId and scope read out.
+     * proofChecked: the caller checked the proof of a token tied to a
+     * client. nonce: the one sent with the login an ID token is from.
+     * kind: the kind of token this has to be, when the caller knows.
+     */
+    async verify(token, { proofChecked = false, nonce, kind } = {}) {
         if (typeof token !== "string") throw refuse("malformed");
         if (token.length > MAX_LENGTH) throw refuse("too_large");
         const { header, payload } = unverified(token);
         const issuer = this.#issuers.get(payload.iss);
         if (!issuer) throw refuse("unknown_issuer");
         if (!issuer.algorithms.includes(header.alg)) throw refuse("algorithm");
-        if (typeName(header.typ) !== issuer.type) throw refuse("type");
+        if (typeName(header.typ) !== issuer.type || (kind && kind !== issuer.accepts)) throw refuse("type");
         await this.#signature(token, issuer);
         this.#times(payload);
         const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
         if (!audiences.includes(issuer.audience)) throw refuse("audience");
-        if (issuer.type !== "at+jwt" && (payload.typ === "ID" || ID_TOKEN_CLAIMS.some((name) => name in payload))) throw refuse("id_token");
-        const clientId = [payload.client_id, payload.azp, payload.cid].find(isText);
-        if (!isText(payload.sub) || !clientId) throw refuse("missing_claim");
-        if (payload.cnf !== undefined && !proofChecked) throw refuse("sender_constrained");
-        const scope = payload.scope ?? payload.scp;
+        const clientId = issuer.accepts === "id_token"
+            ? idTokenClient(payload, issuer, { nonce })
+            : accessTokenClient(payload, issuer, { proofChecked });
         return {
             claims: payload,
             issuer: issuer.issuer,
             subject: issuer.subject ? issuer.subject(payload) : payload.sub,
             clientId,
-            scope: scopeNames(Array.isArray(scope) ? scope.filter(isText).join(" ") : isText(scope) ? scope : ""),
+            scope: scopeOf(payload, issuer),
         };
     }
 

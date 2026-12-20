@@ -14,10 +14,10 @@ const jwts = new JwtVerifier({
 const refusal = (code, reason) => (error) => error instanceof OAuthError && error.code === code && (reason === undefined || error.reason === reason)
     || assert.fail(`${error.code ?? error}: ${error.reason}, expected ${code}: ${reason}`);
 
-for (const { name, token, accepted, refused } of cases.jwts) {
+for (const { name, token, checks, accepted, refused } of cases.jwts) {
     test(`JWT: ${name}`, async () => {
-        if (refused) return assert.rejects(jwts.verify(token), refusal("invalid_token", refused));
-        const { subject, clientId, scope } = await jwts.verify(token);
+        if (refused) return assert.rejects(jwts.verify(token, checks), refusal("invalid_token", refused));
+        const { subject, clientId, scope } = await jwts.verify(token, checks);
         return assert.deepEqual({ subject, client_id: clientId, scope }, accepted);
     });
 }
@@ -35,7 +35,8 @@ for (const { name, jwt, audience, asked, scope, expires_in: expiresIn, error } o
         const { token, ...rest } = await made;
         assert.deepEqual(rest, { expiresIn, scope });
         const claims = await tokens.verify(token, { audience });
-        assert.deepEqual(claims.origin, { iss: "https://login.example", jti: "jwt-1" });
+        const { iss, jti } = JSON.parse(Buffer.from(tokenOf(jwt).split(".")[1], "base64url"));
+        assert.deepEqual(claims.origin, { iss, ...(jti && { jti }) });
         assert.equal(claims.email, "user@example.com");
         return assert.equal(Date.parse(claims.exp) / 1000, cases.now + expiresIn);
     });

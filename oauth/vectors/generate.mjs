@@ -1,5 +1,5 @@
 /**
- * Writes cases.json: JWTs of two made-up providers with the answer every
+ * Writes cases.json: JWTs of four made-up providers with the answer every
  * implementation of docs/OAUTH.md has to give, and access tokens to open.
  * The signing keys are made here and thrown away, so running it again
  * changes every token.
@@ -18,6 +18,9 @@ const { AccessTokens } = await import("../js/src/index.js");
 const NOW = 1_800_000_000;
 const A = "https://login.example";
 const B = "https://other.example/realms/main";
+const C = "https://accounts.example";
+const TENANT = "11111111-2222-3333-4444-555555555555";
+const D = `https://login.example/${TENANT}/v2.0`;
 const text = new TextEncoder();
 const part = (value) => Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");
 
@@ -30,6 +33,9 @@ const pss = { ...await pair("PS256", "a-pss") };
 const ec = await pair("ES256", "a-ec");
 const ed = await pair("EdDSA", "b-ed");
 const attacker = await pair("RS256", "a-rsa");
+const google = await pair("RS256", "c-rsa");
+const tenant = await pair("RS256", "d-any");
+const stranger = await pair("RS256", "d-other");
 
 const sign = (key, payload, header = {}) =>
     new CompactSign(text.encode(typeof payload === "string" ? payload : JSON.stringify(payload)))
@@ -43,6 +49,8 @@ const others = { iss: B, sub: "user-1", aud: ["account", "https://api.example"],
 const without = (from, name) => Object.fromEntries(Object.entries(from).filter(([key]) => key !== name));
 const ok = (subject, client_id, scope) => ({ subject, client_id, scope });
 const plain = { typ: "JWT" };
+const signIn = { iss: C, sub: "google-1", aud: "web-client", azp: "web-client", exp: NOW + 600, iat: NOW - 10, email: "user@example.com" };
+const work = { iss: D, sub: "pairwise-1", oid: "person-1", tid: TENANT, aud: "api-client-id", azp: "spa", scp: "read", exp: NOW + 600, iat: NOW - 10, ver: "2.0" };
 const valid = await sign(rsa, claims);
 const [head, body, tag] = valid.split(".");
 
@@ -87,7 +95,26 @@ const jwts = [
     ["a subject that is a number", await sign(rsa, { ...claims, sub: 7 }), "missing_claim"],
     ["no client", await sign(rsa, without(claims, "client_id")), "missing_claim"],
     ["tied to a client", await sign(rsa, { ...claims, cnf: { jkt: "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I" } }), "sender_constrained"],
-].map(([name, token, answer]) => ({ name, token, ...(typeof answer === "string" ? { refused: answer } : { accepted: answer }) }));
+    ["an ID token, to sign in", await sign(google, signIn, plain), ok("c|google-1", "web-client", ["read"])],
+    ["an ID token without azp", await sign(google, without(signIn, "azp"), plain), ok("c|google-1", "web-client", ["read"])],
+    ["an ID token got by your phone app", await sign(google, { ...signIn, azp: "android-client" }, plain), ok("c|google-1", "android-client", ["read"])],
+    ["an ID token with the nonce of the login", await sign(google, { ...signIn, nonce: "n-1" }, plain), ok("c|google-1", "web-client", ["read"]), { nonce: "n-1" }],
+    ["an ID token with another nonce", await sign(google, { ...signIn, nonce: "n-2" }, plain), "nonce", { nonce: "n-1" }],
+    ["an ID token whose nonce nobody checked", await sign(google, { ...signIn, nonce: "n-1" }, plain), "nonce"],
+    ["an ID token that lacks the nonce of the login", await sign(google, signIn, plain), "nonce", { nonce: "n-1" }],
+    ["an ID token for the client of someone else", await sign(google, { ...signIn, aud: "their-client" }, plain), "audience"],
+    ["an ID token got by the client of someone else", await sign(google, { ...signIn, azp: "their-client" }, plain), "client"],
+    ["an ID token for several clients without azp", await sign(google, { ...without(signIn, "azp"), aud: ["web-client", "their-client"] }, plain), "client"],
+    ["an access token where an ID token is expected", await sign(google, { ...signIn, scope: "read" }, plain), "access_token"],
+    ["an access token of type Bearer where an ID token is expected", await sign(google, { ...signIn, typ: "Bearer" }, plain), "access_token"],
+    ["an ID token given as an access token", await sign(google, signIn, plain), "type", { kind: "access_token" }],
+    ["an ID token without a subject", await sign(google, without(signIn, "sub"), plain), "missing_claim"],
+    ["a key for any tenant, without alg", await sign(tenant, work, plain), ok("d|pairwise-1", "spa", ["read"])],
+    ["the client in appid", await sign(tenant, { ...without(work, "azp"), appid: "old-app" }, plain), ok("d|pairwise-1", "old-app", ["read"])],
+    ["a key that is only for another tenant", await sign(stranger, work, plain), "signature"],
+    ["an access token given as an ID token", await sign(tenant, work, plain), "type", { kind: "id_token" }],
+    ["no key name", await sign(rsa, claims, { kid: undefined }), "signature"],
+].map(([name, token, answer, checks]) => ({ name, token, ...(checks && { checks }), ...(typeof answer === "string" ? { refused: answer } : { accepted: answer }) }));
 
 const cb2 = await load();
 const key = cb2.LocalKey.generate();
@@ -102,6 +129,16 @@ const cases = {
     issuers: [
         { issuer: A, audience: "https://api.example", algorithms: ["RS256", "ES256"], type: "at+jwt", subject_prefix: "a|", jwks: { keys: [rsa.jwk, ec.jwk, pss.jwk] } },
         { issuer: B, audience: "https://api.example", algorithms: ["EdDSA"], type: "JWT", subject_prefix: "b|", jwks: { keys: [ed.jwk] } },
+        { issuer: C, audience: "web-client", algorithms: ["RS256"], accepts: "id_token", clients: ["android-client"], scopes: ["read"], subject_prefix: "c|", jwks: { keys: [google.jwk] } },
+        {
+            issuer: D, audience: "api-client-id", algorithms: ["RS256"], type: "JWT", subject_prefix: "d|",
+            jwks: {
+                keys: [
+                    { ...without(tenant.jwk, "alg"), issuer: "https://login.example/{tenantid}/v2.0" },
+                    { ...without(stranger.jwk, "alg"), issuer: "https://login.example/99999999-2222-3333-4444-555555555555/v2.0" },
+                ],
+            },
+        },
     ],
     jwts,
     exchange: [
@@ -111,6 +148,8 @@ const cases = {
         { name: "a scope the JWT does not have", jwt: "RS256", audience: "orders", asked: "read admin", error: "invalid_scope" },
         { name: "a scope the service does not allow", jwt: "RS256", audience: "reports", asked: "write", error: "invalid_scope" },
         { name: "a service nobody named", jwt: "RS256", audience: "billing", error: "invalid_target" },
+        { name: "signing in", jwt: "an ID token, to sign in", audience: "orders", scope: "read", expires_in: 600 },
+        { name: "a scope a user who signed in does not get", jwt: "an ID token, to sign in", audience: "orders", asked: "write", error: "invalid_scope" },
         { name: "a refused JWT", jwt: "expired", audience: "orders", error: "invalid_token" },
     ],
     services: { orders: {}, reports: { scopes: ["read"], lifetime: 60 } },

@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import jwt
 import pytest
 from cb2 import LocalKey, PublicKey
 
@@ -50,17 +51,17 @@ def named(case: Case) -> str:
 def test_jwt(case: Case) -> None:
     if "refused" in case:
         with pytest.raises(OAuthError) as caught:
-            JWTS.verify(case["token"])
+            JWTS.verify(case["token"], **case.get("checks", {}))
         assert (caught.value.code, caught.value.reason) == ("invalid_token", case["refused"])
         return
-    found = JWTS.verify(case["token"])
+    found = JWTS.verify(case["token"], **case.get("checks", {}))
     said = {"subject": found.subject, "client_id": found.client_id, "scope": found.scope}
     assert said == case["accepted"]
 
 
 @pytest.mark.parametrize("case", CASES["exchange"], ids=named)
 def test_exchange(case: Case) -> None:
-    token = next(jwt["token"] for jwt in CASES["jwts"] if jwt["name"] == case["jwt"])
+    token = next(entry["token"] for entry in CASES["jwts"] if entry["name"] == case["jwt"])
     if "error" in case:
         with pytest.raises(OAuthError) as caught:
             EXCHANGE.exchange(token, audience=case["audience"], scope=case.get("asked"))
@@ -69,7 +70,8 @@ def test_exchange(case: Case) -> None:
     made = EXCHANGE.exchange(token, audience=case["audience"], scope=case.get("asked"))
     assert (made.expires_in, made.scope) == (case["expires_in"], case["scope"])
     claims = TOKENS.verify(made.token, audience=case["audience"])
-    assert claims["origin"] == {"iss": "https://login.example", "jti": "jwt-1"}
+    old = jwt.decode(token, options={"verify_signature": False})
+    assert claims["origin"] == {name: old[name] for name in ("iss", "jti") if name in old}
     assert claims["email"] == "user@example.com"
     assert datetime.fromisoformat(claims["exp"]).timestamp() == clock() + case["expires_in"]
 

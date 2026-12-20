@@ -54,6 +54,8 @@ test("what is unsafe is refused at the start", () => {
     assert.throws(() => verifierFor({ jwks, algorithms: [] }), TypeError);
     assert.throws(() => verifierFor({ jwks, audience: "" }), TypeError);
     assert.throws(() => verifierFor({}), TypeError);
+    assert.throws(() => verifierFor({ jwks, accepts: "jwt" }), TypeError);
+    assert.throws(() => verifierFor({ jwks, scopes: ["admin"] }), TypeError);
     assert.throws(() => verifierFor({ jwksUri: "http://login.example/jwks" }), TypeError);
     const two = [issuer, "https://other.example"].map((name) => ({ issuer: name, audience: "me", algorithms: ["RS256"], jwks }));
     assert.throws(() => new JwtVerifier({ issuers: two }), TypeError);
@@ -123,6 +125,7 @@ test("the token endpoint", async () => {
     assert.equal(await error({ resource: "orders" }), "invalid_request");
     assert.equal(await error({ requested_token_type: `${type}refresh_token` }), "invalid_request");
     assert.equal(await error({}, { handOut }), "invalid_request");
+    assert.equal(await error({ subject_token_type: `${type}id_token` }), "invalid_grant");
     assert.equal((await tokenEndpoint(`${new URLSearchParams(form)}&scope=admin`, { exchange })).body.error, "invalid_request");
 });
 
