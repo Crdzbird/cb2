@@ -123,7 +123,8 @@ library_apple() {
         "${CXX[@]}" -target "$triple" -isysroot "$sysroot" -nostdlib -r -Wl,-x \
             -Wl,-exported_symbols_list,"$WORK/exports" \
             -o "$WORK/engine.o" "${OBJECTS[@]}" "${LIBS[@]}"
-        xcrun libtool -static -o "$OUT" "$WORK/engine.o"
+        # Without the time of the build in it the library is the same each time.
+        ZERO_AR_DATE=1 xcrun libtool -static -o "$OUT" "$WORK/engine.o"
         xcrun nm -gU "$WORK/engine.o" | awk '{ sub(/^_/, "", $3); print $3 }' | LC_ALL=C sort -u > "$WORK/exported"
         return
     fi

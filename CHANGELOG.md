@@ -8,7 +8,7 @@ their own with the details of each:
 [.NET](bindings/dotnet/CHANGELOG.md), [Rust](bindings/rust/CHANGELOG.md),
 [PHP](bindings/php/CHANGELOG.md).
 
-## 0.5.0, not released yet
+## 0.5.0, 2026-12-20
 
 The token formats are the same: every token and key string made before
 opens, and every committed test vector is unchanged.
