@@ -45,7 +45,7 @@ function keyIsFor(owner, issuer) {
         && ANY_TENANT.test(issuer.slice(before.length, issuer.length - after.length));
 }
 
-function prepared({ issuer, audience, algorithms, jwks, jwksUri, accepts = "access_token", type, subject, clients, scopes = [] }) {
+function prepared({ issuer, audience, algorithms, jwks, jwksUri, accepts = "access_token", type, name, subject, clients, scopes = [] }) {
     if (!isText(issuer) || !isText(audience)) throw new TypeError("an issuer needs its name and an audience");
     if (!Array.isArray(algorithms) || !algorithms.length || algorithms.some((name) => !ALGORITHMS.has(name)))
         throw new TypeError(`name the algorithms of ${issuer}: ${[...ALGORITHMS].join(", ")}`);
@@ -57,7 +57,9 @@ function prepared({ issuer, audience, algorithms, jwks, jwksUri, accepts = "acce
         ? createLocalJWKSet(jwks)
         : createRemoteJWKSet(keyAddress(jwksUri), { cooldownDuration: 30_000, cacheMaxAge: 600_000, timeoutDuration: 5_000 });
     return {
-        issuer, audience, algorithms, keys, accepts, subject, scopes,
+        issuer, audience, algorithms, keys, accepts, name, scopes,
+        subject: subject ?? (({ sub }) => (name ? `${name}|${sub}` : sub)),
+        named: Boolean(subject ?? name),
         type: typeName(type ?? (forSignIn ? "JWT" : ACCESS_TOKEN)),
         clients: [audience, ...clients ?? []],
     };
@@ -112,13 +114,18 @@ export class JwtVerifier {
     #clock;
     #skew;
 
-    /** issuers are the providers trusted; with more than one, each needs subject, a function that makes its users distinct. */
+    /**
+     * issuers are the providers trusted. With more than one, each needs a
+     * name of its own, which goes before its users as in google|123, or
+     * subject, a function that makes them distinct.
+     */
     constructor({ issuers, clockSkew = 0, clock = () => Math.floor(Date.now() / 1000) }) {
         const list = issuers.map(prepared);
         this.#issuers = new Map(list.map((issuer) => [issuer.issuer, issuer]));
         if (this.#issuers.size !== list.length || !list.length) throw new TypeError("name each issuer once");
-        if (list.length > 1 && list.some((issuer) => typeof issuer.subject !== "function"))
-            throw new TypeError("with more than one issuer each needs subject, so that no user of one is taken for a user of another");
+        const names = list.filter(({ name }) => name).map(({ name }) => name);
+        if (new Set(names).size !== names.length || (list.length > 1 && list.some(({ named }) => !named)))
+            throw new TypeError("with more than one issuer each needs a name of its own or subject, so that no user of one is taken for a user of another");
         this.#clock = clock;
         this.#skew = clockSkew;
     }
@@ -147,7 +154,7 @@ export class JwtVerifier {
         return {
             claims: payload,
             issuer: issuer.issuer,
-            subject: issuer.subject ? issuer.subject(payload) : payload.sub,
+            subject: issuer.subject(payload),
             clientId,
             scope: scopeOf(payload, issuer),
         };

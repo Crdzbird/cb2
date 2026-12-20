@@ -53,6 +53,9 @@ func copyClaims(to, from map[string]any, names []string) {
 // Exchange is way 1: it swaps the JWT of a login provider for a cb2 access
 // token of your own.
 type Exchange struct {
+	// Change may alter a token before it is made. Set it before the first use.
+	Change Change
+
 	jwts     *JWTVerifier
 	tokens   *AccessTokens
 	services map[string]Service
@@ -72,6 +75,10 @@ func NewExchange(jwts *JWTVerifier, tokens *AccessTokens, services map[string]Se
 // than the JWT has, or is empty for all. The error is an *Error when it is
 // refused.
 func (e *Exchange) Exchange(ctx context.Context, token, audience, scope string, checks JWTChecks) (Issued, error) {
+	return e.swap(ctx, token, audience, scope, checks, nil)
+}
+
+func (e *Exchange) swap(ctx context.Context, token, audience, scope string, checks JWTChecks, change Change) (Issued, error) {
 	target, err := service(e.services, audience)
 	if err != nil {
 		return Issued{}, err
@@ -90,11 +97,20 @@ func (e *Exchange) Exchange(ctx context.Context, token, audience, scope string, 
 	}
 	claims := map[string]any{}
 	copyClaims(claims, old.Claims, e.copied)
-	claims["origin"] = origin
-	return e.tokens.Issue(Grant{
-		Subject: old.Subject, ClientID: old.ClientID, Audience: audience, Scope: names,
-		Lifetime: target.Lifetime, NotAfter: old.expires, Claims: claims,
-	})
+	draft := &Draft{
+		Subject: old.Subject, ClientID: old.ClientID, Scope: scopeNames(names), Lifetime: target.Lifetime,
+		Claims: claims, audience: audience,
+	}
+	if err := draft.changed(ctx, old.Claims, e.Change, change); err != nil {
+		return Issued{}, err
+	}
+	grant := draft.grant()
+	grant.NotAfter = old.expires
+	if grant.Claims == nil {
+		grant.Claims = map[string]any{}
+	}
+	grant.Claims["origin"] = origin
+	return e.tokens.Issue(grant)
 }
 
 // Introspect is way 2: what the login server answers to a service that asks
@@ -139,6 +155,9 @@ type Signing struct {
 // HandOut is way 3: it swaps a cb2 access token for a short JWT that an
 // outside service understands.
 type HandOut struct {
+	// Change may alter a JWT before it is made. Set it before the first use.
+	Change Change
+
 	tokens   *AccessTokens
 	accepts  []string
 	signing  Signing
@@ -166,6 +185,10 @@ func NewHandOut(tokens *AccessTokens, accepts []string, signing Signing, service
 // fewer scopes than the token has, or is empty for all. rules has the proof
 // of a token tied to a client.
 func (h *HandOut) Exchange(ctx context.Context, token, audience, scope string, rules cb2.Rules) (Issued, error) {
+	return h.swap(ctx, token, audience, scope, rules, nil)
+}
+
+func (h *HandOut) swap(ctx context.Context, token, audience, scope string, rules cb2.Rules, change Change) (Issued, error) {
 	target, err := service(h.services, audience)
 	if err != nil {
 		return Issued{}, err
@@ -182,20 +205,31 @@ func (h *HandOut) Exchange(ctx context.Context, token, audience, scope string, r
 	if target.Lifetime != 0 {
 		lifetime = target.Lifetime
 	}
+	draft := &Draft{
+		Subject: text(old["sub"]), ClientID: text(old["client_id"]), Scope: scopeNames(names), Lifetime: lifetime,
+		Claims: map[string]any{}, jwt: true, audience: audience,
+	}
+	copyClaims(draft.Claims, old, h.copied)
+	if err := draft.changed(ctx, old, h.Change, change); err != nil {
+		return Issued{}, err
+	}
 	now := h.tokens.clock().Unix()
-	end := min(now+int64(lifetime.Seconds()), seconds(old["exp"]))
+	end := min(now+int64(draft.Lifetime.Seconds()), seconds(old["exp"]))
+	if end <= now {
+		return Issued{}, refuse("expired")
+	}
+	names = strings.Join(scopeNames(strings.Join(draft.Scope, " ")), " ")
 	claims := jwt.MapClaims{}
-	copyClaims(claims, old, h.copied)
+	maps.Copy(claims, draft.Claims)
 	maps.Copy(claims, jwt.MapClaims{
-		"iss": h.signing.Issuer, "sub": old["sub"], "aud": audience, "exp": end, "iat": now,
-		"jti": rand.Text(), "client_id": old["client_id"],
+		"iss": h.signing.Issuer, "sub": draft.Subject, "aud": audience, "exp": end, "iat": now,
+		"jti": rand.Text(), "client_id": draft.ClientID,
 	})
-	delete(claims, "scope")
 	if names != "" {
 		claims["scope"] = names
 	}
 	made := jwt.NewWithClaims(jwt.GetSigningMethod(h.signing.Algorithm), claims)
 	made.Header["typ"], made.Header["kid"] = accessTokenType, h.signing.KeyID
 	signed, err := made.SignedString(h.signing.Key)
-	return Issued{Token: signed, ExpiresIn: time.Duration(end-now) * time.Second, Scope: strings.TrimSpace(names)}, err
+	return Issued{Token: signed, ExpiresIn: time.Duration(end-now) * time.Second, Scope: names}, err
 }

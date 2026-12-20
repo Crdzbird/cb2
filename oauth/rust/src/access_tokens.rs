@@ -8,7 +8,7 @@ use crate::clock::{self, Clock};
 use crate::keys::Keys;
 use crate::{Code, Error, scope};
 
-const OWN: [&str; 10] = ["iss", "sub", "aud", "exp", "nbf", "iat", "jti", "cnf", "client_id", "scope"];
+pub(crate) const OWN: [&str; 10] = ["iss", "sub", "aud", "exp", "nbf", "iat", "jti", "cnf", "client_id", "scope"];
 const LIFETIME: u32 = 900;
 
 /// A new token, its lifetime in seconds and its scope.

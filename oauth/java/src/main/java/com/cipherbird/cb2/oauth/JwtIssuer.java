@@ -25,6 +25,7 @@ public final class JwtIssuer {
     final Set<String> clients = new LinkedHashSet<>();
     String type;
     Function<String, JwtKey> keys;
+    String prefix;
     Function<Map<String, Object>, String> subject;
     Function<Map<String, Object>, List<String>> scopes = claims -> List.of();
 
@@ -122,8 +123,27 @@ public final class JwtIssuer {
     }
 
     /**
-     * Sets how the subject of your token is made. Required with more than
-     * one issuer, so that no user of one is taken for a user of another.
+     * Sets a name that goes before its users, as in google|123, so that no
+     * user of one provider is taken for a user of another.
+     *
+     * @param word the name
+     * @return this
+     */
+    public JwtIssuer named(String word) {
+        this.prefix = word;
+        return this;
+    }
+
+    String subjectOf(Map<String, Object> claims) {
+        if (subject != null) {
+            return subject.apply(claims);
+        }
+        return prefix == null ? (String) claims.get("sub") : prefix + "|" + claims.get("sub");
+    }
+
+    /**
+     * Sets how the subject of your token itself is made. With more than one
+     * issuer each needs this or a name of its own, see {@link #named}.
      *
      * @param make from the claims to the subject
      * @return this

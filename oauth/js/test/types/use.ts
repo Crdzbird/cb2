@@ -1,5 +1,5 @@
 import { load } from "cb2";
-import { AccessTokens, Exchange, introspect, JwtVerifier, keyList, OAuthError, remoteKeys, tokenEndpoint } from "cb2-oauth";
+import { AccessTokens, Bridge, Exchange, google, introspect, JwtVerifier, keyList, OAuthError, remoteKeys, tokenEndpoint } from "cb2-oauth";
 
 const cb2 = await load();
 const signer = cb2.SecretKey.generate();
@@ -18,3 +18,19 @@ export const said = [claims.sub, ends, status, keyList(cb2, [signer]).keys.lengt
 
 // @ts-expect-error an audience is required
 await service.verify(token, {});
+
+const bridge = new Bridge(cb2, {
+    issuer: "https://me.example",
+    key: "kcb2.local.x",
+    trust: [google("client")],
+    services: ["orders"],
+    change(draft, from) {
+        draft.claims.role = from.role;
+        draft.scope.push("read");
+    },
+});
+const made: string = await bridge.fromJwt("jwt", "orders", { nonce: "n" });
+export const user = (await bridge.open(made, "orders")).sub;
+
+// @ts-expect-error partners need signing
+new Bridge(cb2, { issuer: "me", key: "kcb2.local.x", services: ["orders"], partners: ["partner"] });

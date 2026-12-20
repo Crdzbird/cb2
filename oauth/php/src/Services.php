@@ -27,6 +27,12 @@ final readonly class Services
         $this->byName = $byName;
     }
 
+    /** @return list<string> */
+    public function names(): array
+    {
+        return array_map(strval(...), array_keys($this->byName));
+    }
+
     public function get(string $name): Service
     {
         return $this->byName[$name] ?? throw new OAuthException('invalid_target', 'audience');

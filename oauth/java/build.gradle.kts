@@ -42,21 +42,21 @@ tasks.jar {
     }
 }
 
-val example: SourceSet by sourceSets.creating {
+val exampleSources: SourceSet = sourceSets.create("example") {
     compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
     runtimeClasspath += sourceSets.main.get().output + sourceSets.main.get().runtimeClasspath
 }
 
-tasks.register<JavaExec>("threeWays") {
-    description = "Runs the example with the three ways"
+tasks.register<JavaExec>("example") {
+    description = "Runs the example with tokens in both directions"
     group = "application"
-    classpath = example.runtimeClasspath
-    mainClass = "ThreeWays"
+    classpath = exampleSources.runtimeClasspath
+    mainClass = "BridgeExample"
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
 tasks.check {
-    dependsOn(example.compileJavaTaskName)
+    dependsOn(exampleSources.compileJavaTaskName)
 }
 
 tasks.test {

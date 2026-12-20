@@ -5,7 +5,7 @@ namespace Cb2.OAuth;
 /// <summary>Issues and checks OAuth access tokens in the cb2 format. Safe to share between threads.</summary>
 public sealed class AccessTokens
 {
-    private static readonly HashSet<string> Own =
+    internal static readonly HashSet<string> Own =
         ["iss", "sub", "aud", "exp", "nbf", "iat", "jti", "cnf", "client_id", "scope"];
 
     private static readonly HashSet<string> Mistakes = ["argument", "rules_incomplete", "internal"];

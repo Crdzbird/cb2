@@ -21,6 +21,8 @@ final readonly class HandOut
      *        names, or a Service under its name
      * @param list<string> $copy names of claims to take along
      * @param int $lifetime of the JWTs, in seconds
+     * @param (\Closure(Draft, array<string, mixed>): mixed)|null $change may
+     *        alter a JWT before it is made
      * @param (\Closure(): int)|null $clock gives Unix seconds, for tests
      */
     public function __construct(
@@ -31,6 +33,7 @@ final readonly class HandOut
         private array $copy = [],
         private int $lifetime = 300,
         ?\Closure $clock = null,
+        private ?\Closure $change = null,
     ) {
         if ($accepts === []) {
             throw new \InvalidArgumentException('name the audiences whose tokens may be swapped');
@@ -45,30 +48,43 @@ final readonly class HandOut
      * @param string $audience the outside service it is for
      * @param string|null $scope fewer scopes than the cb2 token has
      * @param Rules|null $rules the proof of a token tied to a client
+     * @param (\Closure(Draft, array<string, mixed>): mixed)|null $change alters this one JWT
      */
     public function exchange(
         #[\SensitiveParameter] string $token,
         string $audience,
         ?string $scope = null,
         ?Rules $rules = null,
+        ?\Closure $change = null,
     ): Issued {
         $service = $this->services->get($audience);
         $old = $this->tokens->verify($token, $this->accepts, rules: $rules);
+        $text = fn(string $name): string => is_string($old[$name] ?? null) ? $old[$name] : '';
+        $draft = new Draft(
+            true,
+            $audience,
+            $text('sub'),
+            $text('client_id'),
+            Scope::names(Scope::narrow(Scope::names($text('scope')), $scope, $service->scopes)),
+            $service->lifetime,
+            array_intersect_key($old, array_flip($this->copy)),
+        );
+        $draft->changed($old, $this->change, $change);
         $at = ($this->clock)();
-        $end = min($at + ($service->lifetime ?? $this->lifetime), Times::seconds($old, 'exp'));
-        $has = Scope::names(is_string($old['scope'] ?? null) ? $old['scope'] : '');
-        $names = Scope::narrow($has, $scope, $service->scopes);
+        $end = min($at + ($draft->lifetime ?? $this->lifetime), Times::seconds($old, 'exp'));
+        if ($end <= $at) {
+            throw new OAuthException('invalid_token', 'expired');
+        }
+        $names = implode(' ', $draft->scope);
         $claims = [
             'iss' => $this->signing->issuer,
-            'sub' => $old['sub'] ?? null,
+            'sub' => $draft->subject,
             'aud' => $audience,
             'exp' => $end,
             'iat' => $at,
             'jti' => Uuid::make(),
-            'client_id' => $old['client_id'] ?? null,
-        ];
-        $more = array_diff_key(array_intersect_key($old, array_flip($this->copy)), ['scope' => 0, 'nbf' => 0, 'cnf' => 0]);
-        $claims += ($names === '' ? [] : ['scope' => $names]) + $more;
+            'client_id' => $draft->clientId,
+        ] + ($names === '' ? [] : ['scope' => $names]) + $draft->claims;
         $jwt = JWT::encode($claims, $this->signing->key, $this->signing->algorithm, $this->signing->keyId, ['typ' => 'at+jwt']);
         return new Issued($jwt, $end - $at, $names);
     }

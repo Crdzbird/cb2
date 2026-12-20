@@ -30,6 +30,10 @@ impl Services {
         Ok(self)
     }
 
+    pub(crate) fn names(&self) -> Vec<String> {
+        self.0.keys().cloned().collect()
+    }
+
     pub(crate) fn get(&self, name: &str) -> Result<&Service, Error> {
         self.0.get(name).ok_or(Error::Refused { code: Code::InvalidTarget, reason: "audience" })
     }

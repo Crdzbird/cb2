@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 use base64::Engine as _;
@@ -85,9 +85,13 @@ impl JwtVerifier {
         if named.is_empty() {
             return Err(Error::mistake("name an issuer"));
         }
-        if named.len() > 1 && named.values().any(|issuer| issuer.given.subject.is_none()) {
+        let prefixes: HashSet<_> = named.values().filter_map(|issuer| issuer.given.name.as_ref()).collect();
+        let nameless = |issuer: &&Issuer| issuer.given.name.is_none();
+        let without = named.values().filter(nameless).count();
+        let unsure = named.values().any(|issuer| nameless(&issuer) && issuer.given.subject.is_none());
+        if prefixes.len() + without != named.len() || (named.len() > 1 && unsure) {
             return Err(Error::mistake(
-                "with more than one issuer each needs subject, so that no user of one is taken for a user of another",
+                "with more than one issuer each needs a name of its own or subject, so that no user of one is taken for a user of another",
             ));
         }
         Ok(Self { issuers: named, clock_skew: 0, clock: clock::system() })
@@ -131,7 +135,11 @@ impl JwtVerifier {
         }
         let client_id = issuer.client(&claims, checks.proof_checked, checks.nonce)?;
         let own = claims.get("sub").and_then(Value::as_str).unwrap_or_default();
-        let subject = issuer.given.subject.as_ref().map_or_else(|| own.to_owned(), |of| of(&claims));
+        let subject = match (&issuer.given.subject, &issuer.given.name) {
+            (Some(of), _) => of(&claims),
+            (None, Some(name)) => format!("{name}|{own}"),
+            (None, None) => own.to_owned(),
+        };
         let scope = issuer.scope(&claims);
         Ok(VerifiedJwt { issuer: issuer.given.issuer.clone(), subject, client_id, scope, claims })
     }

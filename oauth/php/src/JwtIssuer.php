@@ -22,9 +22,12 @@ final readonly class JwtIssuer
      * @param Kind $accepts which of its tokens are taken; IdToken is for signing in
      * @param string|null $type their typ, by default at+jwt, and JWT for ID tokens
      * @param (\Closure(array<string, mixed>): string)|null $subject makes the
-     *        subject of your token out of the claims; required with more than one issuer
+     *        subject of your token itself, out of the claims
      * @param list<string> $clients
      * @param list<string>|(\Closure(array<string, mixed>): list<string>) $scopes
+     * @param string|null $name goes before its users, as in google|123, so that
+     *        no user of one provider is taken for a user of another. With more
+     *        than one issuer each needs a name of its own or subject
      */
     public function __construct(
         public string $issuer,
@@ -37,6 +40,7 @@ final readonly class JwtIssuer
         public ?\Closure $subject = null,
         public array $clients = [],
         public array|\Closure $scopes = [],
+        public ?string $name = null,
     ) {
         if ($issuer === '' || $audience === '') {
             throw new \InvalidArgumentException('an issuer needs its name and an audience');

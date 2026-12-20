@@ -3,13 +3,59 @@
 
 use std::sync::Arc;
 
+use cb2::Claims;
 use cb2::LocalKey;
 use cb2::Rules;
 use cb2_oauth::{AccessTokens, Algorithm, Exchange, JwtIssuer, JwtVerifier, KeySet, Keys};
 use cb2_oauth::{
-    Ask, EncodingKey, Error, Expect, Grant, HandOut, Issued, JwtChecks, Service, Services, Signing, TokenEndpoint,
-    introspect,
+    Ask, Draft, EncodingKey, Error, Expect, Grant, HandOut, Issued, JwtChecks, Service, Services, Signing, SigningKey,
+    TokenEndpoint, introspect,
 };
+use cb2_oauth::{Bridge, Options, providers};
+
+type Fails = Box<dyn std::error::Error>;
+
+async fn set_up(jwt: &str, authorization: &str) -> Result<(Bridge, String), Fails> {
+    let bridge = Bridge::builder("https://me.example")
+        .key(&std::env::var("CB2_KEY")?)
+        .trust(providers::keycloak("https://login.example/realms/main", "my-api"))
+        .services(["orders", "billing"])
+        .build()?;
+
+    let token = bridge.from_jwt(jwt, "orders", Options::new()).await?;
+    let claims = bridge.open(authorization, "orders", Options::new()).await?;
+    println!("{}", claims["sub"]);
+    Ok((bridge, token))
+}
+
+fn user_id_of(email: &serde_json::Value) -> String {
+    email.to_string()
+}
+
+async fn change(bridge: &Bridge, jwt: &str) -> Result<String, Fails> {
+    let mine = |draft: &mut Draft, old: &Claims| {
+        draft.subject = user_id_of(&old["email"]);
+        draft.scope = vec!["read".into()];
+        draft.claims.insert("role".into(), "admin".into());
+        Ok(())
+    };
+    let token = bridge.from_jwt(jwt, "orders", Options::new().change(&mine)).await?;
+    Ok(token)
+}
+
+async fn partner(token: &str, pem: &[u8]) -> Result<String, Fails> {
+    let key = EncodingKey::from_ec_pem(pem)?;
+    let bridge = Bridge::builder("https://me.example")
+        .key(&std::env::var("CB2_KEY")?)
+        .services(["orders"])
+        .partners(
+            ["https://partner.example"],
+            SigningKey { key, key_id: "2026-12".into(), algorithm: Algorithm::ES256 },
+        )
+        .build()?;
+    let jwt = bridge.to_jwt(token, "https://partner.example", Options::new()).await?;
+    Ok(jwt)
+}
 
 async fn way_1(jwt: &str) -> Result<Issued, Box<dyn std::error::Error>> {
     let keys = KeySet::At("https://login.example/realms/main/protocol/openid-connect/certs".into());
@@ -75,6 +121,6 @@ async fn way_3(
 }
 
 fn main() {
-    let _ = (way_1, google, way_2, way_3);
+    let _ = (set_up, change, partner, way_1, google, way_2, way_3);
     println!("this program is here to be compiled");
 }

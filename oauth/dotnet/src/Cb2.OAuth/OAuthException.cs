@@ -19,5 +19,14 @@ public sealed class OAuthException : Exception
     /// <summary>Which check failed, as docs/OAUTH.md lists them; for the log and not for the client.</summary>
     public string Reason { get; }
 
+    /// <summary>The HTTP status that goes with the code when a service refuses a request.</summary>
+    public int Status => Code switch
+    {
+        "invalid_token" => 401,
+        "insufficient_scope" => 403,
+        "temporarily_unavailable" => 503,
+        _ => 400,
+    };
+
     internal static OAuthException Token(string reason, Exception? cause = null) => new("invalid_token", reason, cause);
 }

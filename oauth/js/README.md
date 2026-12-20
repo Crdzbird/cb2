@@ -1,14 +1,18 @@
 # cb2-oauth for JavaScript
 
 Use [cb2](https://crdzbird.github.io/cb2/) tokens where OAuth and JWT are in
-play, and keep the login provider and the JWT library you have. There are
-three ways, and each works without the others:
+play, and keep the login provider and the JWT library you have. One
+object, `Bridge`, does it in both directions:
 
-| way | use it when |
+| call | what it does |
 |---|---|
-| `Exchange` | someone else signs your users in: their JWT becomes your cb2 token |
-| `AccessTokens`, `introspect`, `keyList` | you run the login server and it issues cb2 |
-| `HandOut` | an outside service wants a JWT: your cb2 token becomes one |
+| `fromJwt` | the JWT of a login provider becomes your cb2 token |
+| `toJwt` | your cb2 token becomes a JWT for an outside partner |
+| `open` | gives a service the claims of a token, or refuses it |
+| `issue` | makes a cb2 token when you signed the user in yourself |
+| `change` | a cb2 token becomes another one, for another service for example |
+
+Any token can be [changed on the way](#change-anything-on-the-way).
 
 JWTs are read by [jose](https://github.com/panva/jose). What is checked, and
 in which order, is written in
@@ -18,7 +22,7 @@ It is version 0.5.0, and nobody but its author has reviewed it.
 
 New to this? [Follow a token step by step](https://crdzbird.github.io/cb2/oauth.html)
 in your browser, or read
-[one program that shows all three ways](https://github.com/Crdzbird/cb2/blob/main/oauth/js/examples/three-ways.mjs).
+[one program that does all of this](https://github.com/Crdzbird/cb2/blob/main/oauth/js/examples/bridge.mjs).
 It runs without an account anywhere.
 
 ## Install
@@ -27,7 +31,82 @@ It runs without an account anywhere.
 
 It needs Node 22.12 or later.
 
-## Way 1: exchange the provider's JWT
+## From a login provider to your services
+
+Your users sign in somewhere else, and your services want a cb2 token. Set it
+up once, then it is one call each:
+
+```js
+import { load } from "cb2";
+import { Bridge, keycloak } from "cb2-oauth";
+
+const bridge = new Bridge(await load(), {
+    issuer: "https://me.example",
+    key: process.env.CB2_KEY,
+    trust: [keycloak("https://login.example/realms/main", "my-api")],
+    services: ["orders", "billing"],
+});
+
+const token = await bridge.fromJwt(jwt, "orders");
+const claims = await bridge.open(request.headers.authorization, "orders");
+```
+
+`google`, `auth0`, `entra` and `keycloak` know the settings of each. `fromJwt`
+and `open` take the token or the whole `Authorization` header. Give `nonce`
+with Google: `bridge.fromJwt(idToken, "orders", { nonce })`.
+
+## Change anything on the way
+
+Give a function. It gets the token before it is made, to change in place, and
+the claims of the old one:
+
+```js
+const token = await bridge.fromJwt(jwt, "orders", {
+    async change(draft, old) {
+        draft.subject = await userIdOf(old.email);
+        draft.scope = ["read"];
+        draft.claims.role = "admin";
+    },
+});
+```
+
+It works the same in `toJwt` and `change`. Given once when you make the
+bridge, it sees every token. When the function fails, no token is made and the
+caller gets its error.
+
+What it cannot change: who makes the token, for whom it is, and that it ends
+when the old one ends. A scope it adds is your word, not the provider's.
+
+## To a partner that wants a JWT
+
+```js
+const bridge = new Bridge(cb2, {
+    issuer: "https://me.example",
+    key: process.env.CB2_KEY,
+    services: ["orders"],
+    partners: ["https://partner.example"],
+    signing: { key: process.env.PARTNER_PEM, keyId: "2026-12", algorithm: "ES256" },
+});
+const jwt = await bridge.toJwt(token, "https://partner.example");
+```
+
+The partner checks it with your public key, which is `await bridge.jwks()`.
+Serve that as JSON. Make the key pair for this alone.
+
+## When something is refused
+
+An `OAuthError` has `status`, which is 401, 403, 503 or 400, for your answer,
+and `reason` for your log. Say no more than the status to the client.
+
+`answer` is all of this as a token endpoint (RFC 8693), and `introspect` tells
+a service without a key whether a token is good (RFC 7662).
+
+## The parts, one by one
+
+`Bridge` is made of parts that also work alone, for what it leaves out: an
+`Exchange`, `AccessTokens` and a `HandOut`.
+
+### Way 1: exchange the provider's JWT
 
 ```js
 import { load } from "cb2";
@@ -64,10 +143,10 @@ The service then opens the cb2 token:
 const claims = await tokens.verify(token, { audience: "orders", scope: "read" });
 ```
 
-With two providers each needs `subject`, so that a user of one cannot become
-a user of the other: `subject: ({ sub }) => "google|" + sub`.
+With two providers each needs a name of its own or `subject`, so that a user of
+one cannot become a user of the other.
 
-### Signing in with Google
+#### Signing in with Google
 
 Google's access tokens are not JWTs. Its ID token is, and it names your
 client:
@@ -87,7 +166,7 @@ const session = await new Exchange({ jwts, tokens, audiences: ["orders"] })
     .exchange(idToken, { audience: "orders", nonce: nonceOfThisLogin });
 ```
 
-## Way 2: issue cb2 from your login server
+### Way 2: issue cb2 from your login server
 
 ```js
 const issued = tokens.issue({ subject: "user-1", clientId: "web", audience: "orders", scope: "read" });
@@ -110,7 +189,7 @@ const tokens = new AccessTokens(cb2, {
 });
 ```
 
-## Way 3: hand out a JWT
+### Way 3: hand out a JWT
 
 ```js
 const handOut = new HandOut({
@@ -122,7 +201,7 @@ const handOut = new HandOut({
 const { token: jwt } = await handOut.exchange(cb2Token, { audience: "https://partner.example" });
 ```
 
-## At a token endpoint
+### At a token endpoint
 
 `tokenEndpoint` takes the body of an RFC 8693 request, after you
 authenticated the client, and gives the status and the JSON of the answer:

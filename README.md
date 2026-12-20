@@ -679,7 +679,7 @@ docs/SENDER_CONSTRAINT.md          sender-constrained tokens: the design of both
 site/                              the site: its pages, the sandbox and the builder
 docs/GUIDE.md                      what a token is and how to use one well, in plain words
 docs/FROM_JWT.md                   moving from JWT to cb2
-docs/OAUTH.md                      cb2 with OAuth and JWT: the three ways and their checks
+docs/OAUTH.md                      cb2 with OAuth and JWT: examples, pictures, and what is checked
 oauth/                             cb2-oauth, the package for that in seven languages with an example each, the cases all of them answer, a Keycloak test
 docs/MIGRATION.md                  moving a cb1 or PASETO v4 deployment to cb2
 docs/RELEASING.md                  how to make a release

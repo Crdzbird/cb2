@@ -49,9 +49,9 @@ test("each story about OAuth ends as it says, without anything of Node", async (
     delete globalThis.Buffer;
     const tell = await stories({ cb2, oauth, jose });
     const ends = {
-        exchange: { none: undefined, forged: "signature", id_token: "type", ended: "expired", scope: "scope", billing: "audience_mismatch" },
-        issue: { none: undefined, tampered: "inactive", ended: "inactive", billing: "inactive" },
-        handOut: { none: undefined, ended: "expired", billing: "audience_mismatch", target: "audience" },
+        exchange: { none: undefined, change: undefined, forged: "signature", id_token: "type", ended: "expired", scope: "scope", billing: "audience_mismatch" },
+        issue: { none: undefined, change: undefined, tampered: "inactive", ended: "inactive", billing: "inactive" },
+        handOut: { none: undefined, change: undefined, ended: "expired", billing: "audience_mismatch", target: "audience" },
     };
     for (const [way, { actors, twists }] of Object.entries(WAYS)) {
         assert.deepEqual(Object.keys(twists), Object.keys(ends[way]));

@@ -13,7 +13,8 @@ from urllib.parse import parse_qsl
 import jwt
 
 from ._scope import narrow_scope, scope_names
-from .access_tokens import AccessTokens, Issued, now
+from .access_tokens import OWN, AccessTokens, Issued, now
+from .draft import Change, Draft, changed
 from .errors import OAuthError
 from .jwt_verifier import ALGORITHMS, JwtVerifier, Kind
 
@@ -65,16 +66,23 @@ class Exchange:
     """Way 1: swaps the JWT of a login provider for a cb2 access token of your own.
 
     audiences are the services tokens may be for, copy the names of claims
-    to take along.
+    to take along. change may alter a token before it is made.
     """
 
     def __init__(
-        self, *, jwts: JwtVerifier, tokens: AccessTokens, audiences: Services, copy: Sequence[str] = ()
+        self,
+        *,
+        jwts: JwtVerifier,
+        tokens: AccessTokens,
+        audiences: Services,
+        copy: Sequence[str] = (),
+        change: Change | None = None,
     ) -> None:
         self._jwts = jwts
         self._tokens = tokens
         self._services = _Services(audiences)
         self._copy = copy
+        self._change = change
 
     def exchange(
         self,
@@ -82,6 +90,7 @@ class Exchange:
         *,
         audience: str | None,
         scope: str | None = None,
+        change: Change | None = None,
         proof_checked: bool = False,
         nonce: str | None = None,
         kind: Kind | None = None,
@@ -92,14 +101,24 @@ class Exchange:
         origin = {"iss": old.issuer}
         if isinstance(old.claims.get("jti"), str):
             origin["jti"] = old.claims["jti"]
-        return self._tokens.issue(
+        draft = Draft(
+            kind="cb2",
+            audience=str(audience),
             subject=old.subject,
             client_id=old.client_id,
-            audience=str(audience),
-            scope=" ".join(narrow_scope(old.scope, scope, service.scopes)),
+            scope=narrow_scope(old.scope, scope, service.scopes),
             lifetime=service.lifetime,
+            claims=_pick(old.claims, self._copy),
+        )
+        changed(draft, old.claims, [self._change, change])
+        return self._tokens.issue(
+            subject=draft.subject,
+            client_id=draft.client_id,
+            audience=draft.audience,
+            scope=" ".join(draft.scope),
+            lifetime=draft.lifetime,
             not_after=old.claims["exp"],
-            claims={**_pick(old.claims, self._copy), "origin": origin},
+            claims={**draft.claims, "origin": origin},
         )
 
 
@@ -137,7 +156,8 @@ class HandOut:
     """Way 3: swaps a cb2 access token for a short JWT that an outside service understands.
 
     accepts are the audiences whose tokens may be swapped, audiences the
-    outside services, copy the names of claims to take along.
+    outside services, copy the names of claims to take along. change may
+    alter a JWT before it is made.
     """
 
     def __init__(
@@ -148,6 +168,7 @@ class HandOut:
         signing: Signing,
         audiences: Services,
         copy: Sequence[str] = (),
+        change: Change | None = None,
         lifetime: int = 300,
         clock: Callable[[], int] = now,
     ) -> None:
@@ -160,6 +181,7 @@ class HandOut:
         self._signing = signing
         self._services = _Services(audiences)
         self._copy = copy
+        self._change = change
         self._lifetime = lifetime
         self._clock = clock
 
@@ -169,24 +191,40 @@ class HandOut:
         *,
         audience: str | None,
         scope: str | None = None,
+        change: Change | None = None,
         rules: Mapping[str, Any] | None = None,
     ) -> Issued:
         """The JWT. rules has the proof of a token tied to a client."""
         service = self._services.get(audience)
         old = self._tokens.verify(token, audience=self._accepts, rules=rules)
+        draft = Draft(
+            kind="jwt",
+            audience=str(audience),
+            subject=old["sub"],
+            client_id=old["client_id"],
+            scope=narrow_scope(scope_names(old.get("scope")), scope, service.scopes),
+            lifetime=service.lifetime,
+            claims=_pick(old, self._copy),
+        )
+        changed(draft, old, [self._change, change])
+        taken = OWN & draft.claims.keys()
+        if taken:
+            raise ValueError(f"{min(taken)} is not a claim of your own")
         at = self._clock()
-        lifetime = self._lifetime if service.lifetime is None else service.lifetime
+        lifetime = self._lifetime if draft.lifetime is None else draft.lifetime
         end = min(at + lifetime, math.floor(_seconds(old["exp"])))
-        names = " ".join(narrow_scope(scope_names(old.get("scope")), scope, service.scopes))
+        if end <= at:
+            raise OAuthError("invalid_token", "expired")
+        names = " ".join(draft.scope)
         claims = {
-            **_pick(old, self._copy),
+            **draft.claims,
             "iss": self._signing.issuer,
-            "sub": old["sub"],
+            "sub": draft.subject,
             "aud": audience,
             "exp": end,
             "iat": at,
             "jti": str(uuid.uuid4()),
-            "client_id": old["client_id"],
+            "client_id": draft.client_id,
         }
         if names:
             claims["scope"] = names

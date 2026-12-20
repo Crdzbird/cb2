@@ -20,4 +20,10 @@ final class OAuthException extends \RuntimeException
     ) {
         parent::__construct("$error: $reason", 0, $previous);
     }
+
+    /** The HTTP status that goes with the error when a service refuses a request. */
+    public function status(): int
+    {
+        return ['invalid_token' => 401, 'insufficient_scope' => 403, 'temporarily_unavailable' => 503][$this->error] ?? 400;
+    }
 }

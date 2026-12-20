@@ -20,8 +20,8 @@ function show(step, button) {
     const parts = [
         ["The reason, for your log", step.refused !== "inactive" && step.refused],
         ["The code", step.code],
-        ["What is sent", step.text ?? step.token],
         [step.token ? "What is inside" : "What comes back", step.claims && JSON.stringify(step.claims, null, 2)],
+        ["What is sent", step.text ?? step.token],
     ].filter(([, text]) => text);
     byId("detail-parts").replaceChildren(...parts.flatMap(([name, text]) => [make("h4", "", name), make("pre", "", text)]));
 }

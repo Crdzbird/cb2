@@ -52,9 +52,11 @@ final class JwtVerifier
         if (isset($this->issuers[$name])) {
             throw new \InvalidArgumentException("$name is named twice");
         }
-        if ($several && $given->subject === null) {
+        $names = array_column($this->issuers, 'name');
+        $twice = $given->name !== null && in_array($given->name, $names, true);
+        if ($twice || ($several && $given->subject === null && $given->name === null)) {
             throw new \InvalidArgumentException(
-                'with more than one issuer each needs subject, so that no user of one is taken for a user of another',
+                'with more than one issuer each needs a name of its own or subject, so that no user of one is taken for a user of another',
             );
         }
         $this->issuers[$name] = $given;
@@ -100,7 +102,8 @@ final class JwtVerifier
         $client = $issuer->accepts === Kind::IdToken
             ? self::clientOfIdToken($issuer, $claims, $nonce)
             : self::client($issuer, $claims, $proofChecked);
-        $subject = $issuer->subject === null ? self::text($claims, 'sub') ?? '' : ($issuer->subject)($claims);
+        $own = ($issuer->name === null ? '' : "$issuer->name|") . self::text($claims, 'sub');
+        $subject = $issuer->subject === null ? $own : ($issuer->subject)($claims);
         return new VerifiedJwt($claims, $issuer->issuer, $subject, $client, self::scope($issuer, $claims));
     }
 

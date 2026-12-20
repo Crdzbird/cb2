@@ -1,23 +1,52 @@
 # cb2 with OAuth and JWT
 
 Your users sign in with Google, Auth0, Entra or Keycloak, and those speak
-JWT. You can still use cb2 tokens for your own services. This page shows how,
-first with examples and then with every rule.
+JWT. You can still use cb2 tokens for your own services. The packages
+`cb2-oauth` take tokens across in both directions, and let you change them on
+the way. This page shows how, first with examples and then with every rule.
 
 Each example is about the same small company. Its users have an **app**. Its
 **orders** service shows them their orders. A **partner** ships the goods.
 
-## Which way do you need
+## One object
 
-| your situation | way | in one sentence |
+Set it up once, when your server starts:
+
+```js
+import { load } from "cb2";
+import { Bridge, keycloak } from "cb2-oauth";
+
+const bridge = new Bridge(await load(), {
+    issuer: "https://me.example",
+    key: process.env.CB2_KEY,
+    trust: [keycloak("https://login.example/realms/main", "my-api")],
+    services: ["orders", "billing"],
+    partners: ["https://partner.example"],
+    signing: { key: process.env.PARTNER_PEM, keyId: "2026-12", algorithm: "ES256" },
+});
+```
+
+| setting | what it is |
+|---|---|
+| `issuer` | your own name in the tokens |
+| `key` | the `kcb2.local` or `kcb2.secret` text of your key, from a secret store |
+| `trust` | whose JWTs you take: `google`, `auth0`, `entra`, `keycloak`, or a provider you describe yourself |
+| `services` | what your cb2 tokens may be for |
+| `partners`, `signing` | who gets a JWT from you, and the key it is signed with; leave both out when nobody does |
+
+Then every move is one call:
+
+| you have | you want | call |
 |---|---|---|
-| someone else signs your users in | [1, exchange](#way-1-exchange-a-jwt-for-a-cb2-token) | their JWT goes in, your cb2 token comes out |
-| you run the login server yourself | [2, issue](#way-2-issue-cb2-from-your-own-login-server) | it hands out cb2 tokens from the start |
-| an outside service wants a JWT from you | [3, hand out](#way-3-hand-out-a-jwt) | your cb2 token goes in, a short JWT comes out |
+| a JWT of the provider | a cb2 token for a service | [`fromJwt(jwt, "orders")`](#way-1-exchange-a-jwt-for-a-cb2-token) |
+| a user you signed in yourself | a cb2 token for a service | [`issue("ben", "orders")`](#way-2-issue-cb2-from-your-own-login-server) |
+| a cb2 token | a JWT for a partner | [`toJwt(token, "https://partner.example")`](#way-3-hand-out-a-jwt) |
+| a cb2 token | one for another service | `change(token, "billing")` |
+| a request with a token | to know who it is | `open(authorization, "orders")` |
 
-Each works without the others. You can also
-[click through all three in your browser](https://crdzbird.github.io/cb2/oauth.html),
-with real tokens, and try to cheat.
+You can [click through it in your browser](https://crdzbird.github.io/cb2/oauth.html),
+with real tokens, and try to cheat. The names are the same in every language,
+written the way that language writes names.
 
 ## Way 1: exchange a JWT for a cb2 token
 
@@ -28,7 +57,7 @@ read and write in `my-api`, says login.example.
 
 ```json
 {
-  "iss": "https://login.example",
+  "iss": "https://login.example/realms/main",
   "aud": "my-api",
   "sub": "ana",
   "client_id": "web",
@@ -37,56 +66,34 @@ read and write in `my-api`, says login.example.
 }
 ```
 
-Once, when your server starts, you say whose JWTs you trust and which of your
-services tokens may be for:
+The app sends it to your server, which swaps it:
 
 ```js
-const tokens = new AccessTokens(cb2, {
-    issuer: "https://me.example",
-    keys: [cb2.LocalKey.fromPaserk(process.env.CB2_KEY)],
-});
-const exchange = new Exchange({
-    jwts: new JwtVerifier({
-        issuers: [{
-            issuer: "https://login.example",
-            audience: "my-api",
-            algorithms: ["ES256"],
-            jwksUri: "https://login.example/keys",
-        }],
-    }),
-    tokens,
-    audiences: ["orders", "billing"],
-});
+const token = await bridge.fromJwt(request.headers.authorization, "orders", { scope: "read" });
 ```
 
-Then, for each sign-in, one call:
-
-```js
-const ana = await exchange.exchange(jwt, { audience: "orders", scope: "read" });
-```
-
-`ana.token` is `cb2.local.ScGa5oxSdzPDm14w...`, and this is inside. It is for
-one service, may only read, and ends when the JWT does:
+`token` is `cb2.local.ScGa5oxSdzPDm14w...`, and this is inside. It is for one
+service, may only read, and ends when the JWT does. `keycloak|` before the
+name keeps users of two providers apart:
 
 ```json
 {
   "iss": "https://me.example",
   "aud": "orders",
-  "sub": "ana",
+  "sub": "keycloak|ana",
   "client_id": "web",
   "scope": "read",
   "exp": "2026-12-20T12:42:49+00:00",
   "iat": "2026-12-20T12:32:49+00:00",
   "jti": "0b4b8957-76f8-4307-9485-f1072f832617",
-  "origin": { "iss": "https://login.example" }
+  "origin": { "iss": "https://login.example/realms/main" }
 }
 ```
 
 The orders service opens it, and that is all it has to know about logins:
 
 ```js
-const claims = await tokens.verify(token, { audience: "orders", scope: "read" });
-console.log(`welcome ${claims.sub}`);
+const claims = await bridge.open(request.headers.authorization, "orders", { scope: "read" });
 ```
 
 What happens when something is wrong:
@@ -99,7 +106,130 @@ What happens when something is wrong:
 | more scopes than the JWT has | refused, `scope` |
 | the token for orders at the billing service | refused, `audience_mismatch` |
 
-### The same as an HTTP request
+The error has the HTTP status to answer with, and the reason for your log.
+
+### With Google
+
+Google gives your server an ID token and no JWT to call services with. Trust
+it for that, say what its users may do, and give the nonce of the login:
+
+```js
+const trust = [google("1234.apps.googleusercontent.com", { scopes: ["read"] })];
+```
+
+```js
+const token = await bridge.fromJwt(idToken, "orders", { nonce });
+```
+
+The settings for Auth0, Entra and Keycloak are under [Providers](#providers).
+
+## Change a token on the way
+
+The provider calls her `ana`, and your database calls her `user-1`, an admin.
+Give a function. It gets the token before it is made, and the claims of the
+old one:
+
+```js
+const token = await bridge.fromJwt(jwt, "orders", {
+    async change(draft, old) {
+        const user = await database.userByEmail(old.email);
+        draft.subject = user.id;
+        draft.scope = user.admin ? ["read", "print"] : ["read"];
+        draft.claims.role = user.role;
+    },
+});
+```
+
+```json
+{
+  "iss": "https://me.example",
+  "aud": "orders",
+  "sub": "user-1",
+  "scope": "read print",
+  "role": "admin"
+}
+```
+
+The draft has these, and you may change all of them:
+
+| member | what it is |
+|---|---|
+| `subject` | the user |
+| `clientId` | the client the token is given to |
+| `scope` | a list of what it allows |
+| `lifetime` | how long it lives |
+| `claims` | anything of your own |
+
+The same function works in every direction: with `toJwt` it changes what the
+partner sees, with `change` what another service gets. Given to the bridge
+itself, it sees every token. An error in it stops the token.
+
+## Way 2: issue cb2 from your own login server
+
+![Way 2: the app signs in at your login server, gets a cb2 token and calls the orders service, which asks your login server whether the token is good.](images/oauth-issue.svg)
+
+Ben signed in, and your login server checked the password. It makes the
+token:
+
+```js
+const token = await bridge.issue("ben", "orders", { scope: "read", claims: { role: "driver" } });
+```
+
+A service has two ways to check it. With the key it opens the token itself,
+as in way 1. Without the key, or without knowing cb2 at all, it asks your
+login server, which answers with
+
+```js
+response.json(await bridge.introspect(token, "orders"));
+```
+
+```json
+{
+  "active": true,
+  "token_type": "Bearer",
+  "iss": "https://me.example",
+  "sub": "ben",
+  "aud": "orders",
+  "client_id": "own",
+  "scope": "read",
+  "exp": 1797770569,
+  "iat": 1797769969,
+  "jti": "0b4b8957-76f8-4307-9485-f1072f832617"
+}
+```
+
+For a token that ended, is forged, or is for another service the answer is
+`{ "active": false }` and nothing more.
+
+## Way 3: hand out a JWT
+
+![Way 3: the orders service swaps its cb2 token at your server for a JWT and calls the partner with that.](images/oauth-hand-out.svg)
+
+The partner knows JWT and not cb2:
+
+```js
+const jwt = await bridge.toJwt(token, "https://partner.example");
+```
+
+`jwt` is an ordinary JWT, good for five minutes:
+
+```json
+{
+  "iss": "https://me.example",
+  "aud": "https://partner.example",
+  "sub": "user-1",
+  "client_id": "web",
+  "scope": "read print",
+  "exp": 1797770269,
+  "iat": 1797769969,
+  "jti": "0bfd3837-3729-4c19-89bb-a039f4f9fdd9"
+}
+```
+
+The partner checks it with your public key. Serve what `bridge.jwks()` gives
+at an address the partner knows.
+
+## Over HTTP
 
 If other programs of yours should swap tokens too, offer it as a token
 endpoint. They send:
@@ -119,7 +249,7 @@ grant_type=urn:ietf:params:oauth:grant-type:token-exchange
 Your handler authenticates the program that asks, then passes the body on:
 
 ```js
-const { status, body } = await tokenEndpoint(form, { exchange });
+const { status, body } = await bridge.answer(form);
 ```
 
 and `body` is the JSON to answer with:
@@ -135,96 +265,9 @@ and `body` is the JSON to answer with:
 ```
 
 For a service you did not name it is status 400 and
-`{ "error": "invalid_target" }`.
-
-### With Google
-
-Google gives your server an ID token and no JWT to call services with. Say
-so, and give the nonce of the login:
-
-```js
-const google = {
-    issuer: "https://accounts.google.com",
-    accepts: "id_token",
-    audience: "1234.apps.googleusercontent.com",
-    algorithms: ["RS256"],
-    jwksUri: "https://www.googleapis.com/oauth2/v3/certs",
-    scopes: ["read"],
-};
-const signIn = new Exchange({ jwts: new JwtVerifier({ issuers: [google] }), tokens, audiences: ["orders"] });
-const session = await signIn.exchange(idToken, { audience: "orders", nonce });
-```
-
-The settings for Auth0, Entra and Keycloak are under [Providers](#providers).
-
-## Way 2: issue cb2 from your own login server
-
-![Way 2: the app signs in at your login server, gets a cb2 token and calls the orders service, which asks your login server whether the token is good.](images/oauth-issue.svg)
-
-Ben signed in, and your login server checked the password. It makes the
-token:
-
-```js
-const ben = tokens.issue({ subject: "ben", clientId: "web", audience: "orders", scope: "read" });
-```
-
-A service has two ways to check it. With the key it opens the token itself,
-as in way 1. Without the key, or without knowing cb2 at all, it asks your
-login server:
-
-```js
-const answer = await introspect(tokens, token, { audience: "orders" });
-```
-
-```json
-{
-  "active": true,
-  "token_type": "Bearer",
-  "iss": "https://me.example",
-  "sub": "ben",
-  "aud": "orders",
-  "client_id": "web",
-  "scope": "read",
-  "exp": 1797770569,
-  "iat": 1797769969,
-  "jti": "0b4b8957-76f8-4307-9485-f1072f832617"
-}
-```
-
-For a token that ended, is forged, or is for another service the answer is
-`{ "active": false }` and nothing more.
-
-## Way 3: hand out a JWT
-
-![Way 3: the orders service swaps its cb2 token at your server for a JWT and calls the partner with that.](images/oauth-hand-out.svg)
-
-The partner knows JWT and not cb2. You sign with a key pair made for this
-alone, and the partner gets its public half from you:
-
-```js
-const handOut = new HandOut({
-    tokens,
-    accepts: ["orders"],
-    signing: { issuer: "https://me.example", key: privateKey, keyId: "me-1", algorithm: "ES256" },
-    audiences: ["https://partner.example"],
-});
-const out = await handOut.exchange(ana.token, { audience: "https://partner.example" });
-```
-
-`out.token` is an ordinary JWT, good for five minutes:
-
-```json
-{
-  "iss": "https://me.example",
-  "aud": "https://partner.example",
-  "sub": "ana",
-  "client_id": "web",
-  "scope": "read",
-  "exp": 1797770269,
-  "iat": 1797769969,
-  "jti": "0bfd3837-3729-4c19-89bb-a039f4f9fdd9"
-}
-```
+`{ "error": "invalid_target" }`. With
+`requested_token_type=urn:ietf:params:oauth:token-type:jwt` it goes the other
+way, from a cb2 token to a JWT.
 
 ## Run it yourself
 
@@ -234,34 +277,38 @@ clone of the repository:
 
 | language | program | run it |
 |---|---|---|
-| JavaScript | [three-ways.mjs](../oauth/js/examples/three-ways.mjs) | `node examples/three-ways.mjs` in `oauth/js` |
-| Python | [three_ways.py](../oauth/python/examples/three_ways.py) | `python examples/three_ways.py` in `oauth/python` |
-| Java | [ThreeWays.java](../oauth/java/src/example/java/ThreeWays.java) | `./gradlew -q :cb2-oauth:threeWays` in `bindings/java` |
-| C# | [Program.cs](../oauth/dotnet/examples/ThreeWays/Program.cs) | `dotnet run --project examples/ThreeWays` in `oauth/dotnet` |
-| Go | [main.go](../oauth/go/examples/threeways/main.go) | `go run ./examples/threeways` in `oauth/go` |
-| Rust | [main.rs](../oauth/rust/examples/three_ways/main.rs) | `cargo run --example three_ways` in `oauth/rust` |
-| PHP | [three_ways.php](../oauth/php/examples/three_ways.php) | `php examples/three_ways.php` in `oauth/php` |
+| JavaScript | [bridge.mjs](../oauth/js/examples/bridge.mjs) | `node examples/bridge.mjs` in `oauth/js` |
+| Python | [bridge.py](../oauth/python/examples/bridge.py) | `python examples/bridge.py` in `oauth/python` |
+| Java | [BridgeExample.java](../oauth/java/src/example/java/BridgeExample.java) | `./gradlew -q :cb2-oauth:example` in `bindings/java` |
+| C# | [Program.cs](../oauth/dotnet/examples/BridgeExample/Program.cs) | `dotnet run --project examples/BridgeExample` in `oauth/dotnet` |
+| Go | [main.go](../oauth/go/examples/bridge/main.go) | `go run ./examples/bridge` in `oauth/go` |
+| Rust | [main.rs](../oauth/rust/examples/bridge/main.rs) | `cargo run --example bridge` in `oauth/rust` |
+| PHP | [bridge.php](../oauth/php/examples/bridge.php) | `php examples/bridge.php` in `oauth/php` |
 
 All of them print this:
 
 ```text
-Way 1: the JWT of a login provider becomes a cb2 token of yours
+The JWT of a login provider becomes a cb2 token of yours
   in:  JWT from https://login.example: ana, for my-api, may read write
-  out: cb2 from https://me.example: ana, for orders, may read
-  orders opens it:  welcome ana
+  out: cb2 from https://me.example: login|ana, for orders, may read
   billing opens it: refused, audience_mismatch
   a forged JWT:     refused, signature
 
-Way 2: your own login server issues cb2
+The same, changed on the way
+  out: cb2 from https://me.example: user-1, for orders, may read print, role admin
+
+A cb2 token becomes a JWT for a partner, changed on the way
+  out: JWT from https://me.example: user-1, for https://partner.example, may read, role buyer
+
+A cb2 token becomes one for another service
+  out: cb2 from https://me.example: user-1, for billing, may read, role auditor
+
+Your own login makes a cb2 token
   out: cb2 from https://me.example: ben, for orders, may read
-  orders asks about it:  active, ben may read
+  orders asks about it:  active
   billing asks about it: not active
 
-Way 3: a cb2 token becomes a JWT for an outside service
-  in:  cb2 from https://me.example: ana, for orders, may read
-  out: JWT from https://me.example: ana, for https://partner.example, may read
-
-Way 1 as a request to a token endpoint
+A request to your token endpoint
   for orders:  200, Bearer cb2.local
   for payroll: 400, invalid_target
 ```
@@ -277,6 +324,21 @@ app or a browser a token is a string to send along.
 
 From here on this page is the reference: what is checked, in which order, and
 why.
+
+## What a change may do
+
+`change` runs after every check and before the token is made. What it returns
+in the draft is what the token says, so a scope it adds is your word and not
+the provider's. An implementation MUST keep these out of its reach:
+
+- `iss` and `aud`. The token is yours, and for the service that was asked for.
+- The end. The new token never outlives the old one, whatever `lifetime` says.
+- `iat`, `jti` and `cnf`. A token tied to a client stays tied to it.
+- The old claims. It gets them to read; they are those of a token that passed
+  every check.
+
+A claim of your own with one of these names, or with `sub`, `nbf`,
+`client_id` or `scope`, is a mistake and an error. So is an empty subject.
 
 ## What stays JWT
 
@@ -367,10 +429,13 @@ name of your service and never the id of a client.
 
 **Users of two providers.** `sub` is unique only within one provider. With
 more than one issuer, an implementation MUST refuse to start until each
-issuer has a mapping that makes the subjects differ, or else a user of one
-provider could become a user of the other.
+issuer has a name of its own, which goes before its users as in `google|123`,
+or a mapping that makes the subjects differ. Or else a user of one provider
+could become a user of the other. The ready-made providers have a name from
+the start, since adding one later would change who everybody is.
 
-**What comes out** never outlives the JWT and never has more scopes. Asking
+**What comes out** never outlives the JWT and never has more scopes, unless
+a [change](#what-a-change-may-do) of yours adds them. Asking
 for a scope the JWT does not have is `invalid_scope`.
 
 **Tokens tied to a client** (DPoP or mutual TLS) have a `cnf`. The proof can
@@ -466,6 +531,8 @@ A cb2 token that is tied to a client is opened with its proof first, as
 always. Without one it is refused.
 
 ## Providers
+
+`google`, `auth0`, `entra` and `keycloak` in the packages have these settings.
 
 | provider | what to exchange | what to set |
 |---|---|---|

@@ -30,13 +30,21 @@ oauth/vectors/cases.json and exchanged the tokens of Keycloak 26.8.3:
 
 | language | JWT library | tests |
 |---|---|---|
-| Rust 1.88 and 1.100 | jsonwebtoken 12.0.0 | 16, clippy |
-| PHP 8.2, 8.4 and 8.6 | firebase/php-jwt 7.3.1 | 86, phpstan at its highest level |
+| Rust 1.88 and 1.100 | jsonwebtoken 12.0.0 | all, clippy |
+| PHP 8.2, 8.4 and 8.6 | firebase/php-jwt 7.3.1 | all, phpstan at its highest level |
+
+**Bridge,** the one object over all of it, has the same tests in all seven
+languages: both directions, a change in each, and what a change must not be
+able to do (another issuer, audience or subject claim, a later end). With them
+there are 92 tests in JavaScript, 102 in Python, 89 in Java, 95 in C# on .NET
+8 and 10, 24 in Rust and 95 in PHP; Go ran with the race detector. The
+settings of the four providers were compared with the document and not tried
+with real tokens, except those of Keycloak.
 
 **The examples.** oauth/examples.sh ran the program of each of the seven
-languages, and all printed oauth/vectors/three_ways.txt. The page oauth.html
-of the site was used in Chrome at 1440 and 390 pixels, and its 14 stories
-have a test.
+languages, and all printed oauth/vectors/bridge.txt. The page oauth.html of
+the site was used in Chrome at 1440 and 390 pixels, and its 17 stories have a
+test.
 
 That page showed a fault in the JavaScript package: it decoded JWTs with
 Node's Buffer, so where that is missing it refused every one as malformed.

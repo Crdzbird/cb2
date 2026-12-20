@@ -1,5 +1,7 @@
 package cb2oauth
 
+import "net/http"
+
 // Error is a refusal. Code is the OAuth error to answer with: invalid_token,
 // invalid_scope, invalid_target, invalid_request, insufficient_scope or
 // temporarily_unavailable. Reason says which check failed, for the log and
@@ -13,6 +15,20 @@ type Error struct {
 // Error gives the code and the reason.
 func (e *Error) Error() string {
 	return e.Code + ": " + e.Reason
+}
+
+// Status gives the HTTP status that goes with the code when a service refuses
+// a request.
+func (e *Error) Status() int {
+	switch e.Code {
+	case "invalid_token":
+		return http.StatusUnauthorized
+	case "insufficient_scope":
+		return http.StatusForbidden
+	case "temporarily_unavailable":
+		return http.StatusServiceUnavailable
+	}
+	return http.StatusBadRequest
 }
 
 // Unwrap gives what was behind the refusal, if anything.

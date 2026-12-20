@@ -29,6 +29,20 @@ public final class OAuthException extends RuntimeException {
     }
 
     /**
+     * The HTTP status that goes with the code when a service refuses a request.
+     *
+     * @return 401, 403 or 503, and 400 for the rest
+     */
+    public int status() {
+        return switch (code) {
+            case "invalid_token" -> 401;
+            case "insufficient_scope" -> 403;
+            case "temporarily_unavailable" -> 503;
+            default -> 400;
+        };
+    }
+
+    /**
      * The OAuth error to answer with.
      *
      * @return invalid_token, invalid_scope, invalid_target, invalid_request,

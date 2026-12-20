@@ -40,6 +40,7 @@ pub struct JwtIssuer {
     pub(crate) key_set: KeySet,
     pub(crate) accepts: Kind,
     pub(crate) token_type: Option<String>,
+    pub(crate) name: Option<String>,
     pub(crate) subject: Option<Subject>,
     pub(crate) clients: Vec<String>,
     pub(crate) scopes: Option<Scopes>,
@@ -68,6 +69,7 @@ impl JwtIssuer {
             key_set,
             accepts: Kind::AccessToken,
             token_type: None,
+            name: None,
             subject: None,
             clients: Vec::new(),
             scopes: None,
@@ -81,8 +83,16 @@ impl JwtIssuer {
         self
     }
 
-    /// Makes the subject of your token out of the claims. With more than one
-    /// issuer each needs this, so that no user of one is taken for a user of another.
+    /// Puts this name before its users, as in `google|123`, so that no user of
+    /// one provider is taken for a user of another.
+    #[must_use]
+    pub fn name(mut self, name: &str) -> Self {
+        self.name = Some(name.to_owned());
+        self
+    }
+
+    /// Makes the subject of your token itself, out of the claims. With more
+    /// than one issuer each needs this or a [`Self::name`] of its own.
     #[must_use]
     pub fn subject(mut self, of: impl Fn(&Claims) -> String + Send + Sync + 'static) -> Self {
         self.subject = Some(Arc::new(of));

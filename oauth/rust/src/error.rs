@@ -59,6 +59,19 @@ impl Error {
         }
     }
 
+    /// The HTTP status that goes with a refusal when a service refuses a
+    /// request, and 500 for a mistake.
+    #[must_use]
+    pub const fn status(&self) -> u16 {
+        match self {
+            Self::Refused { code: Code::InvalidToken, .. } => 401,
+            Self::Refused { code: Code::InsufficientScope, .. } => 403,
+            Self::Refused { code: Code::TemporarilyUnavailable, .. } => 503,
+            Self::Refused { .. } => 400,
+            Self::Mistake(_) => 500,
+        }
+    }
+
     pub(crate) const fn token(reason: &'static str) -> Self {
         Self::Refused { code: Code::InvalidToken, reason }
     }
