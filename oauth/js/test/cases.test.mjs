@@ -54,3 +54,14 @@ for (const { name, token, claims, refused } of cases.access_tokens.tokens) {
         return assert.equal(answer.exp, cases.now + 900);
     });
 }
+
+test("nothing of Node is needed, so Workers and Deno can run it", async () => {
+    const { Buffer } = globalThis;
+    delete globalThis.Buffer;
+    try {
+        const { token, accepted } = cases.jwts.find((entry) => entry.accepted);
+        assert.equal((await jwts.verify(token)).subject, accepted.subject);
+    } finally {
+        globalThis.Buffer = Buffer;
+    }
+});

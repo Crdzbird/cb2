@@ -1,4 +1,4 @@
-import { compactVerify, createLocalJWKSet, createRemoteJWKSet, decodeProtectedHeader } from "jose";
+import { base64url, compactVerify, createLocalJWKSet, createRemoteJWKSet, decodeProtectedHeader } from "jose";
 import { keyAddress } from "./address.js";
 import { OAuthError } from "./error.js";
 import { scopeNames } from "./scope.js";
@@ -26,7 +26,7 @@ function unverified(token) {
     if (parts.length !== 3) throw refuse("malformed");
     try {
         const header = decodeProtectedHeader(token);
-        const payload = JSON.parse(decoder.decode(Buffer.from(parts[1], "base64url")));
+        const payload = JSON.parse(decoder.decode(base64url.decode(parts[1])));
         if (isObject(payload) && header.crit === undefined) return { header, payload };
     } catch (cause) {
         throw refuse("malformed", cause);
