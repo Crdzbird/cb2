@@ -1,6 +1,7 @@
 /**
- * Writes cases.json: JWTs of four made-up providers with the answer every
+ * Writes cases.json: JWTs of five made-up providers with the answer every
  * implementation of docs/OAUTH.md has to give, and access tokens to open.
+ * "needs" marks what a language may leave out when its JWT library cannot do it.
  * The signing keys are made here and thrown away, so running it again
  * changes every token.
  *
@@ -21,6 +22,7 @@ const B = "https://other.example/realms/main";
 const C = "https://accounts.example";
 const TENANT = "11111111-2222-3333-4444-555555555555";
 const D = `https://login.example/${TENANT}/v2.0`;
+const E = "https://edwards.example";
 const text = new TextEncoder();
 const part = (value) => Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");
 
@@ -31,7 +33,8 @@ const pair = async (alg, kid) => {
 const rsa = await pair("RS256", "a-rsa");
 const pss = { ...await pair("PS256", "a-pss") };
 const ec = await pair("ES256", "a-ec");
-const ed = await pair("EdDSA", "b-ed");
+const other = await pair("PS256", "b-pss");
+const ed = await pair("EdDSA", "e-ed");
 const attacker = await pair("RS256", "a-rsa");
 const google = await pair("RS256", "c-rsa");
 const tenant = await pair("RS256", "d-any");
@@ -59,8 +62,8 @@ const jwts = [
     ["ES256, audience in a list", await sign(ec, { ...claims, aud: ["x", "https://api.example"] }), ok("a|user-1", "web", ["read", "write"])],
     ["the long form of the type", await sign(rsa, claims, { typ: "application/at+jwt" }), ok("a|user-1", "web", ["read", "write"])],
     ["no scope", await sign(rsa, without(claims, "scope")), ok("a|user-1", "web", [])],
-    ["EdDSA of the other issuer, azp and a list of scopes", await sign(ed, others, plain), ok("b|user-1", "app", ["read", "admin"])],
-    ["cid and scp as text", await sign(ed, { ...without(others, "azp"), cid: "okta-app", scp: "read admin" }, plain), ok("b|user-1", "okta-app", ["read", "admin"])],
+    ["PS256 of the other issuer, azp and a list of scopes", await sign(other, others, plain), ok("b|user-1", "app", ["read", "admin"])],
+    ["cid and scp as text", await sign(other, { ...without(others, "azp"), cid: "okta-app", scp: "read admin" }, plain), ok("b|user-1", "okta-app", ["read", "admin"])],
     ["nothing", "", "malformed"],
     ["two parts", `${head}.${body}`, "malformed"],
     ["claims that are a list", await sign(rsa, "[]"), "malformed"],
@@ -83,15 +86,15 @@ const jwts = [
     ["a changed claim", `${head}.${part({ ...claims, sub: "admin" })}.${tag}`, "signature"],
     ["another key under the same name", await sign(attacker, claims), "signature"],
     ["a key that came with the token", await sign(attacker, claims, { jwk: without(attacker.jwk, "kid"), kid: "evil" }), "signature"],
-    ["the key of the other issuer", await sign(ed, claims, { alg: "EdDSA" }), "algorithm"],
+    ["the key of the other issuer", await sign(other, claims), "algorithm"],
     ["expired", await sign(rsa, { ...claims, exp: NOW }), "expired"],
     ["no exp", await sign(rsa, without(claims, "exp")), "expired"],
     ["exp as text", await sign(rsa, { ...claims, exp: String(NOW + 600) }), "expired"],
     ["not yet valid", await sign(rsa, { ...claims, nbf: NOW + 1 }), "not_yet_valid"],
     ["another audience", await sign(rsa, { ...claims, aud: "https://billing.example" }), "audience"],
     ["no audience", await sign(rsa, without(claims, "aud")), "audience"],
-    ["an ID token with a nonce", await sign(ed, { ...others, nonce: "n" }, plain), "id_token"],
-    ["an ID token of Keycloak", await sign(ed, { ...others, typ: "ID" }, plain), "id_token"],
+    ["an ID token with a nonce", await sign(other, { ...others, nonce: "n" }, plain), "id_token"],
+    ["an ID token of Keycloak", await sign(other, { ...others, typ: "ID" }, plain), "id_token"],
     ["no subject", await sign(rsa, without(claims, "sub")), "missing_claim"],
     ["a subject that is a number", await sign(rsa, { ...claims, sub: 7 }), "missing_claim"],
     ["no client", await sign(rsa, without(claims, "client_id")), "missing_claim"],
@@ -114,8 +117,9 @@ const jwts = [
     ["the client in appid", await sign(tenant, { ...without(work, "azp"), appid: "old-app" }, plain), ok("d|pairwise-1", "old-app", ["read"])],
     ["a key that is only for another tenant", await sign(stranger, work, plain), "signature"],
     ["an access token given as an ID token", await sign(tenant, work, plain), "type", { kind: "id_token" }],
+    ["EdDSA", await sign(ed, { ...claims, iss: E }), ok("e|user-1", "web", ["read", "write"]), undefined, "EdDSA"],
     ["no key name", await sign(rsa, claims, { kid: undefined }), "signature"],
-].map(([name, token, answer, checks]) => ({ name, token, ...(checks && { checks }), ...(typeof answer === "string" ? { refused: answer } : { accepted: answer }) }));
+].map(([name, token, answer, checks, needs]) => ({ name, token, ...(needs && { needs }), ...(checks && { checks }), ...(typeof answer === "string" ? { refused: answer } : { accepted: answer }) }));
 
 const cb2 = await load();
 const key = cb2.LocalKey.generate();
@@ -129,7 +133,8 @@ const cases = {
     now: NOW,
     issuers: [
         { issuer: A, audience: "https://api.example", algorithms: ["RS256", "ES256"], type: "at+jwt", subject_prefix: "a|", jwks: { keys: [rsa.jwk, ec.jwk, pss.jwk] } },
-        { issuer: B, audience: "https://api.example", algorithms: ["EdDSA"], type: "JWT", subject_prefix: "b|", jwks: { keys: [ed.jwk] } },
+        { issuer: B, audience: "https://api.example", algorithms: ["PS256"], type: "JWT", subject_prefix: "b|", jwks: { keys: [other.jwk] } },
+        { issuer: E, audience: "https://api.example", algorithms: ["EdDSA"], subject_prefix: "e|", jwks: { keys: [ed.jwk] }, needs: "EdDSA" },
         { issuer: C, audience: "web-client", algorithms: ["RS256"], accepts: "id_token", clients: ["android-client"], scopes: ["read"], subject_prefix: "c|", jwks: { keys: [google.jwk] } },
         {
             issuer: D, audience: "api-client-id", algorithms: ["RS256"], type: "JWT", subject_prefix: "d|",

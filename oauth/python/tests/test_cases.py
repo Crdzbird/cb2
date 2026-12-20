@@ -22,7 +22,7 @@ def clock() -> int:
 
 
 def issuer(case: Case) -> JwtIssuer:
-    options = {name: value for name, value in case.items() if name != "subject_prefix"}
+    options = {name: value for name, value in case.items() if name not in ("subject_prefix", "needs")}
     return JwtIssuer(**options, subject=lambda claims: f"{case['subject_prefix']}{claims['sub']}")
 
 

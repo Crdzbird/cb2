@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>Cb2.OAuth</PackageId>
+    <Version>0.5.0</Version>
+    <Authors>Crdzbird</Authors>
+    <Description>cb2 with OAuth and JWT: exchange the JWT of a login provider for a cb2 token, issue cb2 access tokens with introspection, or hand out a JWT.</Description>
+    <PackageTags>oauth;jwt;token-exchange;introspection;post-quantum;cb2</PackageTags>
+    <PackageProjectUrl>https://crdzbird.github.io/cb2/docs/oauth.html</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Crdzbird/cb2</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md;../../CHANGELOG.md" Pack="true" PackagePath="/" Visible="false" />
+    <InternalsVisibleTo Include="Cb2.OAuth.Tests" />
+  </ItemGroup>
+
+  <!-- Microsoft.Bcl.Cryptography comes with the JWT library in a version
+       with CVE-2026-128145; naming it here brings the fixed one. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../../bindings/dotnet/src/Cb2/Cb2.csproj" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>

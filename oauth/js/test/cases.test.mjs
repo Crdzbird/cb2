@@ -9,7 +9,7 @@ const clock = () => cases.now;
 const cb2 = await load();
 const jwts = new JwtVerifier({
     clock,
-    issuers: cases.issuers.map(({ subject_prefix: prefix, ...issuer }) => ({ ...issuer, subject: ({ sub }) => prefix + sub })),
+    issuers: cases.issuers.map(({ subject_prefix: prefix, needs: _, ...issuer }) => ({ ...issuer, subject: ({ sub }) => prefix + sub })),
 });
 const refusal = (code, reason) => (error) => error instanceof OAuthError && error.code === code && (reason === undefined || error.reason === reason)
     || assert.fail(`${error.code ?? error}: ${error.reason}, expected ${code}: ${reason}`);
