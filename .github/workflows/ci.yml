@@ -444,6 +444,7 @@ jobs:
         working-directory: oauth/python
         run: |
           python -m venv "$RUNNER_TEMP/oauth"
+          "$RUNNER_TEMP/oauth/bin/pip" install -q --upgrade "pip>=25.1"
           "$RUNNER_TEMP/oauth/bin/pip" install -q -e ../../bindings/python -e . --group dev
           "$RUNNER_TEMP/oauth/bin/ruff" check .
           "$RUNNER_TEMP/oauth/bin/ruff" format --check .
