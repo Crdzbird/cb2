@@ -64,6 +64,7 @@ const jwts = [
     ["nothing", "", "malformed"],
     ["two parts", `${head}.${body}`, "malformed"],
     ["claims that are a list", await sign(rsa, "[]"), "malformed"],
+    ["claims that are a list of pairs", await sign(rsa, JSON.stringify(Object.entries(claims))), "malformed"],
     ["claims that are not JSON", await sign(rsa, "{"), "malformed"],
     ["claims with NaN", await sign(rsa, JSON.stringify(claims).replace(String(claims.exp), "NaN")), "malformed"],
     ["a critical header", `${part({ alg: "RS256", typ: "at+jwt", kid: "a-rsa", crit: ["x"], x: 1 })}.${body}.${tag}`, "malformed"],
