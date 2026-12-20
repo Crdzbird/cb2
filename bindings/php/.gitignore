@@ -1,0 +1,4 @@
+engines/
+dist/
+vendor/
+bench/composer.lock

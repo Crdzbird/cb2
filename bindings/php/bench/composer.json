@@ -1,0 +1,10 @@
+{
+    "name": "cb2/bench",
+    "description": "cb2 against the usual JWT and PASETO packages",
+    "license": "MIT",
+    "require": {
+        "ext-cb2": "*",
+        "firebase/php-jwt": "^7.3",
+        "paragonie/paseto": "^4.0"
+    }
+}

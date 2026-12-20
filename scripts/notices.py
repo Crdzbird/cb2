@@ -20,7 +20,9 @@ PACKAGES = (
     "bindings/flutter/cb2_flutter",
     "bindings/go",
     "bindings/js",
+    "bindings/php",
     "bindings/python",
+    "bindings/rust",
 )
 
 
