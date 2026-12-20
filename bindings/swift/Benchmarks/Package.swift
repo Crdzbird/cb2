@@ -4,11 +4,11 @@ import PackageDescription
 
 let package = Package(
     name: "Cb2Benchmarks",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v15)],
     dependencies: [
         .package(name: "Cb2", path: ".."),
-        .package(url: "https://github.com/ordo-one/package-benchmark", exact: "1.37.0"),
-        .package(url: "https://github.com/vapor/jwt-kit", exact: "5.7.1"),
+        .package(url: "https://github.com/ordo-one/package-benchmark", exact: "1.44.0"),
+        .package(url: "https://github.com/vapor/jwt-kit", exact: "5.9.2"),
         .package(
             url: "https://github.com/aidantwoods/swift-paseto", revision: "811e2589a7eb65c16a39e64841034e11daa803a2"),
     ],

@@ -5,7 +5,7 @@ import 'package:cb2_flutter_example/src/view/demo_page.dart';
 import 'package:cb2_flutter_example/src/view/intro_card.dart';
 import 'package:cb2_flutter_example/src/view/step_tile.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Runs the demo off the UI isolate, or on it in a browser, and shows its
 /// steps.

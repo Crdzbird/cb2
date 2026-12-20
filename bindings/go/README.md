@@ -355,27 +355,35 @@ sure each format accepts its own token and refuses a tampered one.
     go test -run '^$' -bench . -benchmem -benchtime 1s -count 10 | tee new.txt
     go run golang.org/x/perf/cmd/benchstat@v0.0.0-20261009192801-be2c69fb417e new.txt
 
-Measured on 2026-11-07 on an Apple M3 Max, macOS 26.6.2, Go 1.27.1;
-cb2 0.1.0 (Release build, liboqs 0.16.0), golang-jwt v5.3.1, go-paseto
+Measured on 2026-12-16 on an Apple M3 Max, macOS 27.2.1, Go 1.27.4;
+cb2 0.5.0 (the engine in the module), golang-jwt v5.4.0, go-paseto
 v1.6.0. Times are benchstat medians of 10 runs, each within plus or
-minus 2 percent. The raw output is in
-`bench/results/2026-11-07-apple-m3-max.txt`.
+minus 3 percent, though other work was running on the machine (load
+average about 25 on 14 cores). The raw output is in
+`bench/results/2026-12-16-apple-m3-max.txt`.
 
 | format | token bytes | issue | issue B/op | issue allocs | check | check B/op | check allocs |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| cb2.local | 403 | 7.09 us | 857 | 21 | 7.56 us | 1,708 | 42 |
-| jwt HS256 | 259 | 3.27 us | 2,723 | 46 | 3.87 us | 2,491 | 45 |
-| paseto v4.local | 304 | 4.51 us | 4,384 | 45 | 7.03 us | 4,731 | 82 |
-| cb2.public | 4,816 | 174.3 us | 5,311 | 21 | 120.2 us | 1,710 | 42 |
-| jwt EdDSA | 302 | 24.4 us | 2,459 | 43 | 50.2 us | 2,028 | 41 |
-| jwt ES256 | 302 | 30.6 us | 8,820 | 105 | 66.5 us | 3,358 | 61 |
-| paseto v4.public | 305 | 23.3 us | 2,613 | 32 | 52.0 us | 3,344 | 72 |
+| cb2.local | 403 | 4.69 us | 857 | 21 | 5.09 us | 1,709 | 42 |
+| compact.local | 224 | 4.27 us | 664 | 21 | 4.04 us | 1,709 | 42 |
+| compact.local.table | 191 | 4.41 us | 632 | 21 | 3.97 us | 1,709 | 42 |
+| jwt HS256 | 259 | 2.57 us | 2,723 | 46 | 3.01 us | 2,573 | 49 |
+| paseto v4.local | 304 | 3.70 us | 4,385 | 45 | 5.12 us | 4,764 | 84 |
+| cb2.public | 4,816 | 107.0 us | 5,312 | 21 | 74.7 us | 1,711 | 42 |
+| compact.public | 4,637 | 107.3 us | 5,312 | 21 | 73.7 us | 1,711 | 42 |
+| compact.public.table | 4,604 | 108.7 us | 5,312 | 21 | 75.2 us | 1,710 | 42 |
+| jwt EdDSA | 302 | 19.4 us | 2,459 | 43 | 35.3 us | 2,110 | 45 |
+| jwt ES256 | 302 | 24.5 us | 8,821 | 105 | 47.5 us | 3,442 | 65 |
+| paseto v4.public | 305 | 18.3 us | 2,613 | 32 | 36.7 us | 3,378 | 74 |
+
+The compact rows are the cb3 formats; the table rows carry the issuer
+and the audience as entries of a claim table.
 
 What the numbers mean:
 
-- Between shared-key formats, cb2.local costs about twice what JWT
-  HS256 does to issue and to check; against v4.local it is about 1.6
-  times slower to issue and 8 percent slower to check. JWT HS256 only
+- Between shared-key formats, cb2.local costs about 1.8 times what JWT
+  HS256 does to issue and 1.7 times to check; against v4.local it is
+  about 1.3 times slower to issue and as fast to check. JWT HS256 only
   signs, and anyone can read its claims; cb2.local and v4.local encrypt
   them.
 - cb2.public is the slowest and largest by far, and that is expected.
@@ -385,7 +393,7 @@ What the numbers mean:
   bytes. The other public formats are classical only. Prefer cb2.local
   wherever the verifier can hold the secret key.
 - The cost of cgo is part of every cb2 figure. One cgo call on its own
-  is 25 ns here (`BenchmarkCgoCall`), and the binding also encodes the
+  is 18 ns here (`BenchmarkCgoCall`), and the binding also encodes the
   claims and rules to JSON in Go, which the C library then parses, and
   decodes the claims it returns. The Go libraries do their work in one
   language and pay none of that.
@@ -393,28 +401,10 @@ What the numbers mean:
   not seen by the Go benchmark, so the cb2 rows understate their total
   memory use.
 
-The experimental compact formats have their own rows: `compact.local`
-and `compact.public`, and the same under a claim table of the issuer
-and the audience, `compact.local.table` and `compact.public.table`.
-They were measured in a separate run on the same machine, next to
-cb2.local and cb2.public, while other work raised the load average from
-16 to 32, so their times spread by up to 55 percent and compare only
-roughly. The token sizes and the Go heap figures do not depend on load.
-The raw output is in `bench/results/2026-11-07-apple-m3-max-compact.txt`.
-
-| format | token bytes | issue | issue B/op | issue allocs | check | check B/op | check allocs |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| cb2.local | 403 | 7.58 us | 857 | 21 | 7.80 us | 1,708 | 42 |
-| compact.local | 224 | 6.19 us | 664 | 21 | 6.85 us | 1,708 | 42 |
-| compact.local.table | 191 | 6.28 us | 632 | 21 | 7.03 us | 1,708 | 42 |
-| cb2.public | 4,816 | 182.9 us | 5,312 | 21 | 121.0 us | 1,711 | 42 |
-| compact.public | 4,637 | 182.9 us | 5,312 | 21 | 119.1 us | 1,712 | 42 |
-| compact.public.table | 4,604 | 180.4 us | 5,312 | 21 | 119.7 us | 1,712 | 42 |
-
 A compact local token is 56 percent of the size of a cb2.local one for
 these claims, and 47 percent under the table, shorter than the JWT
-HS256 token above; neither costs measurably more to issue or check
-within this run's noise. A compact public token saves the same 179
+HS256 token above, and it takes less time than cb2.local to issue and to
+check. A compact public token saves the same 179
 bytes, 212 under the table, which matters little beside the 3,309 byte
 ML-DSA-65 signature.
 

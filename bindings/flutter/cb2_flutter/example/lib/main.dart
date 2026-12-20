@@ -1,6 +1,6 @@
 import 'package:cb2_flutter/cb2_flutter.dart';
 import 'package:cb2_flutter_example/src/app/cb2_example_app.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Loads cb2, then starts the cb2 example app. In a browser the load
 /// fetches the WebAssembly engine; elsewhere it opens the native library.

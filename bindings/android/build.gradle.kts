@@ -7,12 +7,12 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
     }
 }
 
 plugins {
-    id("com.android.library") version "9.5.1"
+    id("com.android.library") version "9.5.3"
     `maven-publish`
 }
 
@@ -91,7 +91,7 @@ val sharedKotlin = tasks.register<SharedSources>("sharedKotlin") {
 
 android {
     namespace = "com.cipherbird.cb2.android"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26
@@ -122,11 +122,11 @@ android {
         warningsAsErrors = true
         abortOnError = true
         disable += setOf("ChromeOsAbiSupport", "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
-        targetSdk = 36
+        targetSdk = 37
     }
 
     testOptions {
-        targetSdk = 36
+        targetSdk = 37
     }
 
     packaging {
@@ -183,7 +183,7 @@ tasks.withType<JavaCompile>().configureEach {
 dependencies {
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
-    androidTestImplementation("org.junit.jupiter:junit-jupiter-api:5.14.4")
+    androidTestImplementation("org.junit.jupiter:junit-jupiter-api:6.1.3")
 }
 
 publishing {

@@ -272,24 +272,24 @@ released in 2023 and needs the Flutter SDK). paseto_dart checks only the
 cryptography, so the benchmark adds the same issuer, audience and time
 checks after it.
 
-Apple M3 Max, macOS 26.6.2, Dart 3.13.7, compiled with
-`dart compile exe`, 2026-11-07. Each cell is the median of three runs;
-each run takes the median of 21 samples of 25 ms after 300 ms of
-warmup. Times are microseconds per token. Runs differed by up to about
-5 percent.
+Apple M3 Max, macOS 27.2.1, Dart 3.14.2, compiled with `dart build cli`,
+2026-12-16. Each cell is the median of three runs; each run takes the
+median of 21 samples of 25 ms after 300 ms of warmup. Times are
+microseconds per token. Runs differed by up to about 7 percent, with
+other work running on the machine (load average about 29 on 14 cores).
 
 | Format | Library | Issue (us) | Check (us) | Bytes |
 | --- | --- | ---: | ---: | ---: |
-| cb2.local | cb2 0.1.0 (native, FFI) | 8.2 | 8.6 | 389 |
-| cb3.local | cb2 0.1.0 (native, FFI) | 7.0 | 6.7 | 209 |
-| cb3.local, claim table | cb2 0.1.0 (native, FFI) | 7.2 | 6.7 | 176 |
-| JWT HS256 | dart_jsonwebtoken 3.4.1 (pure Dart) | 31.3 | 29.8 | 244 |
-| PASETO v4.local | paseto_dart 2.1.0 (pure Dart) | 128 | 115 | 303 |
-| cb2.public | cb2 0.1.0 (native, FFI) | 181 | 146 | 4802 |
-| cb3.public | cb2 0.1.0 (native, FFI) | 179 | 142 | 4622 |
-| JWT EdDSA | dart_jsonwebtoken 3.4.1 (pure Dart) | 2294 | 2290 | 287 |
-| JWT ES256 | dart_jsonwebtoken 3.4.1 (pure Dart) | 5093 | 7554 | 287 |
-| PASETO v4.public | paseto_dart 2.1.0 (pure Dart) | 3221 | 2269 | 304 |
+| cb2.local | cb2 0.5.0 (native, FFI) | 6.0 | 6.6 | 389 |
+| cb3.local | cb2 0.5.0 (native, FFI) | 5.6 | 4.8 | 209 |
+| cb3.local, claim table | cb2 0.5.0 (native, FFI) | 5.5 | 4.6 | 176 |
+| JWT HS256 | dart_jsonwebtoken 3.4.1 (pure Dart) | 23.0 | 21.6 | 244 |
+| PASETO v4.local | paseto_dart 2.1.0 (pure Dart) | 92.7 | 82.2 | 303 |
+| cb2.public | cb2 0.5.0 (native, FFI) | 109 | 101 | 4802 |
+| cb3.public | cb2 0.5.0 (native, FFI) | 108 | 97.9 | 4622 |
+| JWT EdDSA | dart_jsonwebtoken 3.4.1 (pure Dart) | 1730 | 1715 | 287 |
+| JWT ES256 | dart_jsonwebtoken 3.4.1 (pure Dart) | 3725 | 5487 | 287 |
+| PASETO v4.public | paseto_dart 2.1.0 (pure Dart) | 2470 | 1687 | 304 |
 
 Read it with two facts in mind. First, these are different kinds of
 implementation: cb2 runs native C++ through FFI, while both competitors
@@ -309,8 +309,7 @@ bytes, below PASETO v4.local, and makes it slightly quicker to issue and
 check. cb3.public saves the same 180 bytes, which matters little next to
 the signatures. Under a claim table of the issuer and the audience, both
 travel as one-byte indexes and cb3.local comes to 176 bytes for the
-same time. That row was measured later than the others, with other work
-running on the machine, as the median of seven runs.
+same time.
 
 Run it yourself:
 

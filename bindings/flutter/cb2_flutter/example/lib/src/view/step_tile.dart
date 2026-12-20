@@ -1,6 +1,6 @@
 import 'package:cb2_flutter_example/src/demo/demo_step.dart';
 import 'package:cb2_flutter_example/src/demo/step_outcome.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One step of the demo: an icon for its outcome, its title and detail.
 final class StepTile extends StatelessWidget {
